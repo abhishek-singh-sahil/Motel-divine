@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FileSpreadsheet, Monitor, Save } from 'lucide-react';
 import { ReceptionScanSettingsCard } from '../components/ReceptionScanSettingsCard';
-import { apiFetch } from '../services/apiClient';
+import { API_BASE_URL, apiFetch } from '../services/apiClient';
 
 export default function IntegrationsPage() {
   const [waSheetId, setWaSheetId] = useState('');
   const [waTab, setWaTab] = useState('WhatsApp Leads');
-  const [resHotelCode, setResHotelCode] = useState('260');
-  const [resUsername, setResUsername] = useState('amitashg@hotmail.com');
+  const [resHotelCode, setResHotelCode] = useState('');
+  const [resUsername, setResUsername] = useState('');
   const [saved, setSaved] = useState('');
 
   useQuery({
@@ -19,6 +19,18 @@ export default function IntegrationsPage() {
       );
       setWaSheetId(res.config.spreadsheetId || '');
       setWaTab(res.config.sheetName || 'WhatsApp Leads');
+      return res;
+    },
+  });
+
+  useQuery({
+    queryKey: ['res-config-int'],
+    queryFn: async () => {
+      const res = await apiFetch<{ config: { hotelCode: string; username: string } }>(
+        '/api/channels/resavenue/logs',
+      );
+      setResHotelCode(res.config.hotelCode || '');
+      setResUsername(res.config.username || '');
       return res;
     },
   });
@@ -37,7 +49,7 @@ export default function IntegrationsPage() {
     window.setTimeout(() => setSaved(''), 2500);
   };
 
-  const liveOrigin = window.location.origin;
+  const liveOrigin = API_BASE_URL || window.location.origin;
 
   return (
     <div className="w-full space-y-4 bg-[#f7f3ec] -m-1 p-3 rounded-2xl border border-[#d4c0a5] text-[#302720]">
@@ -124,6 +136,7 @@ export default function IntegrationsPage() {
             <div><strong>WHATSAPP_WEBHOOK:</strong> {liveOrigin}/api/channels/webhooks/whatsapp</div>
             <div><strong>DOTPE_WEBHOOK:</strong> {liveOrigin}/api/channels/webhooks/dotpe</div>
             <div><strong>RESAVENUE_WEBHOOK:</strong> {liveOrigin}/api/channels/webhooks/resavenue</div>
+            <div><strong>RESAVENUE_LEGACY:</strong> {liveOrigin}/webapi/bookings-update</div>
             <div><strong>AUTH:</strong> Business ID (x-business-id) or Desktop Key</div>
           </div>
         </div>

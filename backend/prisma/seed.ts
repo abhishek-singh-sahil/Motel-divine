@@ -81,6 +81,61 @@ async function main() {
     update: {},
   });
 
+  await prisma.roomCategory.createMany({
+    data: [
+      {
+        code: 'AC',
+        name: 'A.C EXECUTIVE ROOM',
+        resavenueRoomTypeCode: '',
+        resavenueRoomName: 'AC Executive Room',
+        defaultRate: 2000,
+        maxOccupancy: 2,
+      },
+      {
+        code: 'DLX',
+        name: 'DELUXE ROOM',
+        resavenueRoomTypeCode: '822',
+        resavenueRoomName: 'Deluxe AC Room',
+        defaultRate: 2400,
+        maxOccupancy: 2,
+      },
+      {
+        code: 'F',
+        name: 'FAMILY SUITE ROOM',
+        resavenueRoomTypeCode: '',
+        resavenueRoomName: 'Family Suite Room',
+        defaultRate: 2800,
+        maxOccupancy: 4,
+      },
+    ],
+    skipDuplicates: true,
+  });
+
+  await prisma.resAvenueRatePlanMap.createMany({
+    data: [
+      {
+        ratePlanCode: '1703',
+        ratePlanName: 'EP Plan',
+        mealPlan: 'EP',
+      },
+    ],
+    skipDuplicates: true,
+  });
+
+  await prisma.resAvenueConfig.upsert({
+    where: { id: 'default' },
+    create: {
+      id: 'default',
+      enabled: true,
+      hotelCode: '260',
+      hotelName: 'Motel Divine International',
+      username: 'amitashg@hotmail.com',
+      verifyInboundAuth: true,
+      autoSyncInventory: true,
+    },
+    update: {},
+  });
+
   await prisma.room.createMany({
     data: ROOMS_SEED.map((r, i) => ({ ...r, priority: i + 1 })),
     skipDuplicates: true,

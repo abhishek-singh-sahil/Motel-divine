@@ -21,6 +21,7 @@ import hallRoutes from './routes/hallRoutes.js';
 import posRoutes from './routes/posRoutes.js';
 import receptionScanRoutes from './routes/receptionScanRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
+import { processResAvenueWebhook } from './services/resavenueService.js';
 
 export function createApp() {
   const app = express();
@@ -63,8 +64,17 @@ export function createApp() {
 
   // Accept XML for ResAvenue OTA webhooks (strictly capped at 512 KB)
   app.use(
-    '/api/channels/webhooks/resavenue',
+    ['/api/channels/webhooks/resavenue', '/webapi/bookings-update'],
     express.text({ type: ['application/xml', 'text/xml', '*/*'], limit: '512kb' }),
+  );
+  app.use(
+    '/webapi/bookings-update',
+    rateLimit({
+      windowMs: 60 * 1000,
+      max: 60,
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
   );
   // Reception scan allows cropped card JPEG payloads (capped at 8 MB)
   app.use('/api/reception-scan', express.json({ limit: '8mb' }));
@@ -117,6 +127,17 @@ export function createApp() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'hospitality-hms-backend', timestamp: new Date().toISOString() });
+  });
+
+  // Exact legacy ResAvenue endpoint path compatibility (from ResAvenue email chain)
+  app.post('/webapi/bookings-update', async (req, res, next) => {
+    try {
+      const rawXml = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? '');
+      const result = await processResAvenueWebhook(rawXml);
+      res.status(result.statusCode).type('application/xml').send(result.xmlResponse);
+    } catch (err) {
+      next(err);
+    }
   });
 
   // Global realtime broadcast on any successful data mutation (no page reload needed)

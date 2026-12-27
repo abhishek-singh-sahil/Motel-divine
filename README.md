@@ -23,7 +23,7 @@ Modern full-stack Hotel Management System built with **TypeScript, Node.js, Expr
 
 2. **Configure `.env`** in `backend/.env` (copy from root `.env.example`).
 
-3. **Run Migrations & Seed Data** (seeds Admin `amitash` / `nEwdivine12#`, all 48 rooms, 7 halls, 13 restaurant tables, and party plans):
+3. **Run Migrations & Seed Data** (seeds Admin `amitash` using `SEED_ADMIN_PASSWORD` from `.env`, all 48 rooms, 7 halls, 13 restaurant tables, party plans, room categories, and ResAvenue mappings):
    ```bash
    npm run db:generate
    npm run db:migrate

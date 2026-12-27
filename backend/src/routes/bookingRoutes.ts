@@ -4,6 +4,7 @@ import { prisma } from '../config/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
+import { triggerResAvenueInventorySync } from '../services/resavenueService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { enumerateStayDates, todayIsoDate } from '../utils/dates.js';
 import { Errors } from '../utils/errors.js';
@@ -384,6 +385,11 @@ router.post(
     });
 
     emitHotelEvent('rooms:updated', { date: data.checkInDate });
+    triggerResAvenueInventorySync({
+      trigger: data.isInhouse ? 'INHOUSE_LOCK' : data.directCheckIn ? 'DIRECT_CHECKIN' : 'BOOKING_CREATED',
+      startDate: data.checkInDate,
+      endDate: data.checkOutDate,
+    });
     res.status(201).json({ booking: created });
   }),
 );
@@ -579,6 +585,11 @@ router.post(
     });
 
     emitHotelEvent('rooms:updated', { date: existing.checkInDate });
+    triggerResAvenueInventorySync({
+      trigger: 'BOOKING_CHECKED_IN',
+      startDate: existing.checkInDate,
+      endDate: existing.checkOutDate,
+    });
     res.json({ booking: updated });
   }),
 );
@@ -628,6 +639,11 @@ router.post(
     });
 
     emitHotelEvent('rooms:updated', { date: booking.checkInDate });
+    triggerResAvenueInventorySync({
+      trigger: 'ROOM_SHIFTED',
+      startDate: booking.checkInDate,
+      endDate: booking.checkOutDate,
+    });
     res.json({ ok: true });
   }),
 );
@@ -851,6 +867,11 @@ router.post(
     });
 
     emitHotelEvent('rooms:updated', { date: booking.checkInDate });
+    triggerResAvenueInventorySync({
+      trigger: 'BOOKING_CHECKED_OUT',
+      startDate: todayIsoDate(),
+      endDate: booking.checkOutDate >= todayIsoDate() ? booking.checkOutDate : todayIsoDate(),
+    });
     res.json(result);
   }),
 );
@@ -871,6 +892,11 @@ router.post(
     });
 
     emitHotelEvent('rooms:updated', { date: existing.checkInDate });
+    triggerResAvenueInventorySync({
+      trigger: 'BOOKING_CANCELLED',
+      startDate: existing.checkInDate,
+      endDate: existing.checkOutDate,
+    });
     res.json({ booking: updated });
   }),
 );
@@ -974,6 +1000,13 @@ router.patch(
     }
 
     emitHotelEvent('rooms:updated', { date: existing.checkInDate });
+    if (body.checkOutDate && body.checkOutDate !== existing.checkOutDate) {
+      triggerResAvenueInventorySync({
+        trigger: 'STAY_DATE_MODIFIED',
+        startDate: existing.checkInDate,
+        endDate: body.checkOutDate > existing.checkOutDate ? body.checkOutDate : existing.checkOutDate,
+      });
+    }
     res.json({ booking: updated });
   }),
 );

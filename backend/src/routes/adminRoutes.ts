@@ -4,10 +4,98 @@ import { z } from 'zod';
 import { prisma } from '../config/prisma.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
+import { emitHotelEvent } from '../realtime/socketServer.js';
+import { triggerResAvenueInventorySync } from '../services/resavenueService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { addDaysIso, todayIsoDate } from '../utils/dates.js';
+import { Errors } from '../utils/errors.js';
 
 const router = Router();
 router.use(requireAuth);
+
+// --- DB-Driven Room Categories & ResAvenue RoomTypeCode Mapping ---
+router.get(
+  '/room-categories',
+  asyncHandler(async (_req, res) => {
+    const categories = await prisma.roomCategory.findMany({ orderBy: { code: 'asc' } });
+    res.json({ categories });
+  }),
+);
+
+router.post(
+  '/room-categories',
+  requireRole('ADMIN', 'MANAGER'),
+  validate({
+    body: z.object({
+      code: z.string().trim().min(1).max(24),
+      name: z.string().trim().min(1).max(80),
+      resavenueRoomTypeCode: z.string().trim().max(32).default(''),
+      resavenueRoomName: z.string().trim().max(80).default(''),
+      defaultRate: z.coerce.number().min(0).max(500000).default(2000),
+      maxOccupancy: z.coerce.number().int().min(1).max(20).default(2),
+      description: z.string().max(300).default(''),
+      isActive: z.boolean().default(true),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const data = { ...req.body, code: String(req.body.code).toUpperCase() };
+    const category = await prisma.roomCategory.create({ data });
+    triggerResAvenueInventorySync({
+      trigger: 'CATEGORY_CREATED',
+      startDate: todayIsoDate(),
+      endDate: addDaysIso(todayIsoDate(), 14),
+      categoryCodes: [category.code],
+    });
+    res.status(201).json({ category });
+  }),
+);
+
+router.patch(
+  '/room-categories/:id',
+  requireRole('ADMIN', 'MANAGER'),
+  validate({
+    body: z.object({
+      code: z.string().trim().min(1).max(24).optional(),
+      name: z.string().trim().min(1).max(80).optional(),
+      resavenueRoomTypeCode: z.string().trim().max(32).optional(),
+      resavenueRoomName: z.string().trim().max(80).optional(),
+      defaultRate: z.coerce.number().min(0).max(500000).optional(),
+      maxOccupancy: z.coerce.number().int().min(1).max(20).optional(),
+      description: z.string().max(300).optional(),
+      isActive: z.boolean().optional(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const data = { ...req.body };
+    if (typeof data.code === 'string') data.code = data.code.toUpperCase();
+    const category = await prisma.roomCategory.update({
+      where: { id: String(req.params.id) },
+      data,
+    });
+    triggerResAvenueInventorySync({
+      trigger: 'CATEGORY_UPDATED',
+      startDate: todayIsoDate(),
+      endDate: addDaysIso(todayIsoDate(), 14),
+      categoryCodes: [category.code],
+    });
+    res.json({ category });
+  }),
+);
+
+router.delete(
+  '/room-categories/:id',
+  requireRole('ADMIN', 'MANAGER'),
+  asyncHandler(async (req, res) => {
+    const cat = await prisma.roomCategory.findUnique({ where: { id: String(req.params.id) } });
+    if (!cat) throw Errors.notFound('Room category not found');
+    const usedCount = await prisma.room.count({ where: { roomType: cat.code } });
+    if (usedCount > 0) {
+      throw Errors.conflict(`Cannot delete: ${usedCount} room(s) still use category ${cat.code}.`);
+    }
+    await prisma.roomCategory.delete({ where: { id: cat.id } });
+    res.json({ ok: true });
+  }),
+);
 
 router.get(
   '/rooms',
@@ -37,6 +125,13 @@ router.post(
   }),
   asyncHandler(async (req, res) => {
     const room = await prisma.room.create({ data: req.body });
+    emitHotelEvent('rooms:updated', { roomId: room.id });
+    triggerResAvenueInventorySync({
+      trigger: 'ROOM_CREATED',
+      startDate: todayIsoDate(),
+      endDate: addDaysIso(todayIsoDate(), 30),
+      categoryCodes: [room.roomType],
+    });
     res.status(201).json({ room });
   }),
 );
@@ -59,11 +154,55 @@ router.patch(
     }),
   }),
   asyncHandler(async (req, res) => {
+    const existing = await prisma.room.findUnique({ where: { id: String(req.params.id) } });
+    if (!existing) throw Errors.notFound('Room not found');
     const room = await prisma.room.update({
-      where: { id: String(req.params.id) },
+      where: { id: existing.id },
       data: req.body,
     });
+    emitHotelEvent('rooms:updated', { roomId: room.id });
+    triggerResAvenueInventorySync({
+      trigger: 'ROOM_UPDATED',
+      startDate: todayIsoDate(),
+      endDate: addDaysIso(todayIsoDate(), 30),
+      categoryCodes: Array.from(new Set([existing.roomType, room.roomType])),
+    });
     res.json({ room });
+  }),
+);
+
+router.delete(
+  '/rooms/:id',
+  requireRole('ADMIN', 'MANAGER'),
+  asyncHandler(async (req, res) => {
+    const existing = await prisma.room.findUnique({ where: { id: String(req.params.id) } });
+    if (!existing) throw Errors.notFound('Room not found');
+    const bookingCount = await prisma.bookingRoom.count({ where: { roomId: existing.id } });
+    if (bookingCount > 0) {
+      // Soft-archive so historical invoices/folios stay intact, and pull room off ResAvenue immediately!
+      const room = await prisma.room.update({
+        where: { id: existing.id },
+        data: { status: 'INACTIVE', onlineStatus: 'OFFLINE' },
+      });
+      emitHotelEvent('rooms:updated', { roomId: room.id });
+      triggerResAvenueInventorySync({
+        trigger: 'ROOM_ARCHIVED',
+        startDate: todayIsoDate(),
+        endDate: addDaysIso(todayIsoDate(), 30),
+        categoryCodes: [existing.roomType],
+      });
+      res.json({ ok: true, archived: true, room });
+      return;
+    }
+    await prisma.room.delete({ where: { id: existing.id } });
+    emitHotelEvent('rooms:updated', { roomId: existing.id });
+    triggerResAvenueInventorySync({
+      trigger: 'ROOM_DELETED',
+      startDate: todayIsoDate(),
+      endDate: addDaysIso(todayIsoDate(), 30),
+      categoryCodes: [existing.roomType],
+    });
+    res.json({ ok: true, archived: false });
   }),
 );
 

@@ -94,6 +94,30 @@ model PropertySetting {
   updatedAt            DateTime @updatedAt
 }
 
+model RoomCategory {
+  id                    String   @id @default(cuid())
+  code                  String   @unique
+  name                  String
+  resavenueRoomTypeCode String   @default("")
+  resavenueRoomName     String   @default("")
+  defaultRate           Float    @default(2000)
+  maxOccupancy          Int      @default(2)
+  description           String   @default("")
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model ResAvenueRatePlanMap {
+  id           String   @id @default(cuid())
+  ratePlanCode String   @unique
+  ratePlanName String
+  mealPlan     MealPlan @default(EP)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
 model Room {
   id           String        @id @default(cuid())
   roomNumber   String        @unique
@@ -202,6 +226,7 @@ model Booking {
 
   @@index([checkInDate, checkOutDate])
   @@index([status])
+  @@index([resavenueRef])
 }
 
 model BookingRoom {
@@ -489,31 +514,76 @@ model OtaRateConfig {
 }
 
 model ResAvenueConfig {
-  id           String   @id @default("default")
-  enabled      Boolean  @default(true)
-  hotelCode    String   @default("MD001")
-  username     String   @default("")
-  passwordHash String   @default("")
-  updatedAt    DateTime @updatedAt
+  id                 String    @id @default("default")
+  enabled            Boolean   @default(true)
+  hotelCode          String    @default("260")
+  hotelName          String    @default("Motel Divine International")
+  username           String    @default("")
+  passwordHash       String    @default("")
+  verifyInboundAuth  Boolean   @default(true)
+  autoSyncInventory  Boolean   @default(true)
+  ariPushUrl         String    @default("")
+  ratePushUrl        String    @default("")
+  outboundAuthHeader String    @default("")
+  outboundUsername   String    @default("")
+  outboundPassword   String    @default("")
+  lastSyncAt         DateTime?
+  lastSyncStatus     String    @default("")
+  lastSyncError      String    @default("")
+  updatedAt          DateTime  @updatedAt
 }
 
 model ResAvenueLog {
   id             String   @id @default(cuid())
   bookingRef     String
   otaId          String   @default("")
+  resStatus      String   @default("Commit")
+  echoToken      String   @default("")
   channel        String   @default("ResAvenue")
   guestName      String
   phone          String   @default("")
   email          String   @default("")
   roomType       String   @default("")
+  roomTypeCode   String   @default("")
+  ratePlanCode   String   @default("")
+  numberOfUnits  Int      @default(1)
   checkIn        String
   checkOut       String
   amount         Float    @default(0)
+  taxAmount      Float    @default(0)
   payableToHotel Float    @default(0)
   payStatus      String   @default("Commit")
+  payAtHotel     String   @default("")
+  assignedRooms  String   @default("")
+  syncStatus     String   @default("SUCCESS")
+  errorMessage   String   @default("")
   rawXml         String   @default("")
+  responseXml    String   @default("")
   bookingId      String?
   receivedAt     DateTime @default(now())
+
+  @@index([bookingRef])
+  @@index([receivedAt])
+}
+
+model ResAvenueSyncLog {
+  id               String   @id @default(cuid())
+  trigger          String
+  syncType         String   @default("AVAILABILITY")
+  targetUrl        String   @default("")
+  startDate        String
+  endDate          String
+  roomCategoryCode String   @default("")
+  availableUnits   Int      @default(0)
+  requestXml       String   @default("")
+  responseStatus   Int?
+  responseBody     String   @default("")
+  status           String   @default("QUEUED_NO_URL")
+  errorMessage     String   @default("")
+  createdAt        DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status])
 }
 
 model WhatsAppConfig {

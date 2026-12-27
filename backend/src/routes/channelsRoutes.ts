@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import argon2 from 'argon2';
 import { Router } from 'express';
 import QRCode from 'qrcode';
 import { z } from 'zod';
@@ -7,9 +8,13 @@ import { prisma } from '../config/prisma.js';
 import { requireAuth, requireAuthOrDesktopKey, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
-import { processResAvenueWebhook } from '../services/resavenueService.js';
+import {
+  processResAvenueWebhook,
+  syncResAvenueInventory,
+  triggerResAvenueInventorySync,
+} from '../services/resavenueService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { todayIsoDate } from '../utils/dates.js';
+import { addDaysIso, todayIsoDate } from '../utils/dates.js';
 import { Errors } from '../utils/errors.js';
 
 const router = Router();
@@ -938,16 +943,51 @@ router.post(
 router.get(
   '/resavenue/logs',
   requireAuth,
-  asyncHandler(async (_req, res) => {
-    const [config, logs] = await Promise.all([
+  asyncHandler(async (req, res) => {
+    const [config, logs, syncLogs, ratePlans, categories] = await Promise.all([
       prisma.resAvenueConfig.upsert({
         where: { id: 'default' },
         create: { id: 'default' },
         update: {},
       }),
       prisma.resAvenueLog.findMany({ orderBy: { receivedAt: 'desc' }, take: 150 }),
+      prisma.resAvenueSyncLog.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
+      prisma.resAvenueRatePlanMap.findMany({ orderBy: { ratePlanCode: 'asc' } }),
+      prisma.roomCategory.findMany({ orderBy: { code: 'asc' } }),
     ]);
-    res.json({ config, logs });
+
+    const origin = getDynamicOrigin(req);
+    const safeConfig = {
+      id: config.id,
+      enabled: config.enabled,
+      hotelCode: config.hotelCode,
+      hotelName: config.hotelName,
+      username: config.username,
+      passwordConfigured: Boolean(config.passwordHash),
+      verifyInboundAuth: config.verifyInboundAuth,
+      autoSyncInventory: config.autoSyncInventory,
+      ariPushUrl: config.ariPushUrl,
+      ratePushUrl: config.ratePushUrl,
+      outboundAuthHeaderConfigured: Boolean(config.outboundAuthHeader),
+      outboundUsername: config.outboundUsername,
+      outboundPasswordConfigured: Boolean(config.outboundPassword),
+      lastSyncAt: config.lastSyncAt,
+      lastSyncStatus: config.lastSyncStatus,
+      lastSyncError: config.lastSyncError,
+      updatedAt: config.updatedAt,
+    };
+
+    res.json({
+      config: safeConfig,
+      endpoints: {
+        webhookEndpoint: `${origin}/api/channels/webhooks/resavenue`,
+        legacyEndpoint: `${origin}/webapi/bookings-update`,
+      },
+      logs,
+      syncLogs,
+      ratePlans,
+      categories,
+    });
   }),
 );
 
@@ -955,18 +995,185 @@ router.put(
   '/resavenue/config',
   requireAuth,
   requireRole('ADMIN', 'MANAGER'),
+  validate({
+    body: z.object({
+      enabled: z.boolean().optional(),
+      hotelCode: z.string().trim().max(32).optional(),
+      hotelName: z.string().trim().max(120).optional(),
+      username: z.string().trim().max(160).optional(),
+      password: z.string().max(160).optional(),
+      verifyInboundAuth: z.boolean().optional(),
+      autoSyncInventory: z.boolean().optional(),
+      ariPushUrl: z.string().trim().max(500).optional(),
+      ratePushUrl: z.string().trim().max(500).optional(),
+      outboundAuthHeader: z.string().trim().max(400).optional(),
+      outboundUsername: z.string().trim().max(160).optional(),
+      outboundPassword: z.string().max(160).optional(),
+    }),
+  }),
   asyncHandler(async (req, res) => {
-    const { enabled, hotelCode, username } = req.body as {
-      enabled?: boolean;
-      hotelCode?: string;
-      username?: string;
-    };
+    const body = req.body as Record<string, any>;
+    const data: Record<string, unknown> = {};
+    for (const k of [
+      'enabled',
+      'hotelCode',
+      'hotelName',
+      'username',
+      'verifyInboundAuth',
+      'autoSyncInventory',
+      'ariPushUrl',
+      'ratePushUrl',
+      'outboundUsername',
+    ]) {
+      if (body[k] !== undefined) data[k] = body[k];
+    }
+    if (typeof body.password === 'string' && body.password.trim()) {
+      data.passwordHash = await argon2.hash(body.password.trim());
+    }
+    if (typeof body.outboundAuthHeader === 'string' && body.outboundAuthHeader.trim()) {
+      data.outboundAuthHeader = body.outboundAuthHeader.trim();
+    }
+    if (typeof body.outboundPassword === 'string' && body.outboundPassword.trim()) {
+      data.outboundPassword = body.outboundPassword.trim();
+    }
     const config = await prisma.resAvenueConfig.upsert({
       where: { id: 'default' },
-      create: { id: 'default', enabled, hotelCode, username },
-      update: { enabled, hotelCode, username },
+      create: { id: 'default', ...data },
+      update: data,
     });
-    res.json({ config });
+    res.json({
+      config: {
+        id: config.id,
+        enabled: config.enabled,
+        hotelCode: config.hotelCode,
+        hotelName: config.hotelName,
+        username: config.username,
+        passwordConfigured: Boolean(config.passwordHash),
+        verifyInboundAuth: config.verifyInboundAuth,
+        autoSyncInventory: config.autoSyncInventory,
+        ariPushUrl: config.ariPushUrl,
+        ratePushUrl: config.ratePushUrl,
+        outboundAuthHeaderConfigured: Boolean(config.outboundAuthHeader),
+        outboundUsername: config.outboundUsername,
+        outboundPasswordConfigured: Boolean(config.outboundPassword),
+        lastSyncAt: config.lastSyncAt,
+        lastSyncStatus: config.lastSyncStatus,
+        lastSyncError: config.lastSyncError,
+      },
+    });
+  }),
+);
+
+// Rate Plan Mapping CRUD (e.g. 1703 -> EP)
+router.get(
+  '/resavenue/rate-plans',
+  requireAuth,
+  asyncHandler(async (_req, res) => {
+    const ratePlans = await prisma.resAvenueRatePlanMap.findMany({ orderBy: { ratePlanCode: 'asc' } });
+    res.json({ ratePlans });
+  }),
+);
+
+router.post(
+  '/resavenue/rate-plans',
+  requireAuth,
+  requireRole('ADMIN', 'MANAGER'),
+  validate({
+    body: z.object({
+      ratePlanCode: z.string().trim().min(1).max(32),
+      ratePlanName: z.string().trim().min(1).max(80),
+      mealPlan: z.enum(['EP', 'CP', 'MAP', 'AP']).default('EP'),
+      isActive: z.boolean().default(true),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const ratePlan = await prisma.resAvenueRatePlanMap.create({ data: req.body });
+    res.status(201).json({ ratePlan });
+  }),
+);
+
+router.patch(
+  '/resavenue/rate-plans/:id',
+  requireAuth,
+  requireRole('ADMIN', 'MANAGER'),
+  validate({
+    body: z.object({
+      ratePlanName: z.string().trim().min(1).max(80).optional(),
+      mealPlan: z.enum(['EP', 'CP', 'MAP', 'AP']).optional(),
+      isActive: z.boolean().optional(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const ratePlan = await prisma.resAvenueRatePlanMap.update({
+      where: { id: String(req.params.id) },
+      data: req.body,
+    });
+    res.json({ ratePlan });
+  }),
+);
+
+router.delete(
+  '/resavenue/rate-plans/:id',
+  requireAuth,
+  requireRole('ADMIN', 'MANAGER'),
+  asyncHandler(async (req, res) => {
+    await prisma.resAvenueRatePlanMap.delete({ where: { id: String(req.params.id) } });
+    res.json({ ok: true });
+  }),
+);
+
+// Manual full inventory push to ResAvenue
+router.post(
+  '/resavenue/sync-now',
+  requireAuth,
+  requireRole('ADMIN', 'MANAGER'),
+  validate({
+    body: z.object({
+      days: z.coerce.number().int().min(1).max(31).default(14),
+    }).optional(),
+  }),
+  asyncHandler(async (req, res) => {
+    const days = Number(req.body?.days || 14);
+    const startDate = todayIsoDate();
+    const endDate = addDaysIso(startDate, days - 1);
+    const result = await syncResAvenueInventory({
+      trigger: 'MANUAL_FULL_SYNC',
+      startDate,
+      endDate,
+      force: true,
+    });
+    res.json({ ok: true, ...result, startDate, endDate });
+  }),
+);
+
+// Authenticated test inbound push using real DB category & future date
+router.post(
+  '/resavenue/test-inbound',
+  requireAuth,
+  requireRole('ADMIN', 'MANAGER'),
+  validate({
+    body: z.object({
+      roomCategoryCode: z.string().trim().optional(),
+      checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      resStatus: z.enum(['Commit', 'Cancel']).default('Commit'),
+      bookingRef: z.string().trim().optional(),
+    }).optional(),
+  }),
+  asyncHandler(async (req, res) => {
+    const cat = req.body?.roomCategoryCode
+      ? await prisma.roomCategory.findUnique({ where: { code: req.body.roomCategoryCode } })
+      : await prisma.roomCategory.findFirst({ where: { isActive: true }, orderBy: { code: 'asc' } });
+    const cfg = await prisma.resAvenueConfig.findUnique({ where: { id: 'default' } });
+    const checkIn = req.body?.checkIn || addDaysIso(todayIsoDate(), 1);
+    const checkOut = req.body?.checkOut || addDaysIso(checkIn, 1);
+    const ref = req.body?.bookingRef || `TEST-${Date.now().toString().slice(-6)}`;
+    const ratePlan = await prisma.resAvenueRatePlanMap.findFirst({ where: { isActive: true } });
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?><OTA_HotelResNotifRQ xmlns="http://www.opentravel.org/OTA/2003/05" EchoToken="TEST-${Date.now()}" ResStatus="${req.body?.resStatus || 'Commit'}"><POS><Source><RequestorID ID="Resavenue Channel Manager"/><Authentication><UserName>${cfg?.username || ''}</UserName><Password></Password><hotelcode>${cfg?.hotelCode || '260'}</hotelcode></Authentication><BookingChannel Type="Simplotel"><CompanyName>Simplotel</CompanyName></BookingChannel></Source></POS><HotelReservations><HotelReservation><UniqueID ID="${ref}" Type="14" OTA_ID="TEST"/><RoomStays><RoomStay><BasicPropertyInfo HotelCode="${cfg?.hotelCode || '260'}" HotelName="${cfg?.hotelName || 'Motel Divine International'}"/><RatePlans><RatePlan RatePlanCode="${ratePlan?.ratePlanCode || ''}" RatePlanName="${ratePlan?.ratePlanName || 'EP Plan'}"/></RatePlans><RoomTypes><RoomType NumberOfUnits="1" RoomTypeCode="${cat?.resavenueRoomTypeCode || cat?.code || 'AC'}"><RoomDescription Name="${cat?.resavenueRoomName || cat?.name || 'AC'}"/></RoomType></RoomTypes><GuestCounts><GuestCount AgeQualifyingCode="10" Count="2"/></GuestCounts><TimeSpan Start="${checkIn}" End="${checkOut}"/></RoomStay></RoomStays><ResGuests><ResGuest><Profiles><ProfileInfo><Profile><Customer><PersonName><GivenName>ResAvenue</GivenName><Surname>TestGuest</Surname></PersonName><Telephone PhoneNumber="9999999999"/></Customer></Profile></ProfileInfo></Profiles></ResGuest></ResGuests><ResGlobalInfo><Total TotalBookingAmount="${cat?.defaultRate || 2000}" CurrencyCode="INR"><PayableToHotel>${cat?.defaultRate || 2000}</PayableToHotel><PayStatus>Test</PayStatus></Total></ResGlobalInfo><PayAtHotel>Y</PayAtHotel></HotelReservation></HotelReservations></OTA_HotelResNotifRQ>`;
+
+    const result = await processResAvenueWebhook(xml, { skipAuth: true });
+    res.status(result.statusCode).json({ ok: result.ok, bookingRef: ref, xmlResponse: result.xmlResponse });
   }),
 );
 
@@ -1096,6 +1303,12 @@ router.post(
   }),
   asyncHandler(async (req, res) => {
     const rate = await prisma.otaRateConfig.create({ data: req.body });
+    triggerResAvenueInventorySync({
+      trigger: 'OTA_RATE_UPDATED',
+      startDate: rate.startDate,
+      endDate: rate.endDate,
+      categoryCodes: [rate.category],
+    });
     res.status(201).json({ rate });
   }),
 );
