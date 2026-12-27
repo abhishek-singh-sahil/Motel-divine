@@ -27,8 +27,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     invalidateTimerRef.current = window.setTimeout(() => {
       invalidateTimerRef.current = null;
-      void queryClient.invalidateQueries();
-    }, 80);
+      void queryClient.invalidateQueries({ refetchType: 'active' });
+    }, 60);
   }, [queryClient]);
 
   useEffect(() => {
@@ -76,9 +76,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const socketUrl =
       (import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || '').replace(/\/$/, '') ||
       '/';
-    const s = io(socketUrl, { withCredentials: true, transports: ['websocket', 'polling'] });
+    const s = io(socketUrl, {
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+    });
+    s.on('connect', scheduleInvalidateAll);
     s.on('hms:mutated', scheduleInvalidateAll);
     s.on('rooms:updated', scheduleInvalidateAll);
+    s.on('booking:updated', scheduleInvalidateAll);
     s.on('whatsapp:lead', scheduleInvalidateAll);
     s.on('resavenue:booking', scheduleInvalidateAll);
     s.on('room:query', scheduleInvalidateAll);
@@ -87,8 +95,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSocket(s);
 
     return () => {
+      s.off('connect', scheduleInvalidateAll);
       s.off('hms:mutated', scheduleInvalidateAll);
       s.off('rooms:updated', scheduleInvalidateAll);
+      s.off('booking:updated', scheduleInvalidateAll);
       s.off('whatsapp:lead', scheduleInvalidateAll);
       s.off('resavenue:booking', scheduleInvalidateAll);
       s.off('room:query', scheduleInvalidateAll);

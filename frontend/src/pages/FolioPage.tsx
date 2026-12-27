@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -14,6 +14,7 @@ import {
   FileText,
   Hash,
   Info,
+  Loader2,
   Mail,
   MessageSquareWarning,
   Minus,
@@ -169,6 +170,7 @@ type ModalKey =
 
 export default function FolioPage() {
   const { id } = useParams<{ id: string }>();
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -184,6 +186,8 @@ export default function FolioPage() {
   const [mealSearch, setMealSearch] = useState('');
   const [selectedMeals, setSelectedMeals] = useState<Record<string, number>>({});
   const [mealFormError, setMealFormError] = useState('');
+  const [savingMeal, setSavingMeal] = useState(false);
+  const [mealSavedMsg, setMealSavedMsg] = useState('');
   const [showAddMealForm, setShowAddMealForm] = useState(false);
   const [showKotSlip, setShowKotSlip] = useState(false);
 
@@ -193,12 +197,15 @@ export default function FolioPage() {
     setMealSearch('');
     setMealNote('');
     setMealFormError('');
+    setMealSavedMsg('');
     setModal('MEAL');
   };
 
   const [miscSearch, setMiscSearch] = useState('');
   const [selectedMisc, setSelectedMisc] = useState<Record<string, { desc: string; cost: number }>>({});
   const [miscFormError, setMiscFormError] = useState('');
+  const [savingMisc, setSavingMisc] = useState(false);
+  const [miscSavedMsg, setMiscSavedMsg] = useState('');
   const [showAddMiscForm, setShowAddMiscForm] = useState(false);
 
   const openMiscModal = () => {
@@ -206,6 +213,7 @@ export default function FolioPage() {
     setSelectedMisc({});
     setMiscSearch('');
     setMiscFormError('');
+    setMiscSavedMsg('');
     setModal('MISC');
   };
 
@@ -374,14 +382,16 @@ export default function FolioPage() {
 
   const submitMeal = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingMeal) return;
     setMealFormError('');
+    setMealSavedMsg('');
     const menuItems = mealsMenuData?.items ?? [];
     const noteSuffix = mealNote.trim() ? ` (${mealNote.trim()})` : '';
     const entries: { description: string; quantity: number; unitPrice: number }[] = [];
 
-    for (const [id, qty] of Object.entries(selectedMeals)) {
+    for (const [mealId, qty] of Object.entries(selectedMeals)) {
       if (qty <= 0) continue;
-      const item = menuItems.find((m) => m.id === id);
+      const item = menuItems.find((m) => m.id === mealId);
       if (item) {
         entries.push({
           description: `${item.header} - ${item.name}${noteSuffix}`,
@@ -396,36 +406,66 @@ export default function FolioPage() {
       return;
     }
 
-    await Promise.all(
-      entries.map((entry) =>
-        apiFetch(`/api/bookings/${b.id}/services`, {
-          method: 'POST',
-          body: JSON.stringify({
-            roomId: primaryRoom?.id,
-            serviceType: 'FOOD',
-            description: entry.description,
-            quantity: entry.quantity,
-            unitPrice: entry.unitPrice,
-          }),
-        }),
-      ),
-    );
+    setSavingMeal(true);
+    try {
+      const createdServices: BookingFolio['services'] = [];
+      for (const entry of entries) {
+        const res = await apiFetch<{ service: BookingFolio['services'][number] }>(
+          `/api/bookings/${b.id}/services`,
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              roomId: primaryRoom?.id,
+              serviceType: 'FOOD',
+              description: entry.description,
+              quantity: entry.quantity,
+              unitPrice: entry.unitPrice,
+            }),
+          },
+        );
+        if (res?.service) createdServices.push(res.service);
+      }
 
-    setSelectedMeals({});
-    setMealNote('');
-    setMealSearch('');
-    setMealFormError('');
-    setShowAddMealForm(false);
-    await refetch();
+      // Update React Query cache immediately so both KOT list & Billing Summary refresh in 0ms
+      if (createdServices.length > 0) {
+        queryClient.setQueryData<{ booking: BookingFolio }>(['folio', id], (prev) => {
+          if (!prev) return prev;
+          const existingIds = new Set(prev.booking.services.map((s) => s.id));
+          const uniqueNew = createdServices.filter((s) => !existingIds.has(s.id));
+          return {
+            booking: {
+              ...prev.booking,
+              services: [...uniqueNew, ...prev.booking.services],
+            },
+          };
+        });
+      }
+
+      setSelectedMeals({});
+      setMealNote('');
+      setMealSearch('');
+      setMealFormError('');
+      setMealSavedMsg(`Added ${createdServices.length} meal item(s) to Room KOT!`);
+      window.setTimeout(() => setMealSavedMsg(''), 3500);
+      setShowAddMealForm(false);
+      void refetch();
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    } catch (err) {
+      setMealFormError(err instanceof Error ? err.message : 'Failed to save meal order. Please try again.');
+    } finally {
+      setSavingMeal(false);
+    }
   };
 
   const submitMisc = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingMisc) return;
     setMiscFormError('');
-    const entries = Object.entries(selectedMisc).map(([cat, data]) => ({
+    setMiscSavedMsg('');
+    const entries = Object.entries(selectedMisc).map(([cat, itemData]) => ({
       category: cat,
-      desc: data.desc.trim(),
-      cost: Number(data.cost) || 0,
+      desc: itemData.desc.trim(),
+      cost: Number(itemData.cost) || 0,
     }));
 
     if (entries.length === 0) {
@@ -433,26 +473,53 @@ export default function FolioPage() {
       return;
     }
 
-    await Promise.all(
-      entries.map((entry) =>
-        apiFetch(`/api/bookings/${b.id}/services`, {
-          method: 'POST',
-          body: JSON.stringify({
-            roomId: primaryRoom?.id,
-            serviceType: 'MISC',
-            description: `${entry.category}${entry.desc ? ` - ${entry.desc}` : ''}`,
-            quantity: 1,
-            unitPrice: entry.cost,
-          }),
-        }),
-      ),
-    );
+    setSavingMisc(true);
+    try {
+      const createdServices: BookingFolio['services'] = [];
+      for (const entry of entries) {
+        const res = await apiFetch<{ service: BookingFolio['services'][number] }>(
+          `/api/bookings/${b.id}/services`,
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              roomId: primaryRoom?.id,
+              serviceType: 'MISC',
+              description: `${entry.category}${entry.desc ? ` - ${entry.desc}` : ''}`,
+              quantity: 1,
+              unitPrice: entry.cost,
+            }),
+          },
+        );
+        if (res?.service) createdServices.push(res.service);
+      }
 
-    setSelectedMisc({});
-    setMiscSearch('');
-    setMiscFormError('');
-    setShowAddMiscForm(false);
-    await refetch();
+      if (createdServices.length > 0) {
+        queryClient.setQueryData<{ booking: BookingFolio }>(['folio', id], (prev) => {
+          if (!prev) return prev;
+          const existingIds = new Set(prev.booking.services.map((s) => s.id));
+          const uniqueNew = createdServices.filter((s) => !existingIds.has(s.id));
+          return {
+            booking: {
+              ...prev.booking,
+              services: [...uniqueNew, ...prev.booking.services],
+            },
+          };
+        });
+      }
+
+      setSelectedMisc({});
+      setMiscSearch('');
+      setMiscFormError('');
+      setMiscSavedMsg(`Added ${createdServices.length} misc charge(s)!`);
+      window.setTimeout(() => setMiscSavedMsg(''), 3500);
+      setShowAddMiscForm(false);
+      void refetch();
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    } catch (err) {
+      setMiscFormError(err instanceof Error ? err.message : 'Failed to save misc charges. Please try again.');
+    } finally {
+      setSavingMisc(false);
+    }
   };
 
   const submitAdvance = async (e: React.FormEvent) => {
@@ -2410,6 +2477,7 @@ export default function FolioPage() {
                       <div className="flex justify-end gap-2 pt-1">
                         <button
                           type="button"
+                          disabled={savingMeal}
                           onClick={() => setShowAddMealForm(false)}
                           className="px-3.5 py-1.5 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-800 font-semibold cursor-pointer"
                         >
@@ -2417,14 +2485,22 @@ export default function FolioPage() {
                         </button>
                         <button
                           type="submit"
-                          className="px-4 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer"
+                          disabled={savingMeal}
+                          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer"
                         >
-                          Save Order
+                          {savingMeal && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                          {savingMeal ? 'Saving Order...' : 'Save Order'}
                         </button>
                       </div>
                     </form>
                   ) : (
                     <>
+                      {mealSavedMsg && (
+                        <div className="mb-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 shrink-0" />
+                          <span>{mealSavedMsg}</span>
+                        </div>
+                      )}
                       <div className="border border-emerald-200 rounded-lg overflow-x-auto max-h-60">
                         <table className="w-full text-xs">
                           <thead className="bg-emerald-50 text-emerald-900">
@@ -2688,6 +2764,7 @@ export default function FolioPage() {
                       <div className="flex justify-end gap-2 pt-1">
                         <button
                           type="button"
+                          disabled={savingMisc}
                           onClick={() => setShowAddMiscForm(false)}
                           className="px-3.5 py-1.5 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-800 font-semibold cursor-pointer"
                         >
@@ -2695,14 +2772,22 @@ export default function FolioPage() {
                         </button>
                         <button
                           type="submit"
-                          className="px-4 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer"
+                          disabled={savingMisc}
+                          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer"
                         >
-                          Save Charges
+                          {savingMisc && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                          {savingMisc ? 'Saving Charges...' : 'Save Charges'}
                         </button>
                       </div>
                     </form>
                   ) : (
                     <>
+                      {miscSavedMsg && (
+                        <div className="mb-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 shrink-0" />
+                          <span>{miscSavedMsg}</span>
+                        </div>
+                      )}
                       <div className="border border-emerald-200 rounded-lg overflow-x-auto max-h-60">
                         <table className="w-full text-xs">
                           <thead className="bg-emerald-50 text-emerald-900">

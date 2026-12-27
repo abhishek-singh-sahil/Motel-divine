@@ -684,6 +684,7 @@ router.post(
       },
     });
 
+    emitHotelEvent('booking:updated', { bookingId: id, kind: 'service' });
     res.status(201).json({ service });
   }),
 );
@@ -728,6 +729,7 @@ router.post(
       return { payment, booking: updatedBooking };
     });
 
+    emitHotelEvent('booking:updated', { bookingId: id, kind: 'payment' });
     res.status(201).json(result);
   }),
 );
@@ -1040,6 +1042,7 @@ router.post(
         discountDescription: description,
       },
     });
+    emitHotelEvent('booking:updated', { bookingId: id, kind: 'discount' });
     res.json({ booking: updated });
   }),
 );
@@ -1083,6 +1086,7 @@ router.post(
       });
       return { payment, booking };
     });
+    emitHotelEvent('booking:updated', { bookingId: id, kind: 'refund' });
     res.status(201).json(result);
   }),
 );
