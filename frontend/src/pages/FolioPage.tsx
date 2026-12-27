@@ -524,14 +524,61 @@ export default function FolioPage() {
 
   const submitAdvance = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (payAmt <= 0) return;
-    await apiFetch(`/api/bookings/${b.id}/payments`, {
-      method: 'POST',
-      body: JSON.stringify({ amount: payAmt, txnType: payMode, isAdvance: true }),
+    const amt = Number(payAmt);
+    if (amt <= 0) return;
+    const mode = payMode;
+    const tempId = `temp-pay-${Date.now()}`;
+    const prevCache = queryClient.getQueryData<{ booking: BookingFolio }>(['folio', id]);
+
+    // Optimistic 0ms update in browser memory (auto-replaced when DB responds)
+    queryClient.setQueryData<{ booking: BookingFolio }>(['folio', id], (prev) => {
+      if (!prev) return prev;
+      return {
+        booking: {
+          ...prev.booking,
+          paidAmount: prev.booking.paidAmount + amt,
+          payments: [
+            {
+              id: tempId,
+              amount: amt,
+              txnType: mode,
+              currency: 'INR',
+              isAdvance: true,
+              notes: 'Advance Payment',
+              paidAt: new Date().toISOString(),
+            },
+            ...prev.booking.payments,
+          ],
+        },
+      };
     });
     setPayAmt(0);
     setModal(null);
-    await refetch();
+
+    try {
+      const res = await apiFetch<{
+        payment: BookingFolio['payments'][number];
+        booking: { paidAmount: number };
+      }>(`/api/bookings/${b.id}/payments`, {
+        method: 'POST',
+        body: JSON.stringify({ amount: amt, txnType: mode, isAdvance: true }),
+      });
+      queryClient.setQueryData<{ booking: BookingFolio }>(['folio', id], (prev) => {
+        if (!prev) return prev;
+        return {
+          booking: {
+            ...prev.booking,
+            paidAmount: res.booking.paidAmount,
+            payments: prev.booking.payments.map((p) => (p.id === tempId ? res.payment : p)),
+          },
+        };
+      });
+      void refetch();
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    } catch (err) {
+      if (prevCache) queryClient.setQueryData(['folio', id], prevCache);
+      alert(err instanceof Error ? err.message : 'Failed to save advance payment.');
+    }
   };
 
   const submitDiscount = async (e: React.FormEvent) => {
@@ -545,17 +592,41 @@ export default function FolioPage() {
       otherDiscMode === 'PERCENT'
         ? Math.round(((otherBase * otherDisc) / 100) * 100) / 100
         : otherDisc;
-    await apiFetch(`/api/bookings/${b.id}/discount`, {
-      method: 'POST',
-      body: JSON.stringify({
-        roomDiscount: finalRoom,
-        foodDiscount: finalFood,
-        otherDiscount: finalOther,
-        description: discNote,
-      }),
+    const totalDisc = finalRoom + finalFood + finalOther;
+    const prevCache = queryClient.getQueryData<{ booking: BookingFolio }>(['folio', id]);
+
+    // Optimistic 0ms update in browser memory
+    queryClient.setQueryData<{ booking: BookingFolio }>(['folio', id], (prev) => {
+      if (!prev) return prev;
+      return {
+        booking: {
+          ...prev.booking,
+          roomDiscount: finalRoom,
+          foodDiscount: finalFood,
+          otherDiscount: finalOther,
+          discountAmount: totalDisc,
+          discountDescription: discNote,
+        },
+      };
     });
     setModal(null);
-    await refetch();
+
+    try {
+      await apiFetch(`/api/bookings/${b.id}/discount`, {
+        method: 'POST',
+        body: JSON.stringify({
+          roomDiscount: finalRoom,
+          foodDiscount: finalFood,
+          otherDiscount: finalOther,
+          description: discNote,
+        }),
+      });
+      void refetch();
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    } catch (err) {
+      if (prevCache) queryClient.setQueryData(['folio', id], prevCache);
+      alert(err instanceof Error ? err.message : 'Failed to save discount.');
+    }
   };
 
   const submitShift = async (e: React.FormEvent) => {
@@ -681,13 +752,34 @@ export default function FolioPage() {
 
   const submitRefund = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiFetch(`/api/bookings/${b.id}/refund`, {
-      method: 'POST',
-      body: JSON.stringify({ amount: refundAmt, txnType: payMode, notes: 'Refund' }),
+    const amt = Number(refundAmt);
+    if (amt <= 0) return;
+    const prevCache = queryClient.getQueryData<{ booking: BookingFolio }>(['folio', id]);
+
+    // Optimistic 0ms update in browser memory
+    queryClient.setQueryData<{ booking: BookingFolio }>(['folio', id], (prev) => {
+      if (!prev) return prev;
+      return {
+        booking: {
+          ...prev.booking,
+          paidAmount: Math.max(0, prev.booking.paidAmount - amt),
+        },
+      };
     });
     setRefundAmt(0);
     setModal(null);
-    await refetch();
+
+    try {
+      await apiFetch(`/api/bookings/${b.id}/refund`, {
+        method: 'POST',
+        body: JSON.stringify({ amount: amt, txnType: payMode, notes: 'Refund' }),
+      });
+      void refetch();
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    } catch (err) {
+      if (prevCache) queryClient.setQueryData(['folio', id], prevCache);
+      alert(err instanceof Error ? err.message : 'Failed to process refund.');
+    }
   };
 
   const submitBarCharge = async (e: React.FormEvent) => {
@@ -1800,6 +1892,18 @@ export default function FolioPage() {
                     </div>
                   </div>
                 )}
+
+                <div className="rounded-lg bg-teal-50 border border-teal-200 p-3 flex justify-between items-center">
+                  <div>
+                    <div className="font-bold text-teal-950">Advance Paid</div>
+                    <div className="text-[11px] text-teal-800">
+                      {b.paidAmount > 0 ? 'Deducted from total' : 'No advance paid yet'}
+                    </div>
+                  </div>
+                  <div className="text-sm font-bold text-teal-900">
+                    {b.paidAmount > 0 ? `- ₹${b.paidAmount.toFixed(2)}` : '₹0.00'}
+                  </div>
+                </div>
 
                 <div className="rounded-lg bg-emerald-50 border-2 border-emerald-400 p-3 flex justify-between items-center">
                   <span className="font-bold text-emerald-950">Total Payable</span>
