@@ -404,9 +404,13 @@ export function startIstMidnightClosingScheduler(): NodeJS.Timeout {
     if (currentIst !== lastObservedIstDate) {
       const dayToClose = lastObservedIstDate;
       lastObservedIstDate = currentIst;
-      void closeDayInDb(dayToClose).catch((err) => {
-        console.warn('[daily-closing-ist] rollover failed:', err instanceof Error ? err.message : err);
-      });
+      void closeDayInDb(dayToClose)
+        .then(() => {
+          emitHotelEvent('day:rollover', { closedDate: dayToClose, newDate: currentIst });
+        })
+        .catch((err) => {
+          console.warn('[daily-closing-ist] rollover failed:', err instanceof Error ? err.message : err);
+        });
     }
-  }, 60_000);
+  }, 10_000);
 }

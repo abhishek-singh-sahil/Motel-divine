@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, Lock, Printer, RefreshCw } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
 import { apiFetch } from '../services/apiClient';
 import { formatDateDDMMMYYYY } from '../utils/dates';
 
@@ -60,12 +61,45 @@ interface DailyFlowResponse {
 
 export default function DailyFlowPage() {
   const queryClient = useQueryClient();
+  const { socket } = useAuth();
   const [date, setDate] = useState(todayIstStr);
   const [activeDate, setActiveDate] = useState(todayIstStr);
+  const lastIstRef = useRef(todayIstStr());
   const [closingNow, setClosingNow] = useState(false);
   const [editingOpening, setEditingOpening] = useState(false);
   const [openingInput, setOpeningInput] = useState('');
   const [notice, setNotice] = useState('');
+
+  // Auto-switch Daily Flow at 00:00 AM IST with zero page reload
+  useEffect(() => {
+    const advanceIfNewIstDay = (forcedNewDate?: string) => {
+      const nowIst = forcedNewDate || todayIstStr();
+      if (nowIst === lastIstRef.current) return;
+      const prevIst = lastIstRef.current;
+      lastIstRef.current = nowIst;
+      setDate((curr) => (curr === prevIst ? nowIst : curr));
+      setActiveDate((curr) => {
+        if (curr === prevIst) {
+          setNotice(
+            `New day started (${formatDateDDMMMYYYY(nowIst)}) — ${formatDateDDMMMYYYY(prevIst)}'s closing carried forward as today's opening!`,
+          );
+          window.setTimeout(() => setNotice(''), 6000);
+          void queryClient.invalidateQueries({ queryKey: ['daily-flow'] });
+          void queryClient.invalidateQueries({ queryKey: ['expenses'] });
+          return nowIst;
+        }
+        return curr;
+      });
+    };
+
+    const timer = window.setInterval(() => advanceIfNewIstDay(), 10_000);
+    const onRollover = (p?: { newDate?: string }) => advanceIfNewIstDay(p?.newDate);
+    socket?.on('day:rollover', onRollover);
+    return () => {
+      window.clearInterval(timer);
+      socket?.off('day:rollover', onRollover);
+    };
+  }, [socket, queryClient]);
 
   const { data, isFetching, refetch } = useQuery({
     queryKey: ['daily-flow', activeDate],

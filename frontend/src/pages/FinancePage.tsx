@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Edit3, Loader2, Plus, Printer, Trash2, Upload, X } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
 import { apiFetch } from '../services/apiClient';
 import { formatDateDDMMMYYYY } from '../utils/dates';
 
@@ -20,8 +21,38 @@ interface ExpenseRow {
 
 export default function FinancePage() {
   const queryClient = useQueryClient();
+  const { socket } = useAuth();
   const [date, setDate] = useState(todayIstStr);
   const [activeDate, setActiveDate] = useState(todayIstStr);
+  const lastIstRef = useRef(todayIstStr());
+
+  // Auto-switch Daily Expense at 00:00 AM IST with zero page reload
+  useEffect(() => {
+    const advanceIfNewIstDay = (forcedNewDate?: string) => {
+      const nowIst = forcedNewDate || todayIstStr();
+      if (nowIst === lastIstRef.current) return;
+      const prevIst = lastIstRef.current;
+      lastIstRef.current = nowIst;
+      setDate((curr) => (curr === prevIst ? nowIst : curr));
+      setActiveDate((curr) => {
+        if (curr === prevIst) {
+          void queryClient.invalidateQueries({ queryKey: ['expenses'] });
+          void queryClient.invalidateQueries({ queryKey: ['advance-money'] });
+          void queryClient.invalidateQueries({ queryKey: ['daily-flow'] });
+          return nowIst;
+        }
+        return curr;
+      });
+    };
+
+    const timer = window.setInterval(() => advanceIfNewIstDay(), 10_000);
+    const onRollover = (p?: { newDate?: string }) => advanceIfNewIstDay(p?.newDate);
+    socket?.on('day:rollover', onRollover);
+    return () => {
+      window.clearInterval(timer);
+      socket?.off('day:rollover', onRollover);
+    };
+  }, [socket, queryClient]);
 
   const [showAddExp, setShowAddExp] = useState(false);
   const [expDept, setExpDept] = useState('HOTEL');
