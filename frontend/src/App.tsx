@@ -22,6 +22,7 @@ const HallsPage = lazy(() => import('./pages/HallsPage'));
 const RestaurantPage = lazy(() => import('./pages/RestaurantPage'));
 const BarPage = lazy(() => import('./pages/BarPage'));
 const InvoicesPage = lazy(() => import('./pages/InvoicesPage'));
+const DailyFlowPage = lazy(() => import('./pages/DailyFlowPage'));
 const FinancePage = lazy(() => import('./pages/FinancePage'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const HotMagHubPage = lazy(() => import('./pages/HotMagHubPage'));
@@ -133,6 +134,7 @@ export default function App() {
                 <Route path="/restaurant" element={<RestaurantPage />} />
                 <Route path="/bar" element={<BarPage />} />
                 <Route path="/invoices" element={<InvoicesPage />} />
+                <Route path="/daily-flow" element={<DailyFlowPage />} />
                 <Route path="/finance" element={<FinancePage />} />
                 <Route path="/reports" element={<ReportsPage />} />
                 <Route path="/hotmag" element={<HotMagHubPage />} />

@@ -73,7 +73,8 @@ const NAV_SECTIONS: NavSection[] = [
     title: 'Billing & Reports',
     items: [
       { to: '/invoices', label: 'Invoices & Unpaid', icon: CreditCard },
-      { to: '/finance', label: 'Advance & Expenses', icon: FileText },
+      { to: '/daily-flow', label: 'Daily Flow', icon: BarChart3 },
+      { to: '/finance', label: 'Daily Expense & Advance', icon: FileText },
       { to: '/reports', label: 'Reports & Revenue', icon: BarChart3 },
     ],
   },

@@ -119,7 +119,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         'dashboard',
         'bookings',
         'datewise-status',
+        'daily-flow',
+        'expenses',
       ]);
+    const onFinanceUpdated = () =>
+      scheduleInvalidatePrefixes(['daily-flow', 'expenses', 'advance-money', 'invoices', 'reports']);
     const onWhatsApp = () =>
       scheduleInvalidatePrefixes(['whatsapp', 'customer-logs', 'checkin-wp', 'dashboard']);
     const onResAvenue = () =>
@@ -143,7 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (p.includes('/crm/customers')) return scheduleInvalidatePrefixes(['customers', 'crm-customers']);
       if (p.includes('/crm/tasks')) return scheduleInvalidatePrefixes(['tasks', 'dashboard']);
       if (p.includes('/crm/complaints')) return scheduleInvalidatePrefixes(['crm-complaints', 'complaints']);
-      if (p.includes('/finance')) return scheduleInvalidatePrefixes(['finance', 'invoices', 'reports']);
+      if (p.includes('/finance')) return onFinanceUpdated();
       if (p.includes('/channels/offers')) return scheduleInvalidatePrefixes(['daily-offers']);
       if (p.includes('/channels/resavenue')) return onResAvenue();
       if (p.includes('/channels/')) return onWhatsApp();
@@ -154,6 +158,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     s.on('hms:mutated', onMutated);
     s.on('rooms:updated', onRoomsUpdated);
     s.on('booking:updated', onBookingUpdated);
+    s.on('finance:updated', onFinanceUpdated);
     s.on('whatsapp:lead', onWhatsApp);
     s.on('log:created', onWhatsApp);
     s.on('log:updated', onWhatsApp);
@@ -169,6 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       s.off('hms:mutated', onMutated);
       s.off('rooms:updated', onRoomsUpdated);
       s.off('booking:updated', onBookingUpdated);
+      s.off('finance:updated', onFinanceUpdated);
       s.off('whatsapp:lead', onWhatsApp);
       s.off('log:created', onWhatsApp);
       s.off('log:updated', onWhatsApp);

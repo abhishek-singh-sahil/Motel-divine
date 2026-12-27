@@ -1,8 +1,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/prisma.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
+import { emitHotelEvent } from '../realtime/socketServer.js';
+import {
+  closeDayInDb,
+  computeDailyFlow,
+  getIstDateString,
+} from '../services/dailyFlowService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { todayIsoDate } from '../utils/dates.js';
 
@@ -121,19 +127,37 @@ router.post(
   }),
   asyncHandler(async (req, res) => {
     const entry = await prisma.advanceMoneyEntry.create({ data: req.body });
+    emitHotelEvent('finance:updated', { date: entry.entryDate });
     res.status(201).json({ entry });
+  }),
+);
+
+router.delete(
+  '/advance-money/:id',
+  asyncHandler(async (req, res) => {
+    const entry = await prisma.advanceMoneyEntry.delete({ where: { id: String(req.params.id) } });
+    emitHotelEvent('finance:updated', { date: entry.entryDate });
+    res.json({ ok: true });
   }),
 );
 
 router.get(
   '/expenses',
   asyncHandler(async (req, res) => {
-    const date = typeof req.query.date === 'string' ? req.query.date : todayIsoDate();
-    const expenses = await prisma.dailyExpense.findMany({
-      where: { expenseDate: date },
-      orderBy: { createdAt: 'desc' },
+    const date = typeof req.query.date === 'string' ? req.query.date : getIstDateString();
+    const [expenses, flow] = await Promise.all([
+      prisma.dailyExpense.findMany({
+        where: { expenseDate: date },
+        orderBy: { createdAt: 'desc' },
+      }),
+      computeDailyFlow(date),
+    ]);
+    res.json({
+      date,
+      expenses,
+      totalExpense: flow.summary.totalExpense,
+      availableCashAtCounter: flow.summary.totalAtCounter,
     });
-    res.json({ date, expenses });
   }),
 );
 
@@ -150,7 +174,83 @@ router.post(
   }),
   asyncHandler(async (req, res) => {
     const expense = await prisma.dailyExpense.create({ data: req.body });
+    emitHotelEvent('finance:updated', { date: expense.expenseDate });
     res.status(201).json({ expense });
+  }),
+);
+
+router.patch(
+  '/expenses/:id',
+  validate({
+    body: z.object({
+      department: z.string().max(40).optional(),
+      category: z.string().max(60).optional(),
+      amount: z.coerce.number().positive().optional(),
+      description: z.string().min(1).max(300).optional(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const expense = await prisma.dailyExpense.update({
+      where: { id: String(req.params.id) },
+      data: req.body,
+    });
+    emitHotelEvent('finance:updated', { date: expense.expenseDate });
+    res.json({ expense });
+  }),
+);
+
+router.delete(
+  '/expenses/:id',
+  asyncHandler(async (req, res) => {
+    const expense = await prisma.dailyExpense.delete({ where: { id: String(req.params.id) } });
+    emitHotelEvent('finance:updated', { date: expense.expenseDate });
+    res.json({ ok: true });
+  }),
+);
+
+// --- Real-Time Daily Flow & 00:00 AM IST Automatic Closing ---
+router.get(
+  '/daily-flow',
+  asyncHandler(async (req, res) => {
+    const date =
+      typeof req.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)
+        ? req.query.date
+        : getIstDateString();
+    const flow = await computeDailyFlow(date);
+    res.json(flow);
+  }),
+);
+
+router.post(
+  '/daily-flow/close',
+  asyncHandler(async (req, res) => {
+    const date =
+      typeof req.body?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.date)
+        ? req.body.date
+        : getIstDateString();
+    const closing = await closeDayInDb(date);
+    res.json({ ok: true, closing });
+  }),
+);
+
+router.put(
+  '/daily-flow/opening',
+  requireRole('ADMIN', 'MANAGER'),
+  validate({
+    body: z.object({
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      openingCash: z.coerce.number(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const { date, openingCash } = req.body as { date: string; openingCash: number };
+    const closing = await prisma.dailyClosing.upsert({
+      where: { date },
+      create: { date, openingCash, closingCash: openingCash },
+      update: { openingCash },
+    });
+    emitHotelEvent('finance:updated', { date });
+    res.json({ ok: true, closing });
   }),
 );
 

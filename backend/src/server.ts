@@ -4,10 +4,12 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { prisma } from './config/prisma.js';
 import { closeSocketServer, initSocketServer } from './realtime/socketServer.js';
+import { startIstMidnightClosingScheduler } from './services/dailyFlowService.js';
 
 const app = createApp();
 const server = http.createServer(app);
 initSocketServer(server);
+const midnightTimer = startIstMidnightClosingScheduler();
 
 server.listen(env.PORT, () => {
   logger.info({ port: env.PORT }, 'Hospitality HMS Backend listening');
@@ -15,6 +17,7 @@ server.listen(env.PORT, () => {
 
 async function shutdown(signal: string) {
   logger.info({ signal }, 'Shutting down gracefully...');
+  clearInterval(midnightTimer);
   await closeSocketServer();
   await new Promise<void>((resolve) => server.close(() => resolve()));
   await prisma.$disconnect();

@@ -457,6 +457,21 @@ model AdvanceMoneyEntry {
   createdAt   DateTime @default(now())
 }
 
+model DailyClosing {
+  id             String    @id @default(cuid())
+  date           String    @unique
+  openingCash    Float     @default(0)
+  cashIncoming   Float     @default(0)
+  onlineIncoming Float     @default(0)
+  otaIncoming    Float     @default(0)
+  totalExpense   Float     @default(0)
+  closingCash    Float     @default(0)
+  isClosed       Boolean   @default(false)
+  closedAt       DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
 model DailyExpense {
   id          String   @id @default(cuid())
   expenseDate String
