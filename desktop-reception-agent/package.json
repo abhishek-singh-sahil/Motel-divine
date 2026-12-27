@@ -1,7 +1,7 @@
 {
   "name": "hotmag-reception",
-  "version": "1.1.15",
-  "author": "HotMag Hotel Management",
+  "version": "1.2.0",
+  "author": "Motel Divine International",
   "description": "HotMag Reception Desktop Companion — Dual-Speaker Voice Alerts, Room Query Monitor & Silent 80mm Thermal Printing",
   "main": "main.js",
   "scripts": {
@@ -15,7 +15,7 @@
       {
         "provider": "github",
         "owner": "abhishek-singh-sahil",
-        "repo": "QRflow",
+        "repo": "Motel-divine",
         "releaseType": "release"
       }
     ],

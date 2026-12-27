@@ -647,7 +647,7 @@ export async function syncResAvenueInventory(options: {
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10_000);
+  const timer = setTimeout(() => controller.abort(), 20_000);
   try {
     const resp = await fetch(config.ariPushUrl.trim(), {
       method: 'POST',

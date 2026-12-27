@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { FileSpreadsheet, Monitor, Save } from 'lucide-react';
+import { Download, ExternalLink, FileSpreadsheet, Monitor, Save } from 'lucide-react';
 import { ReceptionScanSettingsCard } from '../components/ReceptionScanSettingsCard';
 import { API_BASE_URL, apiFetch } from '../services/apiClient';
 
@@ -129,6 +129,24 @@ export default function IntegrationsPage() {
             <code className="font-mono text-[#302720]">D:\Hospitality hotel software\desktop-reception-agent</code>.
             Link it in Setup using the <strong>Business ID</strong> shown above (same ID as phone scanner).
           </p>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="https://github.com/abhishek-singh-sahil/Motel-divine/releases/latest/download/HotMag-Reception.exe"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#49352a] hover:bg-[#34251e] text-[#f7f3ec] font-bold shadow-xs"
+            >
+              <Download className="w-4 h-4" /> Download Windows App (.exe)
+            </a>
+            <a
+              href="https://github.com/abhishek-singh-sahil/Motel-divine/releases/latest"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#e8dcc8] hover:bg-[#d4c0a5] text-[#34251e] border border-[#958273]/50 font-bold"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> Releases &amp; Updates
+            </a>
+          </div>
           <div className="space-y-1.5 bg-[#f7f3ec] p-3 rounded-lg border border-[#d4c0a5] font-mono text-[11px] break-all">
             <div><strong>BASE_URL:</strong> {liveOrigin}</div>
             <div><strong>ROOM_QUERIES_API:</strong> {liveOrigin}/api/channels/room-queries</div>

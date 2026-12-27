@@ -29,7 +29,7 @@ function getConfigPath() {
 
 function loadConfig() {
   const defaults = {
-    backendUrl: (process.env.BACKEND_URL || 'http://localhost:4000').replace(/\/$/, ''),
+    backendUrl: (process.env.BACKEND_URL || 'https://api.moteldivine.in').replace(/\/$/, ''),
     businessId: (process.env.BUSINESS_ID || '').trim(),
     receptionKey: (process.env.RECEPTION_DESKTOP_KEY || '').trim(),
     printerMode: 'simulator',
