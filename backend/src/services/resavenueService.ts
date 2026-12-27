@@ -352,7 +352,8 @@ export async function processResAvenueWebhook(
       orderBy: [{ onlineStatus: 'desc' }, { priority: 'asc' }, { roomNumber: 'asc' }],
     });
 
-    const today = todayIsoDate();
+    // Checkout-day turnover rule: BookingRoom.stayDate holds [checkIn, checkOut),
+    // so the room is automatically available for a new ResAvenue booking on checkOutDate!
     const excludeBookingId = isModify && existingBooking ? existingBooking.id : undefined;
 
     const occupied = await prisma.bookingRoom.findMany({
@@ -366,20 +367,6 @@ export async function processResAvenueWebhook(
       select: { roomId: true },
     });
     const occupiedIds = new Set(occupied.map((o) => o.roomId));
-
-    if (parsed.checkIn <= today) {
-      const stillIn = await prisma.booking.findMany({
-        where: {
-          status: 'CHECKED_IN',
-          checkInDate: { lte: today },
-          ...(excludeBookingId ? { id: { not: excludeBookingId } } : {}),
-        },
-        select: { rooms: { select: { roomId: true } } },
-      });
-      for (const b of stillIn) {
-        for (const r of b.rooms) occupiedIds.add(r.roomId);
-      }
-    }
 
     const availableAll = allActiveRooms.filter((r) => !occupiedIds.has(r.id));
     const roomTypeLower = parsed.roomType.toLowerCase();
@@ -552,7 +539,7 @@ export async function syncResAvenueInventory(options: {
   const stayDates = enumerateStayDates(start, end).slice(0, 31);
   if (stayDates.length === 0) stayDates.push(start);
 
-  const [categories, activeOnlineRooms, bookingRooms, stillCheckedIn] = await Promise.all([
+  const [categories, activeOnlineRooms, bookingRooms] = await Promise.all([
     prisma.roomCategory.findMany({
       where: {
         isActive: true,
@@ -571,24 +558,12 @@ export async function syncResAvenueInventory(options: {
       },
       select: { roomId: true, stayDate: true },
     }),
-    stayDates.includes(todayIsoDate())
-      ? prisma.booking.findMany({
-          where: { status: 'CHECKED_IN', checkInDate: { lte: todayIsoDate() } },
-          select: { rooms: { select: { roomId: true } } },
-        })
-      : Promise.resolve([]),
   ]);
 
   const occupiedByDate = new Map<string, Set<string>>();
   for (const d of stayDates) occupiedByDate.set(d, new Set());
   for (const br of bookingRooms) {
     occupiedByDate.get(br.stayDate)?.add(br.roomId);
-  }
-  const today = todayIsoDate();
-  if (occupiedByDate.has(today)) {
-    for (const b of stillCheckedIn) {
-      for (const r of b.rooms) occupiedByDate.get(today)!.add(r.roomId);
-    }
   }
 
   let availMessagesXml = '';

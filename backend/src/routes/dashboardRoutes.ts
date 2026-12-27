@@ -52,39 +52,31 @@ router.get(
             },
           },
         }),
-        // Condition 1: When viewing TODAY, any CHECKED_IN booking that started on or before today
-        // keeps the room occupied until explicitly checked out.
-        // Condition 2: For future dates (date > today), availability is determined by BookingRoom stayDates only.
-        isViewingToday
-          ? prisma.booking.findMany({
-              where: {
-                status: 'CHECKED_IN',
-                checkInDate: { lte: date },
-              },
-              select: {
-                id: true,
-                arrivalCode: true,
-                status: true,
-                source: true,
-                bookedByName: true,
-                bookedByMobile: true,
-                arrivalCustomerName: true,
-                arrivalCustomerMobile: true,
-                isInhouse: true,
-                checkInDate: true,
-                checkInTime: true,
-                checkOutDate: true,
-                mealPlan: true,
-                totalRoomAmount: true,
-                paidAmount: true,
-                createdAt: true,
-                rooms: {
-                  select: { roomId: true, rateCharged: true },
-                  distinct: ['roomId'],
-                },
-              },
-            })
-          : Promise.resolve([]),
+        // Checkout-day turnover rule:
+        // On the guest's checkOutDate (and overdue days if still checked in today),
+        // the room is AVAILABLE for a new booking (and ResAvenue), while showing a
+        // clickable departing-guest icon so staff can open the old guest's bill & check them out.
+        prisma.booking.findMany({
+          where: {
+            status: 'CHECKED_IN',
+            ...(isViewingToday
+              ? { checkOutDate: { lte: date } }
+              : { checkOutDate: date }),
+          },
+          select: {
+            id: true,
+            bookedByName: true,
+            arrivalCustomerName: true,
+            checkInDate: true,
+            checkOutDate: true,
+            totalRoomAmount: true,
+            paidAmount: true,
+            rooms: {
+              select: { roomId: true },
+              distinct: ['roomId'],
+            },
+          },
+        }),
         prisma.hall.findMany({ orderBy: { name: 'asc' } }),
         prisma.hallBooking.findMany({
           where: { functionDate: date, status: { not: 'CANCELLED' } },
@@ -106,11 +98,31 @@ router.get(
       bookingRooms.map((br) => [br.roomId, { booking: br.booking, rateCharged: br.rateCharged }]),
     );
 
-    // Overlay any still-checked-in bookings that haven't checked out yet
-    for (const cb of activeCheckedIn) {
-      for (const r of cb.rooms) {
-        if (!roomBookingMap.has(r.roomId)) {
-          roomBookingMap.set(r.roomId, { booking: cb, rateCharged: r.rateCharged });
+    // Map departing (still CHECKED_IN, checkOutDate === date or overdue today) guest per room
+    const departingMap = new Map<
+      string,
+      {
+        bookingId: string;
+        guestName: string;
+        checkInDate: string;
+        checkOutDate: string;
+        totalRoomAmount: number;
+        paidAmount: number;
+        isOverdue: boolean;
+      }
+    >();
+    for (const db of activeCheckedIn) {
+      for (const r of db.rooms) {
+        if (!departingMap.has(r.roomId)) {
+          departingMap.set(r.roomId, {
+            bookingId: db.id,
+            guestName: db.arrivalCustomerName || db.bookedByName,
+            checkInDate: db.checkInDate,
+            checkOutDate: db.checkOutDate,
+            totalRoomAmount: db.totalRoomAmount,
+            paidAmount: db.paidAmount,
+            isOverdue: date > db.checkOutDate,
+          });
         }
       }
     }
@@ -135,6 +147,7 @@ router.get(
         availability,
         housekeepingStatus: r.housekeepingStatus,
         isOverstay,
+        departingGuest: departingMap.get(r.id) ?? null,
         bookingId: br?.booking.id ?? null,
         arrivalCode: br?.booking.arrivalCode ?? null,
         guestName: br ? br.booking.arrivalCustomerName || br.booking.bookedByName : null,

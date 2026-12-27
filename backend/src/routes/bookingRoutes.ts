@@ -198,10 +198,11 @@ router.post(
         throw Errors.conflict(`Room(s) already booked/occupied on: ${list}`);
       }
 
-      // Condition 1: If booking/checking-in for today (or earlier), block if any selected room
-      // is still physically CHECKED_IN without having checked out yet.
+      // Checkout-day turnover rule:
+      // Allow advance BOOKING on a departing guest's checkout date (so ResAvenue & front desk
+      // can accept the next guest), but block DIRECT CHECK-IN while the previous guest is still checked in.
       const today = todayIsoDate();
-      if (data.checkInDate <= today) {
+      if (data.directCheckIn && data.checkInDate <= today) {
         const activeStayConflicts = await tx.bookingRoom.findMany({
           where: {
             roomId: { in: data.roomIds },
@@ -218,7 +219,7 @@ router.post(
             new Set(activeStayConflicts.map((c) => c.room.roomNumber)),
           ).join(', ');
           throw Errors.conflict(
-            `Room(s) ${activeList} are still Checked-In and have not checked out yet.`,
+            `Room(s) ${activeList} still have a checked-in guest. Please check them out first using the 👤 icon.`,
           );
         }
       }
@@ -453,6 +454,31 @@ router.post(
     const advance = Number(body.advanceAmount) || 0;
 
     const updated = await prisma.$transaction(async (tx) => {
+      // Prevent checking in a new guest until the previous CHECKED_IN guest in the same room checks out
+      const roomIds = Array.from(new Set(existing.rooms.map((r) => r.roomId)));
+      if (roomIds.length > 0) {
+        const stillOccupied = await tx.bookingRoom.findMany({
+          where: {
+            roomId: { in: roomIds },
+            bookingId: { not: id },
+            booking: { status: 'CHECKED_IN' },
+          },
+          include: { room: true, booking: { select: { arrivalCustomerName: true, bookedByName: true } } },
+        });
+        if (stillOccupied.length > 0) {
+          const details = Array.from(
+            new Set(
+              stillOccupied.map(
+                (o) => `${o.room.roomNumber} (${o.booking.arrivalCustomerName || o.booking.bookedByName})`,
+              ),
+            ),
+          ).join(', ');
+          throw Errors.conflict(
+            `Cannot check in yet — previous guest is still checked in for room(s): ${details}. Please check them out first using the 👤 icon.`,
+          );
+        }
+      }
+
       if (advance > 0) {
         await tx.payment.create({
           data: {

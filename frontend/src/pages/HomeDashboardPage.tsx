@@ -408,27 +408,46 @@ export default function HomeDashboardPage() {
             <span className="shrink-0">{room.roomNumber}</span>
             <span className="font-semibold text-[10px] opacity-80 truncate">{room.roomType}</span>
           </span>
-          {isAvailable ? (
-            <input
-              type="checkbox"
-              checked={isChecked}
-              onClick={(e) => e.stopPropagation()}
-              onChange={() => toggleRoom(room.id)}
-              className="w-3.5 h-3.5 accent-emerald-800 cursor-pointer shrink-0"
-            />
-          ) : isDirty ? (
-            <span className="text-[8px] font-bold px-1 py-0.5 leading-none rounded bg-purple-700 text-white shrink-0">
-              DIRTY
-            </span>
-          ) : (
-            <span
-              className={`text-[9px] font-bold px-1 py-0.5 leading-none rounded shrink-0 ${
-                isBooked ? 'bg-amber-600 text-white' : 'bg-pink-600 text-white'
-              }`}
-            >
-              {isBooked ? 'BKD' : 'IN'}
-            </span>
-          )}
+          <div className="flex items-center gap-1 shrink-0">
+            {room.departingGuest && (
+              <button
+                type="button"
+                title={`Departing guest: ${room.departingGuest.guestName} (Checkout ${room.departingGuest.checkOutDate}) — Click to open Check-In Details, Services & Check-Out`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`/folio/${room.departingGuest!.bookingId}`);
+                }}
+                className={`px-1 py-0.5 rounded-full text-[10px] leading-none border shadow-xs cursor-pointer transition-transform hover:scale-110 ${
+                  room.departingGuest.isOverdue
+                    ? 'bg-rose-600 text-white border-rose-800 animate-pulse'
+                    : 'bg-pink-100 text-pink-900 border-pink-500 hover:bg-pink-200'
+                }`}
+              >
+                👤
+              </button>
+            )}
+            {isAvailable ? (
+              <input
+                type="checkbox"
+                checked={isChecked}
+                onClick={(e) => e.stopPropagation()}
+                onChange={() => toggleRoom(room.id)}
+                className="w-3.5 h-3.5 accent-emerald-800 cursor-pointer shrink-0"
+              />
+            ) : isDirty ? (
+              <span className="text-[8px] font-bold px-1 py-0.5 leading-none rounded bg-purple-700 text-white shrink-0">
+                DIRTY
+              </span>
+            ) : (
+              <span
+                className={`text-[9px] font-bold px-1 py-0.5 leading-none rounded shrink-0 ${
+                  isBooked ? 'bg-amber-600 text-white' : 'bg-pink-600 text-white'
+                }`}
+              >
+                {isBooked ? 'BKD' : 'IN'}
+              </span>
+            )}
+          </div>
         </div>
 
         {isDirty ? (

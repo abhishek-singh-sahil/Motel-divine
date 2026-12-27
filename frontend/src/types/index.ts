@@ -95,6 +95,15 @@ export interface DashboardRoom {
   availability: 'AVAILABLE' | 'BOOKED' | 'CHECKED_IN' | 'DIRTY';
   housekeepingStatus?: string;
   isOverstay?: boolean;
+  departingGuest?: {
+    bookingId: string;
+    guestName: string;
+    checkInDate: string;
+    checkOutDate: string;
+    totalRoomAmount: number;
+    paidAmount: number;
+    isOverdue: boolean;
+  } | null;
   bookingId: string | null;
   arrivalCode: string | null;
   guestName: string | null;
