@@ -1,0 +1,54 @@
+{
+  "name": "hotmag-reception",
+  "version": "1.1.15",
+  "author": "HotMag Hotel Management",
+  "description": "HotMag Reception Desktop Companion — Dual-Speaker Voice Alerts, Room Query Monitor & Silent 80mm Thermal Printing",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.hotmag.reception",
+    "productName": "HotMag Reception",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "abhishek-singh-sahil",
+        "repo": "QRflow",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "HotMag-Reception.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "HotMag Reception",
+      "runAfterFinish": true
+    }
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "electron-updater": "^6.8.11",
+    "msedge-tts": "^2.1.1",
+    "node-thermal-printer": "^4.4.4",
+    "say": "^0.16.0",
+    "socket.io-client": "^4.8.4"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}

@@ -1,0 +1,671 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  RECEPTION
+  RESTAURANT
+  BAR
+  HOUSEKEEPING
+}
+
+enum BookingStatus {
+  BOOKED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+  NO_SHOW
+}
+
+enum MealPlan {
+  EP
+  CP
+  MAP
+  AP
+}
+
+enum HallShift {
+  FIRST
+  SECOND
+  THIRD
+}
+
+enum BarSaleMode {
+  TABLE
+  ROOM
+  RESTAURANT
+  HALL_PARTY
+  COMPLIMENTARY
+}
+
+enum QueryStatus {
+  NEW
+  IN_PROGRESS
+  COMPLETED
+}
+
+model User {
+  id           String           @id @default(cuid())
+  userId       String           @unique
+  fullName     String
+  email        String?
+  phone        String?
+  passwordHash String
+  role         UserRole         @default(RECEPTION)
+  isActive     Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  sessions     RefreshSession[]
+}
+
+model RefreshSession {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model PropertySetting {
+  id                   String   @id @default("default")
+  hotelName            String   @default("Motel Divine International")
+  gstin                String   @default("")
+  address              String   @default("")
+  phone                String   @default("")
+  email                String   @default("")
+  otaUpdateEnabled     Boolean  @default(false)
+  otpManageEnabled     Boolean  @default(false)
+  otaInvoiceLock       Boolean  @default(false)
+  inventoryNewApproach Boolean  @default(true)
+  smsGateway           String   @default("smscountry")
+  roomInvoicePerDay    Int      @default(0)
+  foodInvoicePerDay    Int      @default(5)
+  websiteTitle         String   @default("Motel Divine International")
+  websiteSeoContent    String   @default("")
+  updatedAt            DateTime @updatedAt
+}
+
+model Room {
+  id           String        @id @default(cuid())
+  roomNumber   String        @unique
+  floorNo      Int           @default(1)
+  roomType     String        @default("AC")
+  categoryName String        @default("A.C EXECUTIVE ROOM")
+  baseRate     Float         @default(2000)
+  priority     Int           @default(0)
+  description  String        @default("")
+  status             String        @default("ACTIVE")
+  housekeepingStatus String        @default("CLEAN")
+  onlineStatus       String        @default("ONLINE")
+  qrToken      String        @unique @default(cuid())
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  bookingRooms BookingRoom[]
+  roomQueries  RoomQueryLog[]
+  services     RoomServiceCharge[]
+}
+
+model Customer {
+  id                String        @id @default(cuid())
+  fullName          String
+  company           String        @default("")
+  mobileNumber      String        @default("")
+  phoneNumber       String        @default("")
+  email             String        @default("")
+  dob               String        @default("")
+  fatherHusbandName String        @default("")
+  gender            String        @default("MALE")
+  maritalStatus     String        @default("NA")
+  occupation        String        @default("NA")
+  nationality       String        @default("Indian")
+  idType            String        @default("ADHAAR CARD")
+  idNo              String        @default("")
+  state             String        @default("")
+  address           String        @default("")
+  gstinNo           String        @default("")
+  source            String        @default("SELF")
+  customerType      String        @default("NORMAL")
+  segments          String[]      @default([])
+  previousBalance   Float         @default(0)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  bookings          Booking[]
+  hallBookings      HallBooking[]
+  payments          Payment[]
+
+  @@index([mobileNumber])
+  @@index([fullName])
+}
+
+model Booking {
+  id                    String              @id @default(cuid())
+  bookingNumber         Int                 @unique @default(autoincrement())
+  arrivalCode           String              @unique
+  source                String              @default("SELF")
+  customerId            String?
+  customer              Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  bookedByName          String
+  bookedByMobile        String              @default("")
+  bookedByEmail         String              @default("")
+  bookedByCompany       String              @default("")
+  arrivalCustomerName   String              @default("")
+  arrivalCustomerMobile String              @default("")
+  address               String              @default("")
+  instructions          String              @default("")
+  printoutRemarks       String              @default("")
+  checkInDate           String
+  checkOutDate          String
+  checkInTime           String              @default("12:00 PM")
+  checkOutTime          String              @default("12:00 PM")
+  mealPlan              MealPlan            @default(EP)
+  purposeOfVisit        String              @default("Personal")
+  comingFrom            String              @default("")
+  goingTo               String              @default("")
+  vehicleType           String              @default("NA")
+  vehicleNumber         String              @default("")
+  numberOfPersons       Int                 @default(1)
+  extraBedRate          Float               @default(0)
+  status                BookingStatus       @default(BOOKED)
+  isInhouse             Boolean             @default(false)
+  isUnpaid              Boolean             @default(false)
+  isUdhaar              Boolean             @default(false)
+  totalRoomAmount       Float               @default(0)
+  discountAmount        Float               @default(0)
+  roomDiscount          Float               @default(0)
+  foodDiscount          Float               @default(0)
+  otherDiscount         Float               @default(0)
+  discountDescription   String              @default("")
+  udhaarName            String              @default("")
+  eCheckInCompleted     Boolean             @default(false)
+  paidAmount            Float               @default(0)
+  resavenueRef          String?
+  whatsappLeadId        String?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  rooms                 BookingRoom[]
+  accompanying          AccompanyingGuest[]
+  payments              Payment[]
+  services              RoomServiceCharge[]
+  invoices              Invoice[]
+
+  @@index([checkInDate, checkOutDate])
+  @@index([status])
+}
+
+model BookingRoom {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  roomId      String
+  room        Room     @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  actualRate  Float    @default(0)
+  rateCharged Float    @default(0)
+  stayDate    String
+  createdAt   DateTime @default(now())
+
+  @@unique([roomId, stayDate, bookingId])
+  @@index([stayDate])
+}
+
+model AccompanyingGuest {
+  id        String  @id @default(cuid())
+  bookingId String
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  name      String
+  age       String  @default("")
+  relation  String  @default("")
+  idType    String  @default("ADHAAR CARD")
+  idNo      String  @default("")
+}
+
+model RoomServiceCharge {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  roomId      String?
+  room        Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  serviceType String   @default("ROOM_SERVICE")
+  description String
+  quantity    Int      @default(1)
+  unitPrice   Float    @default(0)
+  totalAmount Float    @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model Payment {
+  id            String       @id @default(cuid())
+  bookingId     String?
+  booking       Booking?     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  hallBookingId String?
+  hallBooking   HallBooking? @relation(fields: [hallBookingId], references: [id], onDelete: Cascade)
+  customerId    String?
+  customer      Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  amount        Float
+  txnType       String       @default("Cash")
+  currency      String       @default("INR")
+  isAdvance     Boolean      @default(true)
+  notes         String       @default("")
+  paidAt        DateTime     @default(now())
+}
+
+model Invoice {
+  id            String       @id @default(cuid())
+  invoiceNumber String       @unique
+  invoiceType   String       @default("ROOM")
+  bookingId     String?
+  booking       Booking?     @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  hallBookingId String?
+  hallBooking   HallBooking? @relation(fields: [hallBookingId], references: [id], onDelete: SetNull)
+  customerName  String
+  customerGstin String       @default("")
+  address       String       @default("")
+  subtotal      Float        @default(0)
+  cgst          Float        @default(0)
+  sgst          Float        @default(0)
+  serviceTax    Float        @default(0)
+  luxuryTax     Float        @default(0)
+  vat           Float        @default(0)
+  discount      Float        @default(0)
+  grandTotal    Float        @default(0)
+  paidAmount    Float        @default(0)
+  isUnpaid      Boolean      @default(false)
+  isUdhaar      Boolean      @default(false)
+  isAdjusted    Boolean      @default(false)
+  adjustedMonth Int?
+  adjustedYear  Int?
+  issuedDate    String
+  createdAt     DateTime     @default(now())
+}
+
+model Hall {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  floorNo      Int           @default(0)
+  hallType     String        @default("BANQUET")
+  rate         Float         @default(10000)
+  description  String        @default("")
+  dirtyShifts  String        @default("")
+  hallBookings HallBooking[]
+}
+
+model HallBooking {
+  id                  String    @id @default(cuid())
+  hallId              String
+  hall                Hall      @relation(fields: [hallId], references: [id], onDelete: Restrict)
+  customerId          String?
+  customer            Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  functionDate        String
+  shift               HallShift @default(FIRST)
+  typeOfFunction      String    @default("Others")
+  minGuaranteedAmount Float     @default(0)
+  startTime           String    @default("10:00 AM")
+  endTime             String    @default("04:00 PM")
+  customerName        String
+  customerMobile      String    @default("")
+  customerEmail       String    @default("")
+  company             String    @default("")
+  address             String    @default("")
+  instructions        String    @default("")
+  printoutRemarks     String    @default("")
+  status              String    @default("BOOKED")
+  paidAmount          Float     @default(0)
+  isUnpaid            Boolean   @default(false)
+  isUdhaar            Boolean   @default(false)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  payments            Payment[]
+  invoices            Invoice[]
+
+  @@index([functionDate, hallId])
+}
+
+model PartyPlan {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  costPerHead Float    @default(250)
+  headerGroup String   @default("Standard")
+  items       Json     @default("[]")
+  description String   @default("")
+  createdAt   DateTime @default(now())
+}
+
+model MealItem {
+  id          String   @id @default(cuid())
+  header      String
+  name        String
+  description String   @default("")
+  cost        Float    @default(0)
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+}
+
+model RestaurantTable {
+  id        String            @id @default(cuid())
+  name      String            @unique
+  section   String            @default("MAIN")
+  orders    RestaurantOrder[]
+}
+
+model RestaurantOrder {
+  id             String          @id @default(cuid())
+  tableId        String
+  table          RestaurantTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  partnerHotel   String          @default("NA")
+  customerName   String          @default("Guest")
+  customerMobile String          @default("")
+  items          Json            @default("[]")
+  subtotal       Float           @default(0)
+  cgst           Float           @default(0)
+  sgst           Float           @default(0)
+  totalAmount    Float           @default(0)
+  status         String          @default("OPEN")
+  isUnpaid       Boolean         @default(false)
+  orderDate      String
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model ExternalFoodOrder {
+  id              String   @id @default(cuid())
+  platform        String   @default("ZOMATO")
+  externalOrderId String   @unique
+  customerName    String   @default("Guest")
+  customerMobile  String   @default("")
+  customerAddress String   @default("")
+  itemsSummary    String   @default("")
+  items           Json     @default("[]")
+  subtotal        Float    @default(0)
+  discount        Float    @default(0)
+  sgst            Float    @default(0)
+  cgst            Float    @default(0)
+  billValue       Float    @default(0)
+  status          String   @default("NEW")
+  kotPrinted      Boolean  @default(false)
+  notes           String   @default("")
+  orderDate       String
+  createdAt       DateTime @default(now())
+}
+
+model BarBrand {
+  id           String   @id @default(cuid())
+  header       String
+  brandName    String
+  unitSizeMl   Int      @default(30)
+  rate         Float    @default(0)
+  storeStock   Int      @default(0)
+  counterStock Int      @default(0)
+  createdAt    DateTime @default(now())
+}
+
+model BarOrder {
+  id          String      @id @default(cuid())
+  saleMode    BarSaleMode @default(TABLE)
+  reference   String      @default("TABLE 1")
+  items       Json        @default("[]")
+  subtotal    Float       @default(0)
+  discount    Float       @default(0)
+  totalAmount Float       @default(0)
+  status      String      @default("OPEN")
+  isUnpaid    Boolean     @default(false)
+  orderDate   String
+  createdAt   DateTime    @default(now())
+}
+
+model AdvanceMoneyEntry {
+  id          String   @id @default(cuid())
+  entryDate   String
+  entryTime   String
+  amount      Float
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model DailyExpense {
+  id          String   @id @default(cuid())
+  expenseDate String
+  department  String   @default("HOTEL")
+  category    String   @default("General")
+  amount      Float
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model TaskRemark {
+  id        String   @id @default(cuid())
+  taskDate  String
+  detail    String
+  status    String   @default("Pending")
+  createdAt DateTime @default(now())
+}
+
+model Complaint {
+  id          String   @id @default(cuid())
+  date        String
+  time        String
+  type        String   @default("Room")
+  description String
+  status      String   @default("Open")
+  createdAt   DateTime @default(now())
+}
+
+model TelephoneEntry {
+  id          String   @id @default(cuid())
+  name        String
+  phoneNumber String
+  category    String   @default("General")
+  createdAt   DateTime @default(now())
+}
+
+model MiscEntry {
+  id          String   @id @default(cuid())
+  entryDate   String
+  amount      Float    @default(0)
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model OtaRateConfig {
+  id         String   @id @default(cuid())
+  category   String
+  mealPlan   MealPlan @default(EP)
+  rate       Float
+  startDate  String
+  endDate    String
+  slotLabel  String   @default("MANUAL")
+  isActive   Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+}
+
+model ResAvenueConfig {
+  id           String   @id @default("default")
+  enabled      Boolean  @default(true)
+  hotelCode    String   @default("MD001")
+  username     String   @default("")
+  passwordHash String   @default("")
+  updatedAt    DateTime @updatedAt
+}
+
+model ResAvenueLog {
+  id             String   @id @default(cuid())
+  bookingRef     String
+  otaId          String   @default("")
+  channel        String   @default("ResAvenue")
+  guestName      String
+  phone          String   @default("")
+  email          String   @default("")
+  roomType       String   @default("")
+  checkIn        String
+  checkOut       String
+  amount         Float    @default(0)
+  payableToHotel Float    @default(0)
+  payStatus      String   @default("Commit")
+  rawXml         String   @default("")
+  bookingId      String?
+  receivedAt     DateTime @default(now())
+}
+
+model WhatsAppConfig {
+  id                      String    @id @default("default")
+  enabled                 Boolean   @default(true)
+  slug                    String    @default("motel-divine")
+  businessName            String    @default("Motel Divine International")
+  provider                String    @default("DOTPE")
+  phoneNumberId           String    @default("")
+  wabaId                  String    @default("")
+  businessPhone           String    @default("")
+  defaultMessage          String    @default("Hello, I visited Motel Divine International and would like to connect with you.")
+  qrToken                 String    @default("")
+  dotpeWabaNumber         String    @default("")
+  dotpeApiKey             String    @default("")
+  dotpeUseTemplate        Boolean   @default(false)
+  dotpeTemplateName       String    @default("")
+  dotpeTemplateLanguage   String    @default("en")
+  dotpeTemplateHeaderParam String   @default("")
+  dotpeTemplateBodyParams String    @default("[]")
+  metaAppSecret           String    @default("")
+  metaAccessToken         String    @default("")
+  webhookVerifyToken      String    @default("hotmag_wa_verify_2026")
+  autoReplyEnabled        Boolean   @default(true)
+  greetingMessage         String    @default("Welcome to Motel Divine International, {name}! Date: {date}. Your coupon code is {coupon}.")
+  autoReplyImageUrl       String    @default("")
+  autoReplyButtonText     String    @default("View Offer")
+  autoReplySequence       String    @default("[]")
+  autoReplyCustomUrl      String    @default("")
+  lastAutoReplyStatus     String    @default("")
+  lastAutoReplyError      String    @default("")
+  lastAutoReplyAt         DateTime?
+  spreadsheetId           String    @default("")
+  spreadsheetTitle        String    @default("")
+  spreadsheetUrl          String    @default("")
+  sheetName               String    @default("WhatsApp Leads")
+  headerSynced            Boolean   @default(false)
+  updatedAt               DateTime  @updatedAt
+}
+
+model WhatsAppLead {
+  id             String   @id @default(cuid())
+  messageId      String?  @unique
+  phone          String
+  whatsappId     String   @default("")
+  guestName      String   @default("Guest")
+  source         String   @default("WHATSAPP")
+  message        String   @default("")
+  checkInDate    String   @default("")
+  checkOutDate   String   @default("")
+  roomTypeOffer  String   @default("")
+  roomRateOffer  Float    @default(0)
+  status         String   @default("NEW")
+  bookingId      String?
+  voiceAnnounced Boolean  @default(false)
+  printed        Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model CustomerLog {
+  id                 String    @id @default(cuid())
+  phone              String
+  logDate            String    @default("")
+  whatsappId         String    @default("")
+  customerName       String    @default("Guest")
+  source             String    @default("WhatsApp QR")
+  lastMessage        String    @default("")
+  messages           String    @default("[]")
+  messageCount       Int       @default(1)
+  hasUnreadMessage   Boolean   @default(true)
+  lastCoupon         String    @default("")
+  lastOfferTitle     String    @default("")
+  discountText       String    @default("")
+  termsAndConditions String    @default("")
+  bookingId          String?
+  bookedRoomName     String?
+  bookingCheckedOut  Boolean   @default(false)
+  printed            Boolean   @default(false)
+  printScheduledAt   DateTime?
+  firstSeenAt        DateTime  @default(now())
+  lastSeenAt         DateTime  @default(now())
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@unique([phone, logDate])
+  @@index([logDate])
+  @@index([lastSeenAt])
+}
+
+model ScheduledWhatsAppReply {
+  id             String    @id @default(cuid())
+  stepIndex      Int       @default(0)
+  toPhone        String
+  customerName   String    @default("Guest")
+  messageText    String
+  buttonText     String    @default("")
+  buttonUrl      String    @default("")
+  sendAt         DateTime
+  status         String    @default("PENDING")
+  deliveryStatus String    @default("")
+  externalJobId  String    @default("")
+  sentAt         DateTime?
+  error          String    @default("")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model RoomQueryLog {
+  id             String      @id @default(cuid())
+  roomId         String?
+  room           Room?       @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  roomNumber     String
+  guestName      String      @default("Guest")
+  guestPhone     String      @default("")
+  inputType      String      @default("typed")
+  category       String      @default("Housekeeping")
+  message        String
+  status         QueryStatus @default(NEW)
+  voiceAnnounced Boolean     @default(false)
+  printed        Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+}
+
+model DailyOffer {
+  id                 String   @id @default(cuid())
+  dayOfWeek          String   @unique @default("DEFAULT")
+  title              String
+  description        String   @default("")
+  discountText       String   @default("Flat 15% OFF on Dine-In & Room Dining")
+  couponPrefix       String   @default("DIVINE")
+  validHours         String   @default("12:00 PM – 11:00 PM")
+  printDelayMinutes  Int      @default(0)
+  landingPageUrl     String   @default("")
+  paymentQrDataUrl   String   @default("")
+  hotelLogoDataUrl   String   @default("")
+  menuHighlights     String   @default("")
+  importantContacts  String   @default("Front Office: 8755597540\nRoom Service: 7455003325")
+  termsAndConditions String   @default("Valid on dine-in or stay during active hours.")
+  roomType           String   @default("AC")
+  offerPrice         Float    @default(0)
+  activeDate         String
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+}
+
+model MarketingCampaign {
+  id             String   @id @default(cuid())
+  mobileNumber   String
+  customerType   String   @default("whatsapp")
+  fullName       String   @default("")
+  email          String   @default("")
+  categoryType   String   @default("r_f")
+  notes          String   @default("")
+  roomTypeOffer  String   @default("AC_EP")
+  roomRateLabel  String   @default("")
+  roomRateOffer  Float    @default(0)
+  createdAt      DateTime @default(now())
+}

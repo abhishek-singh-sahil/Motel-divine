@@ -1,0 +1,359 @@
+import React, { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import {
+  BarChart3,
+  BedDouble,
+  CalendarDays,
+  CheckSquare,
+  ChevronLeft,
+  ClipboardList,
+  ConciergeBell,
+  CreditCard,
+  FileSpreadsheet,
+  FileText,
+  Globe,
+  Hotel,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
+  PartyPopper,
+  QrCode,
+  Radio,
+  Shield,
+  Tag,
+  Users,
+  Utensils,
+  Wine,
+  X,
+} from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
+import { apiFetch } from '../services/apiClient';
+
+interface NavSection {
+  title: string;
+  items: { to: string; label: string; icon: React.ComponentType<{ className?: string }> }[];
+}
+
+const NAV_SECTIONS: NavSection[] = [
+  {
+    title: 'Front Desk',
+    items: [
+      { to: '/home', label: 'Home / Room Grid', icon: LayoutDashboard },
+      { to: '/booking-status', label: '4-Day Tape Chart', icon: CalendarDays },
+      { to: '/datewise-status', label: 'Today / Date Status', icon: ClipboardList },
+      { to: '/book-room', label: 'Book Room', icon: BedDouble },
+      { to: '/check-in', label: 'Check In', icon: CheckSquare },
+      { to: '/services', label: 'Services', icon: ConciergeBell },
+      { to: '/check-out', label: 'Check Out', icon: LogOut },
+      { to: '/bookings', label: 'Booking Mngmnt', icon: FileText },
+    ],
+  },
+  {
+    title: 'HotMag & Channels',
+    items: [
+      { to: '/hotmag', label: 'HotMag Live Hub', icon: Radio },
+      { to: '/whatsapp', label: 'WhatsApp Setup & Logs', icon: MessageSquare },
+      { to: '/resavenue', label: 'ResAvenue OTA', icon: Globe },
+      { to: '/room-qr', label: 'Rooms & Tables QR', icon: QrCode },
+      { to: '/offers', label: 'Daily Offers & Menu', icon: Tag },
+      { to: '/integrations', label: 'Sheets & Reception App', icon: FileSpreadsheet },
+    ],
+  },
+  {
+    title: 'Banquet & POS',
+    items: [
+      { to: '/halls', label: 'Halls & Party Mngmnt', icon: PartyPopper },
+      { to: '/restaurant', label: 'Restaurant & KOT', icon: Utensils },
+      { to: '/bar', label: 'Bar POS & Stock', icon: Wine },
+    ],
+  },
+  {
+    title: 'Billing & Reports',
+    items: [
+      { to: '/invoices', label: 'Invoices & Unpaid', icon: CreditCard },
+      { to: '/finance', label: 'Advance & Expenses', icon: FileText },
+      { to: '/reports', label: 'Reports & Revenue', icon: BarChart3 },
+    ],
+  },
+  {
+    title: 'CRM & Setup',
+    items: [
+      { to: '/customers', label: 'Customers & Data Well', icon: Users },
+      { to: '/complete-data', label: 'Complete Data', icon: BarChart3 },
+      { to: '/operations', label: 'Tasks, Complaints & Tel', icon: ClipboardList },
+      { to: '/rooms', label: 'Room Setup', icon: Hotel },
+      { to: '/admin', label: 'Admin & OTA Rates', icon: Shield },
+    ],
+  },
+];
+
+const SIDEBAR_KEY = 'hms_sidebar_open';
+
+export function DashboardLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const showBackToDashboard =
+    location.pathname !== '/home' && !location.pathname.startsWith('/folio/');
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    const saved = localStorage.getItem(SIDEBAR_KEY);
+    return saved === null ? false : saved === 'true';
+  });
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [clock, setClock] = useState(() =>
+    new Date().toLocaleTimeString('en-GB', { hour12: false }),
+  );
+
+  const { data: countsData } = useQuery({
+    queryKey: ['header-counts'],
+    queryFn: () =>
+      apiFetch<{ stats: { newWhatsAppLeads: number; newRoomQueries: number } }>('/api/dashboard'),
+    refetchInterval: 30_000,
+  });
+
+  useEffect(() => {
+    const t = setInterval(
+      () => setClock(new Date().toLocaleTimeString('en-GB', { hour12: false })),
+      1000,
+    );
+    return () => clearInterval(t);
+  }, []);
+
+  const toggleSidebar = () => {
+    setSidebarOpen((prev) => {
+      const next = !prev;
+      localStorage.setItem(SIDEBAR_KEY, String(next));
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === '[' &&
+        !['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)
+      ) {
+        toggleSidebar();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
+  const renderNav = (onSelect?: () => void) => (
+    <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+      {NAV_SECTIONS.map((section) => (
+        <div key={section.title}>
+          <div className="px-2.5 mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            {section.title}
+          </div>
+          <div className="space-y-0.5">
+            {section.items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={onSelect}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                      isActive
+                        ? 'bg-amber-500 text-slate-950 font-semibold shadow-sm'
+                        : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+                    }`
+                  }
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+
+  return (
+    <div className="min-h-screen flex bg-[#E4E7ED] text-slate-900">
+      {/* Desktop Collapsible Sidebar */}
+      <aside
+        className={`no-print hidden lg:flex flex-col lg:sticky lg:top-0 lg:h-screen bg-slate-900 text-slate-100 border-r border-slate-800 transition-all duration-200 shrink-0 ${
+          sidebarOpen ? 'w-60' : 'w-0 overflow-hidden border-r-0'
+        }`}
+      >
+        <div className="h-12 px-3 flex items-center justify-between border-b border-slate-800 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-md bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-xs shrink-0">
+              MD
+            </div>
+            <div className="truncate">
+              <div className="text-xs font-bold text-white truncate">Motel Divine</div>
+              <div className="text-[10px] text-slate-400 truncate">HMS + HotMag</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            title="Collapse sidebar ([)"
+            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+        </div>
+        {renderNav()}
+        <div className="p-2.5 border-t border-slate-800 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-xs font-medium text-white truncate">{user?.fullName}</div>
+            <div className="text-[10px] text-amber-400">{user?.role}</div>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Logout"
+            className="p-1.5 rounded text-slate-400 hover:text-rose-400 hover:bg-slate-800"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="no-print fixed inset-0 z-50 lg:hidden flex">
+          <div className="fixed inset-0 bg-black/45 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <aside className="relative z-10 w-64 bg-slate-900 text-slate-100 flex flex-col h-full">
+            <div className="h-12 px-3 flex items-center justify-between border-b border-slate-800">
+              <span className="text-sm font-bold text-white">Motel Divine HMS</span>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                className="p-1 text-slate-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {renderNav(() => setMobileOpen(false))}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+        {/* Dark Navy Top Header matching Image 1 */}
+        <header className="no-print h-12 bg-[#162968] text-white px-3 sm:px-5 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-sm">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="lg:hidden p-1.5 rounded hover:bg-white/10"
+              aria-label="Open menu"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              title="Toggle Sidebar ([)"
+              className="hidden lg:inline-flex p-1.5 rounded hover:bg-white/10 cursor-pointer"
+              aria-label="Toggle sidebar"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <NavLink to="/home" className="text-sm font-semibold tracking-tight text-white">
+              Motel Divine International
+            </NavLink>
+          </div>
+
+          <div className="hidden sm:flex items-center px-3.5 py-1 rounded-md bg-white/10 border border-white/15 font-mono text-xs tracking-wider text-white">
+            {clock} <span className="ml-1.5 text-[10px] text-slate-300">IST</span>
+          </div>
+
+          <div className="flex items-center gap-3 sm:gap-5 text-xs">
+            <NavLink
+              to="/home"
+              className={({ isActive }) =>
+                `py-1 font-medium transition-colors ${
+                  isActive ? 'border-b-2 border-white text-white' : 'text-slate-200 hover:text-white'
+                }`
+              }
+            >
+              Rooms
+            </NavLink>
+            <NavLink
+              to="/booking-status"
+              className={({ isActive }) =>
+                `py-1 font-medium transition-colors ${
+                  isActive ? 'border-b-2 border-white text-white' : 'text-slate-200 hover:text-white'
+                }`
+              }
+            >
+              4-Day Chart
+            </NavLink>
+            <NavLink
+              to="/whatsapp"
+              className="inline-flex items-center gap-1.5 py-1 font-medium text-slate-200 hover:text-white"
+            >
+              <span>WhatsApp</span>
+              <span className="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-bold">
+                {countsData?.stats.newWhatsAppLeads ?? 0}
+              </span>
+            </NavLink>
+            <NavLink
+              to="/room-queries"
+              className="hidden md:inline-flex items-center gap-1.5 py-1 font-medium text-slate-200 hover:text-white"
+            >
+              <span>Room Queries</span>
+              <span className="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-bold">
+                {countsData?.stats.newRoomQueries ?? 0}
+              </span>
+            </NavLink>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="p-1.5 rounded hover:bg-white/10 text-slate-200 hover:text-white cursor-pointer"
+              title="Logout"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 p-3 max-w-full overflow-x-hidden">
+          {showBackToDashboard && (
+            <div className="no-print mb-3">
+              <button
+                type="button"
+                onClick={() => navigate('/home')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-2xs cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Back to Dashboard
+              </button>
+            </div>
+          )}
+          <Outlet />
+        </main>
+
+        <footer className="no-print mt-auto border-t border-slate-200 bg-white px-3 py-1.5 text-center text-xs text-slate-500">
+          © 2026 Motel Divine International. All rights reserved. | Developed by{' '}
+          <a
+            href="https://wa.me/916204635073"
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold text-emerald-700 hover:underline"
+          >
+            Abhishek Singh Sahil (+91 6204635073)
+          </a>
+        </footer>
+      </div>
+    </div>
+  );
+}
