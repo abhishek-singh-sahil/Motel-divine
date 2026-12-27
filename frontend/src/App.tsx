@@ -3,6 +3,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { DashboardLayout } from './layouts/DashboardLayout';
+import {
+  attachQueryCachePersistence,
+  hydrateQueryCache,
+} from './services/queryCachePersist';
 
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const HomeDashboardPage = lazy(() => import('./pages/HomeDashboardPage'));
@@ -37,15 +41,24 @@ const PublicWhatsAppPage = lazy(() => import('./pages/PublicWhatsAppPage'));
 const MotelMenuPage = lazy(() => import('./pages/MotelMenuPage'));
 const HotmagReceptionScanPage = lazy(() => import('./pages/HotmagReceptionScanPage'));
 
+// Socket.IO handles real-time invalidation, so keep browser memory cache hot
+// for 5 min (staleTime) / 30 min (gcTime) to dramatically cut DB load!
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5_000,
-      refetchOnWindowFocus: true,
+      staleTime: 5 * 60 * 1000,
+      gcTime: 30 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: true,
       retry: 1,
     },
   },
 });
+
+hydrateQueryCache(queryClient);
+if (typeof window !== 'undefined') {
+  attachQueryCachePersistence(queryClient);
+}
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
