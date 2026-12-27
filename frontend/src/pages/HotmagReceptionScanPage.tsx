@@ -208,7 +208,10 @@ export default function HotmagReceptionScanPage() {
       void fetchJobs(businessId);
     }, 3000);
 
-    const sock = io(window.location.origin, { withCredentials: true });
+    const socketBase =
+      (import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || '').replace(/\/$/, '') ||
+      window.location.origin;
+    const sock = io(socketBase, { withCredentials: true });
     sock.on('connect', () => {
       if (alive) setConnected(true);
     });

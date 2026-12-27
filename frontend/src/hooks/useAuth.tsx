@@ -73,7 +73,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const s = io('/', { withCredentials: true, transports: ['websocket', 'polling'] });
+    const socketUrl =
+      (import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || '').replace(/\/$/, '') ||
+      '/';
+    const s = io(socketUrl, { withCredentials: true, transports: ['websocket', 'polling'] });
     s.on('hms:mutated', scheduleInvalidateAll);
     s.on('rooms:updated', scheduleInvalidateAll);
     s.on('whatsapp:lead', scheduleInvalidateAll);

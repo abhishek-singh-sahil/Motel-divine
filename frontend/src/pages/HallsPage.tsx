@@ -97,8 +97,38 @@ export default function HallsPage() {
   const [paymentTxnType, setPaymentTxnType] = useState('Cash');
   const [usePreviousBalance, setUsePreviousBalance] = useState(false);
   const [instructionFileName, setInstructionFileName] = useState('');
+  const [instructionFileUrl, setInstructionFileUrl] = useState('');
   const [slipFileName, setSlipFileName] = useState('');
+  const [slipFileUrl, setSlipFileUrl] = useState('');
+  const [uploadingHallFile, setUploadingHallFile] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  const uploadHallAttachment = async (
+    file: File,
+    kind: 'instruction' | 'slip',
+  ) => {
+    setUploadingHallFile(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'halls');
+      const res = await apiFetch<{ url: string }>('/api/uploads', {
+        method: 'POST',
+        body: fd,
+      });
+      if (kind === 'instruction') {
+        setInstructionFileName(file.name);
+        setInstructionFileUrl(res.url);
+      } else {
+        setSlipFileName(file.name);
+        setSlipFileUrl(res.url);
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'File upload failed');
+    } finally {
+      setUploadingHallFile(false);
+    }
+  };
 
   const { data: hallsData } = useQuery({
     queryKey: ['halls'],
@@ -192,8 +222,10 @@ export default function HallsPage() {
       const perSlotAdvance = advanceAmount / slotsToBook.length;
       const extraNote = [
         instructions.trim(),
-        instructionFileName ? `[Instruction File: ${instructionFileName}]` : '',
-        slipFileName ? `[Slip: ${slipFileName}]` : '',
+        instructionFileUrl
+          ? `[Instruction File: ${instructionFileName || 'attachment'} | ${instructionFileUrl}]`
+          : '',
+        slipFileUrl ? `[Slip: ${slipFileName || 'slip'} | ${slipFileUrl}]` : '',
         usePreviousBalance ? '[Used Previous Balance]' : '',
       ]
         .filter(Boolean)
@@ -592,9 +624,24 @@ export default function HallsPage() {
                   </label>
                   <input
                     type="file"
-                    onChange={(e) => setInstructionFileName(e.target.files?.[0]?.name || '')}
+                    accept="image/*,application/pdf"
+                    disabled={uploadingHallFile}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void uploadHallAttachment(f, 'instruction');
+                    }}
                     className="w-full text-[11px] file:mr-2 file:px-2.5 file:py-1 file:rounded file:border file:border-slate-300 file:bg-slate-50"
                   />
+                  {instructionFileUrl && (
+                    <a
+                      href={instructionFileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-block mt-1 text-[10px] font-semibold text-emerald-700 hover:underline truncate max-w-full"
+                    >
+                      Uploaded: {instructionFileName}
+                    </a>
+                  )}
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
@@ -602,9 +649,24 @@ export default function HallsPage() {
                   </label>
                   <input
                     type="file"
-                    onChange={(e) => setSlipFileName(e.target.files?.[0]?.name || '')}
+                    accept="image/*,application/pdf"
+                    disabled={uploadingHallFile}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void uploadHallAttachment(f, 'slip');
+                    }}
                     className="w-full text-[11px] file:mr-2 file:px-2.5 file:py-1 file:rounded file:border file:border-slate-300 file:bg-slate-50"
                   />
+                  {slipFileUrl && (
+                    <a
+                      href={slipFileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-block mt-1 text-[10px] font-semibold text-emerald-700 hover:underline truncate max-w-full"
+                    >
+                      Uploaded: {slipFileName}
+                    </a>
+                  )}
                 </div>
                 <label className="flex items-center gap-2 pt-4 font-semibold text-slate-700 cursor-pointer">
                   <input

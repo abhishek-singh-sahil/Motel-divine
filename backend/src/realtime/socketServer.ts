@@ -1,14 +1,16 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server } from 'socket.io';
-import { env } from '../config/env.js';
+import { env, getAllowedOrigins } from '../config/env.js';
 
 let io: Server | null = null;
 
 export function initSocketServer(httpServer: HttpServer): Server {
   if (io) return io;
+  const allowed = getAllowedOrigins();
   io = new Server(httpServer, {
+    maxHttpBufferSize: 1_000_000, // 1 MB cap (DoS prevention)
     cors: {
-      origin: env.NODE_ENV === 'production' ? env.FRONTEND_URL : true,
+      origin: env.NODE_ENV === 'production' ? allowed : true,
       credentials: true,
     },
   });

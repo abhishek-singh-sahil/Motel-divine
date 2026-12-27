@@ -286,7 +286,7 @@ router.post(
       costPerHead: z.coerce.number().min(0),
       headerGroup: z.string().trim().default('Standard'),
       description: z.string().trim().default(''),
-      items: z.array(z.string()).default([]),
+      items: z.array(z.string().max(120)).max(100).default([]),
     }),
   }),
   asyncHandler(async (req, res) => {

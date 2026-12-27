@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, ExternalLink, MessageSquare } from 'lucide-react';
+import { apiUrl } from '../services/apiClient';
 
 interface PublicWaMeta {
   slug: string;
@@ -22,7 +23,7 @@ export default function PublicWhatsAppPage() {
   const { data } = useQuery({
     queryKey: ['public-wa', slug],
     queryFn: async () => {
-      const res = await fetch(`/api/channels/public/wa/${encodeURIComponent(slug || 'motel-divine')}`);
+      const res = await fetch(apiUrl(`/api/channels/public/wa/${encodeURIComponent(slug || 'motel-divine')}`));
       return res.json() as Promise<PublicWaMeta>;
     },
   });
@@ -36,7 +37,7 @@ export default function PublicWhatsAppPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch('/api/channels/webhooks/whatsapp', {
+    const res = await fetch(apiUrl('/api/channels/webhooks/whatsapp'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, phone, message, source: 'WHATSAPP_QR' }),

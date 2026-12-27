@@ -53,6 +53,9 @@ router.post(
     const { accessToken, refreshToken } = issueTokens(user);
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
+    // Prune expired refresh sessions automatically so DB stays clean
+    await prisma.refreshSession.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+
     await prisma.refreshSession.create({
       data: {
         userId: user.id,
@@ -63,8 +66,8 @@ router.post(
 
     res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
-      sameSite: 'lax',
-      secure: env.NODE_ENV === 'production',
+      sameSite: env.COOKIE_SAME_SITE,
+      secure: env.NODE_ENV === 'production' || env.COOKIE_SAME_SITE === 'none',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -117,8 +120,8 @@ router.post(
 
     res.cookie('refreshToken', refreshToken, {
       httpOnly: true,
-      sameSite: 'lax',
-      secure: env.NODE_ENV === 'production',
+      sameSite: env.COOKIE_SAME_SITE,
+      secure: env.NODE_ENV === 'production' || env.COOKIE_SAME_SITE === 'none',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 

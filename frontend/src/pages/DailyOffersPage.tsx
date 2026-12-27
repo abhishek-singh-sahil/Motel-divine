@@ -161,6 +161,7 @@ export default function DailyOffersPage() {
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setNotice({ type: 'success', text: 'Uploading image to Cloudinary...' });
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
@@ -173,7 +174,25 @@ export default function DailyOffersPage() {
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, size, size);
         ctx.drawImage(img, 0, 0, size, size);
-        setter(canvas.toDataURL('image/png'));
+        canvas.toBlob(async (blob) => {
+          if (!blob) return;
+          try {
+            const fd = new FormData();
+            fd.append('file', new File([blob], file.name.replace(/\.[^.]+$/, '') + '.png', { type: 'image/png' }));
+            fd.append('folder', 'offers');
+            const res = await apiFetch<{ url: string }>('/api/uploads', {
+              method: 'POST',
+              body: fd,
+            });
+            setter(res.url);
+            setNotice({ type: 'success', text: 'Image uploaded to Cloudinary. Click Save to apply.' });
+          } catch (err) {
+            setNotice({
+              type: 'error',
+              text: err instanceof Error ? err.message : 'Failed to upload image to Cloudinary.',
+            });
+          }
+        }, 'image/png');
       };
       img.src = String(reader.result);
     };

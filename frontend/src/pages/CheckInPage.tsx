@@ -68,6 +68,50 @@ export default function CheckInPage() {
   const [idPreview1, setIdPreview1] = useState<string | null>(null);
   const [idPreviewBack, setIdPreviewBack] = useState<string | null>(null);
   const [photoPreview1, setPhotoPreview1] = useState<string | null>(null);
+  const [idFrontUrl, setIdFrontUrl] = useState<string>('');
+  const [idBackUrl, setIdBackUrl] = useState<string>('');
+  const [facePhotoUrl, setFacePhotoUrl] = useState<string>('');
+  const [uploadingField, setUploadingField] = useState<'front' | 'back' | 'face' | null>(null);
+
+  const uploadKycFile = async (file: File, kind: 'front' | 'back' | 'face') => {
+    const objectPreview = URL.createObjectURL(file);
+    if (kind === 'front') setIdPreview1(objectPreview);
+    else if (kind === 'back') setIdPreviewBack(objectPreview);
+    else setPhotoPreview1(objectPreview);
+
+    setUploadingField(kind);
+    setError('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'kyc');
+      const res = await apiFetch<{ url: string }>('/api/uploads', {
+        method: 'POST',
+        body: fd,
+      });
+      if (kind === 'front') {
+        setIdFrontUrl(res.url);
+        setIdPreview1(res.url);
+      } else if (kind === 'back') {
+        setIdBackUrl(res.url);
+        setIdPreviewBack(res.url);
+      } else {
+        setFacePhotoUrl(res.url);
+        setPhotoPreview1(res.url);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Failed to upload ${kind} photo: ${err.message}`
+          : `Failed to upload ${kind} photo to Cloudinary.`,
+      );
+      if (kind === 'front') setIdFrontUrl('');
+      else if (kind === 'back') setIdBackUrl('');
+      else setFacePhotoUrl('');
+    } finally {
+      setUploadingField(null);
+    }
+  };
 
   // Live Reception Scan (no AI — sends Name & Phone job to paired phone browser)
   const [liveScanJobId, setLiveScanJobId] = useState<string | null>(null);
@@ -159,9 +203,24 @@ export default function CheckInPage() {
       faceImageBase64?: string;
     }) => {
       if (payload.jobId !== liveScanJobId) return;
-      if (payload.frontImageBase64) setIdPreview1(payload.frontImageBase64);
-      if (payload.backImageBase64) setIdPreviewBack(payload.backImageBase64);
-      if (payload.faceImageBase64) setPhotoPreview1(payload.faceImageBase64);
+      if (payload.frontImageBase64) {
+        setIdPreview1(payload.frontImageBase64);
+        if (/^https?:\/\//i.test(payload.frontImageBase64)) {
+          setIdFrontUrl(payload.frontImageBase64);
+        }
+      }
+      if (payload.backImageBase64) {
+        setIdPreviewBack(payload.backImageBase64);
+        if (/^https?:\/\//i.test(payload.backImageBase64)) {
+          setIdBackUrl(payload.backImageBase64);
+        }
+      }
+      if (payload.faceImageBase64) {
+        setPhotoPreview1(payload.faceImageBase64);
+        if (/^https?:\/\//i.test(payload.faceImageBase64)) {
+          setFacePhotoUrl(payload.faceImageBase64);
+        }
+      }
       if (payload.status === 'COMPLETED') {
         setLiveScanStatus('DONE');
         setLiveScanMsg('Front ID, Back ID & Guest Photo received live!');
@@ -328,6 +387,9 @@ export default function CheckInPage() {
               idNo,
               state: stateName,
               gstinNo,
+              idFrontUrl: idFrontUrl || undefined,
+              idBackUrl: idBackUrl || undefined,
+              facePhotoUrl: facePhotoUrl || undefined,
             },
             accompanying: accompanying.filter((a) => a.name.trim()),
           }),
@@ -365,7 +427,17 @@ export default function CheckInPage() {
             numberOfPersons,
             extraBedRate,
             accompanying: accompanying.filter((a) => a.name.trim()),
-            customerKyc: { gender, idType, idNo, nationality, state: stateName, gstinNo },
+            customerKyc: {
+              gender,
+              idType,
+              idNo,
+              nationality,
+              state: stateName,
+              gstinNo,
+              idFrontUrl: idFrontUrl || undefined,
+              idBackUrl: idBackUrl || undefined,
+              facePhotoUrl: facePhotoUrl || undefined,
+            },
           }),
         });
         navigate(`/folio/${res.booking.id}`);
@@ -861,14 +933,15 @@ export default function CheckInPage() {
                     </label>
                     <label className="inline-flex items-center gap-2 px-3 py-1.5 border border-slate-300 rounded-lg cursor-pointer hover:bg-slate-50">
                       <Upload className="w-3.5 h-3.5" />
-                      <span>Choose file</span>
+                      <span>{uploadingField === 'front' ? 'Uploading...' : 'Choose file'}</span>
                       <input
                         type="file"
                         accept="image/*"
+                        disabled={uploadingField !== null}
                         className="hidden"
                         onChange={(e) => {
                           const f = e.target.files?.[0];
-                          if (f) setIdPreview1(URL.createObjectURL(f));
+                          if (f) void uploadKycFile(f, 'front');
                         }}
                       />
                     </label>
@@ -877,7 +950,10 @@ export default function CheckInPage() {
                         <img src={idPreview1} alt="ID Front" className="h-24 rounded border bg-white" />
                         <button
                           type="button"
-                          onClick={() => setIdPreview1(null)}
+                          onClick={() => {
+                            setIdPreview1(null);
+                            setIdFrontUrl('');
+                          }}
                           className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-700 text-white flex items-center justify-center shadow cursor-pointer"
                         >
                           <X className="w-3 h-3" />
@@ -892,14 +968,15 @@ export default function CheckInPage() {
                     </label>
                     <label className="inline-flex items-center gap-2 px-3 py-1.5 border border-slate-300 rounded-lg cursor-pointer hover:bg-slate-50">
                       <Upload className="w-3.5 h-3.5" />
-                      <span>Choose file</span>
+                      <span>{uploadingField === 'back' ? 'Uploading...' : 'Choose file'}</span>
                       <input
                         type="file"
                         accept="image/*"
+                        disabled={uploadingField !== null}
                         className="hidden"
                         onChange={(e) => {
                           const f = e.target.files?.[0];
-                          if (f) setIdPreviewBack(URL.createObjectURL(f));
+                          if (f) void uploadKycFile(f, 'back');
                         }}
                       />
                     </label>
@@ -908,7 +985,10 @@ export default function CheckInPage() {
                         <img src={idPreviewBack} alt="ID Back" className="h-24 rounded border bg-white" />
                         <button
                           type="button"
-                          onClick={() => setIdPreviewBack(null)}
+                          onClick={() => {
+                            setIdPreviewBack(null);
+                            setIdBackUrl('');
+                          }}
                           className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-700 text-white flex items-center justify-center shadow cursor-pointer"
                         >
                           <X className="w-3 h-3" />
@@ -923,14 +1003,15 @@ export default function CheckInPage() {
                     </label>
                     <label className="inline-flex items-center gap-2 px-3 py-1.5 border border-slate-300 rounded-lg cursor-pointer hover:bg-slate-50">
                       <Upload className="w-3.5 h-3.5" />
-                      <span>Choose file</span>
+                      <span>{uploadingField === 'face' ? 'Uploading...' : 'Choose file'}</span>
                       <input
                         type="file"
                         accept="image/*"
+                        disabled={uploadingField !== null}
                         className="hidden"
                         onChange={(e) => {
                           const f = e.target.files?.[0];
-                          if (f) setPhotoPreview1(URL.createObjectURL(f));
+                          if (f) void uploadKycFile(f, 'face');
                         }}
                       />
                     </label>
@@ -939,7 +1020,10 @@ export default function CheckInPage() {
                         <img src={photoPreview1} alt="Guest" className="h-24 rounded border bg-white" />
                         <button
                           type="button"
-                          onClick={() => setPhotoPreview1(null)}
+                          onClick={() => {
+                            setPhotoPreview1(null);
+                            setFacePhotoUrl('');
+                          }}
                           className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-700 text-white flex items-center justify-center shadow cursor-pointer"
                         >
                           <X className="w-3 h-3" />
@@ -1313,10 +1397,14 @@ export default function CheckInPage() {
           <div className="flex justify-center">
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || uploadingField !== null}
               className="px-8 py-2.5 rounded-lg bg-lime-600 hover:bg-lime-700 text-white text-sm font-bold shadow-sm cursor-pointer disabled:opacity-50"
             >
-              {submitting ? 'Submitting...' : 'Submit'}
+              {uploadingField !== null
+                ? 'Uploading Photo...'
+                : submitting
+                  ? 'Submitting...'
+                  : 'Submit'}
             </button>
           </div>
         </form>

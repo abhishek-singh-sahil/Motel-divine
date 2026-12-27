@@ -6,7 +6,7 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import hpp from 'hpp';
 import { pinoHttp } from 'pino-http';
-import { env } from './config/env.js';
+import { env, getAllowedOrigins } from './config/env.js';
 import { logger } from './config/logger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { emitHotelEvent } from './realtime/socketServer.js';
@@ -20,15 +20,28 @@ import financeRoutes from './routes/financeRoutes.js';
 import hallRoutes from './routes/hallRoutes.js';
 import posRoutes from './routes/posRoutes.js';
 import receptionScanRoutes from './routes/receptionScanRoutes.js';
+import uploadRoutes from './routes/uploadRoutes.js';
 
 export function createApp() {
   const app = express();
 
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.disable('x-powered-by');
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
+
+  const allowedOrigins = getAllowedOrigins();
   app.use(
     cors({
-      origin: env.NODE_ENV === 'production' ? env.FRONTEND_URL : true,
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true); // curl / server webhooks / mobile native
+        if (env.NODE_ENV !== 'production') return callback(null, true);
+        if (allowedOrigins.includes(origin.replace(/\/$/, ''))) return callback(null, true);
+        return callback(new Error('Origin not allowed by CORS'));
+      },
       credentials: true,
     }),
   );
@@ -36,21 +49,67 @@ export function createApp() {
   app.use(hpp());
   app.use(cookieParser());
 
-  // Accept XML for ResAvenue OTA webhooks
-  app.use('/api/channels/webhooks/resavenue', express.text({ type: ['application/xml', 'text/xml', '*/*'], limit: '1mb' }));
-  app.use('/api/reception-scan', express.json({ limit: '15mb' }));
+  // Global DoS rate limiter across all /api routes
+  app.use(
+    '/api',
+    rateLimit({
+      windowMs: 60 * 1000,
+      max: 300,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: { error: { code: 'RATE_LIMITED', message: 'Too many requests, please slow down.' } },
+    }),
+  );
+
+  // Accept XML for ResAvenue OTA webhooks (strictly capped at 512 KB)
+  app.use(
+    '/api/channels/webhooks/resavenue',
+    express.text({ type: ['application/xml', 'text/xml', '*/*'], limit: '512kb' }),
+  );
+  // Reception scan allows cropped card JPEG payloads (capped at 8 MB)
+  app.use('/api/reception-scan', express.json({ limit: '8mb' }));
   app.use(express.json({ limit: '2mb' }));
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
   if (env.NODE_ENV !== 'test') {
     app.use(pinoHttp({ logger }));
   }
 
+  // Strict targeted rate limiters for sensitive / public endpoints (DoS & brute-force prevention)
   app.use(
     '/api/auth/login',
     rateLimit({
       windowMs: 15 * 60 * 1000,
-      max: 30,
+      max: 20,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: { error: { code: 'TOO_MANY_ATTEMPTS', message: 'Too many login attempts. Try again later.' } },
+    }),
+  );
+  app.use(
+    '/api/channels/public/room/:token/verify',
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 12,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: { error: { code: 'TOO_MANY_ATTEMPTS', message: 'Too many verification attempts. Try again later.' } },
+    }),
+  );
+  app.use(
+    '/api/channels/public',
+    rateLimit({
+      windowMs: 60 * 1000,
+      max: 45,
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+  );
+  app.use(
+    '/api/uploads',
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 40,
       standardHeaders: true,
       legacyHeaders: false,
     }),
@@ -85,6 +144,7 @@ export function createApp() {
   app.use('/api/crm', crmRoutes);
   app.use('/api/channels', channelsRoutes);
   app.use('/api/reception-scan', receptionScanRoutes);
+  app.use('/api/uploads', uploadRoutes);
   app.use('/api/admin', adminRoutes);
 
   app.use((_req, res) => {

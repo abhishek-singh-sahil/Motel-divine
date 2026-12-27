@@ -25,21 +25,33 @@ const ALLOWED_CUSTOMER_KYC_FIELDS = [
   'idNo',
   'state',
   'gstinNo',
+  'idFrontUrl',
+  'idBackUrl',
+  'facePhotoUrl',
 ] as const;
+
+const URL_KYC_FIELDS = new Set(['idFrontUrl', 'idBackUrl', 'facePhotoUrl']);
 
 function pickCustomerKyc(kyc?: Record<string, unknown>) {
   if (!kyc || typeof kyc !== 'object') return {};
   const out: Record<string, string> = {};
   for (const key of ALLOWED_CUSTOMER_KYC_FIELDS) {
-    if (kyc[key] !== undefined && kyc[key] !== null) {
-      out[key] = String(kyc[key]);
+    const val = kyc[key];
+    if (val === undefined || val === null) continue;
+    const str = String(val).trim();
+    if (URL_KYC_FIELDS.has(key)) {
+      if (!str) continue;
+      if (!/^https?:\/\//i.test(str) || str.length > 1000) continue;
+      out[key] = str;
+    } else {
+      out[key] = str;
     }
   }
   return out;
 }
 
 const createBookingSchema = z.object({
-  roomIds: z.array(z.string().min(1)).min(1, 'Select at least one room'),
+  roomIds: z.array(z.string().min(1).max(64)).min(1, 'Select at least one room').max(60),
   source: z.string().trim().min(1).default('SELF'),
   bookedByName: z.string().trim().min(1, 'Booked By Name is required'),
   bookedByMobile: z.string().trim().default(''),
@@ -75,6 +87,9 @@ const createBookingSchema = z.object({
       idNo: z.string().default(''),
       state: z.string().default(''),
       gstinNo: z.string().default(''),
+      idFrontUrl: z.string().max(1000).optional(),
+      idBackUrl: z.string().max(1000).optional(),
+      facePhotoUrl: z.string().max(1000).optional(),
     })
     .optional(),
   purposeOfVisit: z.string().trim().default('Personal'),
@@ -94,6 +109,7 @@ const createBookingSchema = z.object({
         idNo: z.string().default(''),
       }),
     )
+    .max(20)
     .default([]),
 });
 
@@ -415,6 +431,9 @@ router.post(
         idNo?: string;
         state?: string;
         gstinNo?: string;
+        idFrontUrl?: string;
+        idBackUrl?: string;
+        facePhotoUrl?: string;
       };
       accompanying?: {
         name: string;

@@ -57,18 +57,23 @@ const ROOMS_SEED = [
 ];
 
 async function main() {
-  const adminHash = await argon2.hash('nEwdivine12#');
-  await prisma.user.upsert({
-    where: { userId: 'amitash' },
-    create: {
-      userId: 'amitash',
-      fullName: 'Amitash (Admin)',
-      email: 'admin@moteldivine.com',
-      passwordHash: adminHash,
-      role: 'ADMIN',
-    },
-    update: {},
-  });
+  const seedPassword = process.env.SEED_ADMIN_PASSWORD || '';
+  if (process.env.NODE_ENV === 'production' && !seedPassword) {
+    throw new Error('Set SEED_ADMIN_PASSWORD before running seed in production.');
+  }
+  const existingAdmin = await prisma.user.findUnique({ where: { userId: 'amitash' } });
+  if (!existingAdmin) {
+    const adminHash = await argon2.hash(seedPassword || 'ChangeMe123!');
+    await prisma.user.create({
+      data: {
+        userId: 'amitash',
+        fullName: 'Amitash (Admin)',
+        email: 'admin@moteldivine.com',
+        passwordHash: adminHash,
+        role: 'ADMIN',
+      },
+    });
+  }
 
   await prisma.propertySetting.upsert({
     where: { id: 'default' },
@@ -76,35 +81,25 @@ async function main() {
     update: {},
   });
 
-  for (let i = 0; i < ROOMS_SEED.length; i += 1) {
-    const r = ROOMS_SEED[i];
-    await prisma.room.upsert({
-      where: { roomNumber: r.roomNumber },
-      create: { ...r, priority: i + 1 },
-      update: {},
-    });
-  }
+  await prisma.room.createMany({
+    data: ROOMS_SEED.map((r, i) => ({ ...r, priority: i + 1 })),
+    skipDuplicates: true,
+  });
 
   const halls = ['Fusion', '206', 'Rest Hall', 'New Hall', 'U G Hall', 'Balcony Hall', 'Terrace'];
-  for (const name of halls) {
-    await prisma.hall.upsert({
-      where: { name },
-      create: { name, rate: 15000, hallType: 'BANQUET' },
-      update: {},
-    });
-  }
+  await prisma.hall.createMany({
+    data: halls.map((name) => ({ name, rate: 15000, hallType: 'BANQUET' })),
+    skipDuplicates: true,
+  });
 
   const tables = [
     ...Array.from({ length: 12 }, (_, i) => `TABLE ${i + 1}`),
     'TERRACE HALL TABLE 1',
   ];
-  for (const name of tables) {
-    await prisma.restaurantTable.upsert({
-      where: { name },
-      create: { name, section: name.includes('TERRACE') ? 'TERRACE' : 'MAIN' },
-      update: {},
-    });
-  }
+  await prisma.restaurantTable.createMany({
+    data: tables.map((name) => ({ name, section: name.includes('TERRACE') ? 'TERRACE' : 'MAIN' })),
+    skipDuplicates: true,
+  });
 
   const plans = [
     { name: 'PLAN 1', costPerHead: 250, description: 'Tea, Snacks & Light Refreshments' },
@@ -112,13 +107,10 @@ async function main() {
     { name: 'PLAN 3', costPerHead: 650, description: 'Deluxe Veg + Non-Veg Party Buffet' },
     { name: 'PLAN 4', costPerHead: 850, description: 'Royal Wedding / Reception Banquet Plan' },
   ];
-  for (const p of plans) {
-    await prisma.partyPlan.upsert({
-      where: { name: p.name },
-      create: p,
-      update: {},
-    });
-  }
+  await prisma.partyPlan.createMany({
+    data: plans,
+    skipDuplicates: true,
+  });
 
   const mealCount = await prisma.mealItem.count();
   if (mealCount === 0) {

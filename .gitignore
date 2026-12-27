@@ -24,6 +24,8 @@ npm-debug.log*
 _tmp_*
 *_tmp.*
 *.tsbuildinfo
+backend/data/
+**/data/reception-scan-config.json
 
 # OS / Editor
 .DS_Store

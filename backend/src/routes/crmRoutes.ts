@@ -109,8 +109,23 @@ router.post(
       gstinNo: z.string().default(''),
       source: z.string().default('SELF'),
       customerType: z.string().default('NORMAL'),
-      segments: z.array(z.string()).default([]),
+      segments: z.array(z.string().max(64)).max(30).default([]),
       previousBalance: z.coerce.number().default(0),
+      idFrontUrl: z
+        .string()
+        .max(1000)
+        .refine((v) => !v || /^https?:\/\//i.test(v), 'Must be a valid http(s) URL')
+        .default(''),
+      idBackUrl: z
+        .string()
+        .max(1000)
+        .refine((v) => !v || /^https?:\/\//i.test(v), 'Must be a valid http(s) URL')
+        .default(''),
+      facePhotoUrl: z
+        .string()
+        .max(1000)
+        .refine((v) => !v || /^https?:\/\//i.test(v), 'Must be a valid http(s) URL')
+        .default(''),
     }),
   }),
   asyncHandler(async (req, res) => {

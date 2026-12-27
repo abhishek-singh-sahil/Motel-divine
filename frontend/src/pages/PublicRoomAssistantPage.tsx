@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { apiUrl } from '../services/apiClient';
 import {
   BadgePercent,
   BedDouble,
@@ -101,7 +102,7 @@ export default function PublicRoomAssistantPage() {
       setLoading(true);
       setLoadError('');
       try {
-        const res = await fetch(`/api/channels/public/room/${encodeURIComponent(token || '')}`);
+        const res = await fetch(apiUrl(`/api/channels/public/room/${encodeURIComponent(token || '')}`));
         if (!res.ok) throw new Error('Room QR not found');
         const json = (await res.json()) as RoomMetaResponse;
         if (active) {
@@ -134,7 +135,7 @@ export default function PublicRoomAssistantPage() {
     setVerifying(true);
     setVerifyError('');
     try {
-      const res = await fetch(`/api/channels/public/room/${encodeURIComponent(token)}/verify`, {
+      const res = await fetch(apiUrl(`/api/channels/public/room/${encodeURIComponent(token)}/verify`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ last4: last4.trim() }),
@@ -171,7 +172,7 @@ export default function PublicRoomAssistantPage() {
     setSentNotice('');
     try {
       const res = await fetch(
-        `/api/channels/public/room-query/${encodeURIComponent(token)}`,
+        apiUrl(`/api/channels/public/room-query/${encodeURIComponent(token)}`),
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

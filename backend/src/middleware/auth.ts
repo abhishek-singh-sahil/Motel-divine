@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import type { UserRole } from '@prisma/client';
@@ -45,10 +46,16 @@ export function requireRole(...roles: UserRole[]) {
   };
 }
 
+function safeEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  return ab.length === bb.length && crypto.timingSafeEqual(ab, bb);
+}
+
 export function requireAuthOrDesktopKey(req: Request, res: Response, next: NextFunction): void {
   const desktopKey = req.headers['x-reception-key'];
   if (typeof desktopKey === 'string' && desktopKey.length > 0) {
-    if (desktopKey === env.RECEPTION_DESKTOP_KEY) {
+    if (safeEqual(desktopKey, env.RECEPTION_DESKTOP_KEY)) {
       return next();
     }
     return next(Errors.forbidden('Invalid reception desktop key'));
@@ -66,7 +73,7 @@ export function requireAuthOrDesktopKey(req: Request, res: Response, next: NextF
 
   if (suppliedBizId) {
     const stored = getStoredBusinessId();
-    if (stored && suppliedBizId === stored) {
+    if (stored && safeEqual(suppliedBizId, stored)) {
       return next();
     }
     return next(Errors.unauthorized('Invalid Business ID for reception agent'));

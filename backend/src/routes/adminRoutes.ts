@@ -44,6 +44,20 @@ router.post(
 router.patch(
   '/rooms/:id',
   requireRole('ADMIN', 'MANAGER'),
+  validate({
+    body: z.object({
+      roomNumber: z.string().trim().min(1).optional(),
+      floorNo: z.coerce.number().int().min(0).max(50).optional(),
+      roomType: z.string().trim().min(1).max(32).optional(),
+      categoryName: z.string().trim().min(1).max(80).optional(),
+      baseRate: z.coerce.number().min(0).max(500000).optional(),
+      priority: z.coerce.number().int().min(0).max(1000).optional(),
+      description: z.string().max(500).optional(),
+      status: z.enum(['ACTIVE', 'INACTIVE', 'MAINTENANCE']).optional(),
+      housekeepingStatus: z.enum(['CLEAN', 'DIRTY']).optional(),
+      onlineStatus: z.enum(['ONLINE', 'OFFLINE']).optional(),
+    }),
+  }),
   asyncHandler(async (req, res) => {
     const room = await prisma.room.update({
       where: { id: String(req.params.id) },
@@ -79,6 +93,24 @@ router.get(
 router.put(
   '/settings',
   requireRole('ADMIN', 'MANAGER'),
+  validate({
+    body: z.object({
+      hotelName: z.string().trim().min(1).max(120).optional(),
+      gstin: z.string().trim().max(32).optional(),
+      address: z.string().trim().max(500).optional(),
+      phone: z.string().trim().max(40).optional(),
+      email: z.string().trim().max(120).optional(),
+      otaUpdateEnabled: z.boolean().optional(),
+      otpManageEnabled: z.boolean().optional(),
+      otaInvoiceLock: z.boolean().optional(),
+      inventoryNewApproach: z.boolean().optional(),
+      smsGateway: z.string().trim().max(60).optional(),
+      roomInvoicePerDay: z.coerce.number().int().min(0).max(1000).optional(),
+      foodInvoicePerDay: z.coerce.number().int().min(0).max(1000).optional(),
+      websiteTitle: z.string().trim().max(160).optional(),
+      websiteSeoContent: z.string().max(2000).optional(),
+    }),
+  }),
   asyncHandler(async (req, res) => {
     const settings = await prisma.propertySetting.upsert({
       where: { id: 'default' },

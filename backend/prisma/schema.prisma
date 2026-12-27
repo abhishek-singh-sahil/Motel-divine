@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum UserRole {
@@ -135,6 +136,9 @@ model Customer {
   customerType      String        @default("NORMAL")
   segments          String[]      @default([])
   previousBalance   Float         @default(0)
+  idFrontUrl        String        @default("")
+  idBackUrl         String        @default("")
+  facePhotoUrl      String        @default("")
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
   bookings          Booking[]

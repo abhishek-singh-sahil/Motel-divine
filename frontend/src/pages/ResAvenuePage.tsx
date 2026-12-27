@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Globe } from 'lucide-react';
-import { apiFetch } from '../services/apiClient';
+import { apiFetch, apiUrl } from '../services/apiClient';
 
 export default function ResAvenuePage() {
   const navigate = useNavigate();
@@ -32,7 +32,7 @@ export default function ResAvenuePage() {
 
   const testWebhook = async () => {
     const xml = `<OTA_HotelResNotifRQ ResStatus="Commit"><HotelReservations><HotelReservation><UniqueID ID="RA-${Date.now().toString().slice(-5)}" /><BookingChannel Type="OTA"><CompanyName>MAKEMYTRIP</CompanyName></BookingChannel><RoomStays><RoomStay><RoomTypes><RoomType><RoomDescription Name="AC" /></RoomType></RoomTypes><TimeSpan Start="2026-12-20" End="2026-12-21" /><Total TotalBookingAmount="2000" /></RoomStay></RoomStays><ResGuests><ResGuest><Profiles><ProfileInfo><Profile><Customer><PersonName><GivenName>Test</GivenName><Surname>Guest</Surname></PersonName><Telephone PhoneNumber="9999999999" /></Customer></Profile></ProfileInfo></Profiles></ResGuest></ResGuests></HotelReservation></HotelReservations></OTA_HotelResNotifRQ>`;
-    const res = await fetch('/api/channels/webhooks/resavenue', {
+    const res = await fetch(apiUrl('/api/channels/webhooks/resavenue'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/xml' },
       body: xml,

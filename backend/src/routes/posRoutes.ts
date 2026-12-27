@@ -63,13 +63,15 @@ router.post(
       partnerHotel: z.string().default('NA'),
       customerName: z.string().default('Guest'),
       customerMobile: z.string().default(''),
-      items: z.array(
-        z.object({
-          name: z.string(),
-          qty: z.coerce.number().int().min(1),
-          price: z.coerce.number().min(0),
-        }),
-      ),
+      items: z
+        .array(
+          z.object({
+            name: z.string().max(120),
+            qty: z.coerce.number().int().min(1).max(500),
+            price: z.coerce.number().min(0).max(500000),
+          }),
+        )
+        .max(100),
       status: z.enum(['OPEN', 'KOT_SENT', 'BILLED', 'UNPAID']).default('KOT_SENT'),
     }),
   }),
@@ -111,8 +113,9 @@ router.post(
 
 router.patch(
   '/restaurant/orders/:id/settle',
+  validate({ body: z.object({ unpaid: z.boolean().optional() }) }),
   asyncHandler(async (req, res) => {
-    const { unpaid } = (req.body ?? {}) as { unpaid?: boolean };
+    const { unpaid } = req.body as { unpaid?: boolean };
     const order = await prisma.restaurantOrder.update({
       where: { id: String(req.params.id) },
       data: { status: unpaid ? 'UNPAID' : 'BILLED', isUnpaid: Boolean(unpaid) },
@@ -245,14 +248,16 @@ router.post(
     body: z.object({
       saleMode: z.enum(['TABLE', 'ROOM', 'RESTAURANT', 'HALL_PARTY', 'COMPLIMENTARY']),
       reference: z.string().min(1),
-      items: z.array(
-        z.object({
-          brandId: z.string().optional(),
-          name: z.string(),
-          qty: z.coerce.number().int().min(1),
-          rate: z.coerce.number().min(0),
-        }),
-      ),
+      items: z
+        .array(
+          z.object({
+            brandId: z.string().max(64).optional(),
+            name: z.string().max(120),
+            qty: z.coerce.number().int().min(1).max(500),
+            rate: z.coerce.number().min(0).max(500000),
+          }),
+        )
+        .max(100),
       discount: z.coerce.number().min(0).default(0),
       markUnpaid: z.boolean().default(false),
     }),

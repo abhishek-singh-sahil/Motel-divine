@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
-import { requireAuth, requireAuthOrDesktopKey } from '../middleware/auth.js';
+import { requireAuth, requireAuthOrDesktopKey, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
 import { processResAvenueWebhook } from '../services/resavenueService.js';
@@ -57,7 +57,9 @@ function verifyRoomToken(token: string | undefined, roomId: string): boolean {
       .createHmac('sha256', env.JWT_ACCESS_SECRET)
       .update(payload)
       .digest('base64url');
-    if (parts[1] !== expected) return false;
+    const a = Buffer.from(parts[1]);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
     const [pRoomId, , tsStr] = payload.split('.');
     if (pRoomId !== roomId) return false;
     const age = Date.now() - Number(tsStr || 0);
@@ -359,7 +361,9 @@ router.get(
       update: {},
     });
     const expected = cfg.webhookVerifyToken || env.WHATSAPP_VERIFY_TOKEN;
-    if (mode === 'subscribe' && token === expected) {
+    const tb = Buffer.from(token);
+    const eb = Buffer.from(expected);
+    if (mode === 'subscribe' && tb.length === eb.length && crypto.timingSafeEqual(tb, eb)) {
       res.status(200).send(challenge);
       return;
     }
@@ -564,11 +568,11 @@ router.post(
   '/public/room-query/:token',
   validate({
     body: z.object({
-      guestName: z.string().default('Guest'),
-      category: z.string().default('General'),
+      guestName: z.string().max(120).default('Guest'),
+      category: z.string().max(60).default('General'),
       inputType: z.enum(['preset', 'voice', 'typed']).default('typed'),
-      message: z.string().min(1),
-      verifyToken: z.string().optional(),
+      message: z.string().trim().min(1).max(600),
+      verifyToken: z.string().max(512).optional(),
     }),
   }),
   asyncHandler(async (req, res) => {
@@ -681,6 +685,7 @@ router.get(
 router.put(
   '/whatsapp/config',
   requireAuth,
+  requireRole('ADMIN', 'MANAGER'),
   asyncHandler(async (req, res) => {
     const body = req.body as Record<string, unknown>;
     const existing = await prisma.whatsAppConfig.upsert({
@@ -713,7 +718,12 @@ router.put(
       'sheetName',
     ];
     for (const f of strFields) {
-      if (typeof body[f] === 'string') data[f] = body[f];
+      if (typeof body[f] === 'string' && body[f].length <= 2000) {
+        data[f] = body[f];
+      }
+    }
+    if (typeof data.slug === 'string') {
+      data.slug = data.slug.toLowerCase().replace(/[^a-z0-9-_]/g, '-').slice(0, 80) || 'motel-divine';
     }
     if (typeof body.enabled === 'boolean') data.enabled = body.enabled;
     if (typeof body.autoReplyEnabled === 'boolean') data.autoReplyEnabled = body.autoReplyEnabled;
@@ -745,6 +755,7 @@ router.put(
 router.post(
   '/rooms/:id/rotate-qr',
   requireAuth,
+  requireRole('ADMIN', 'MANAGER'),
   asyncHandler(async (req, res) => {
     const id = String(req.params.id);
     const newToken = crypto.randomBytes(12).toString('base64url');
@@ -943,6 +954,7 @@ router.get(
 router.put(
   '/resavenue/config',
   requireAuth,
+  requireRole('ADMIN', 'MANAGER'),
   asyncHandler(async (req, res) => {
     const { enabled, hotelCode, username } = req.body as {
       enabled?: boolean;
@@ -1009,6 +1021,7 @@ router.get(
 router.post(
   '/offers',
   requireAuth,
+  requireRole('ADMIN', 'MANAGER'),
   validate({
     body: z.object({
       dayOfWeek: z.string().default('DEFAULT'),

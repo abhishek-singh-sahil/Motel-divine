@@ -1,4 +1,10 @@
 const TOKEN_KEY = 'hms_access_token';
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+export function apiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+}
 
 let mutationListener: (() => void) | null = null;
 
@@ -17,7 +23,7 @@ export function setAccessToken(token: string | null): void {
 
 async function refreshAccessToken(): Promise<string | null> {
   try {
-    const res = await fetch('/api/auth/refresh', {
+    const res = await fetch(apiUrl('/api/auth/refresh'), {
       method: 'POST',
       credentials: 'include',
     });
@@ -44,7 +50,7 @@ export async function apiFetch<T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     ...options,
     headers,
     credentials: 'include',

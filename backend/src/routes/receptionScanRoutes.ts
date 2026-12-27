@@ -4,10 +4,12 @@ import path from 'node:path';
 import { Router } from 'express';
 import sharp from 'sharp';
 import { z } from 'zod';
+import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
+import { isCloudinaryConfigured, uploadToCloudinary } from '../services/cloudinaryService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { Errors } from '../utils/errors.js';
 
@@ -63,6 +65,9 @@ function writeConfigFile(cfg: ReceptionScanConfig) {
 }
 
 export function getStoredBusinessId(): string {
+  if (env.BUSINESS_ID && env.BUSINESS_ID.trim().length >= 4) {
+    return env.BUSINESS_ID.trim().toUpperCase();
+  }
   try {
     if (fs.existsSync(CONFIG_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')) as Partial<ReceptionScanConfig>;
@@ -77,6 +82,14 @@ export function getStoredBusinessId(): string {
 }
 
 async function readOrInitConfig(): Promise<ReceptionScanConfig> {
+  if (env.BUSINESS_ID && env.BUSINESS_ID.trim().length >= 4) {
+    const hotelName = await getHotelName();
+    return {
+      businessId: env.BUSINESS_ID.trim().toUpperCase(),
+      businessName: hotelName,
+      updatedAt: new Date().toISOString(),
+    };
+  }
   try {
     if (fs.existsSync(CONFIG_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8')) as Partial<ReceptionScanConfig>;
@@ -321,20 +334,51 @@ router.post(
     const job = jobs.get(id);
     if (!job) throw Errors.notFound('Scan job not found or cancelled by reception');
 
+    let frontOut = cardImageBase64;
+    let faceOut: string | undefined = faceImageBase64;
+
     if (side === 'front') {
-      job.frontImageBase64 = cardImageBase64;
-      if (faceImageBase64 && faceImageBase64.length > 50) {
-        job.faceImageBase64 = faceImageBase64;
-      } else {
+      if (!faceOut || faceOut.length <= 50) {
         try {
-          job.faceImageBase64 = await cropGuideBoxWithSharp(cardImageBase64, photoBox);
+          faceOut = await cropGuideBoxWithSharp(cardImageBase64, photoBox);
         } catch (err) {
           console.warn('[reception-scan] portrait crop skipped:', err instanceof Error ? err.message : err);
         }
       }
+      // Automatically upload Front ID & Guest Face Photo to Cloudinary when configured
+      if (isCloudinaryConfigured()) {
+        try {
+          const [frontUp, faceUp] = await Promise.all([
+            uploadToCloudinary({ data: cardImageBase64, folder: 'kyc', publicId: `${job.id}_front`, resourceType: 'image' }),
+            faceOut
+              ? uploadToCloudinary({ data: faceOut, folder: 'kyc', publicId: `${job.id}_face`, resourceType: 'image' })
+              : Promise.resolve(null),
+          ]);
+          frontOut = frontUp.secureUrl;
+          if (faceUp) faceOut = faceUp.secureUrl;
+        } catch (err) {
+          console.warn('[reception-scan] Cloudinary upload failed, falling back to inline preview:', err instanceof Error ? err.message : err);
+        }
+      }
+      job.frontImageBase64 = frontOut;
+      job.faceImageBase64 = faceOut;
       job.status = job.backImageBase64 ? 'COMPLETED' : 'PARTIAL';
     } else {
-      job.backImageBase64 = cardImageBase64;
+      let backOut = cardImageBase64;
+      if (isCloudinaryConfigured()) {
+        try {
+          const backUp = await uploadToCloudinary({
+            data: cardImageBase64,
+            folder: 'kyc',
+            publicId: `${job.id}_back`,
+            resourceType: 'image',
+          });
+          backOut = backUp.secureUrl;
+        } catch (err) {
+          console.warn('[reception-scan] Cloudinary back upload failed, falling back to inline preview:', err instanceof Error ? err.message : err);
+        }
+      }
+      job.backImageBase64 = backOut;
       job.status = job.frontImageBase64 ? 'COMPLETED' : 'PARTIAL';
       if (job.status === 'COMPLETED') {
         job.completedAt = Date.now();
