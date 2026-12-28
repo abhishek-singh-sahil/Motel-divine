@@ -205,19 +205,19 @@ export default function CheckInPage() {
       if (payload.jobId !== liveScanJobId) return;
       if (payload.frontImageBase64) {
         setIdPreview1(payload.frontImageBase64);
-        if (/^https?:\/\//i.test(payload.frontImageBase64)) {
+        if (/^(https?:\/\/|\/uploads\/)/i.test(payload.frontImageBase64)) {
           setIdFrontUrl(payload.frontImageBase64);
         }
       }
       if (payload.backImageBase64) {
         setIdPreviewBack(payload.backImageBase64);
-        if (/^https?:\/\//i.test(payload.backImageBase64)) {
+        if (/^(https?:\/\/|\/uploads\/)/i.test(payload.backImageBase64)) {
           setIdBackUrl(payload.backImageBase64);
         }
       }
       if (payload.faceImageBase64) {
         setPhotoPreview1(payload.faceImageBase64);
-        if (/^https?:\/\//i.test(payload.faceImageBase64)) {
+        if (/^(https?:\/\/|\/uploads\/)/i.test(payload.faceImageBase64)) {
           setFacePhotoUrl(payload.faceImageBase64);
         }
       }

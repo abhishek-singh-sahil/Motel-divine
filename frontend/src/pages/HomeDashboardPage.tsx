@@ -474,99 +474,9 @@ export default function HomeDashboardPage() {
 
   return (
     <div className="w-full min-h-[calc(100vh-4.25rem)] flex flex-col gap-2.5">
-      {/* Top Toolbar */}
+      {/* Top Toolbar: Left = Search | Center = Status Counters | Right = Date Controls */}
       <div className="bg-white rounded-lg border border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xs shrink-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSelectedDate((d) => addDays(d, -1))}
-            className="p-1.5 rounded border border-slate-200 hover:bg-slate-100 text-slate-600"
-            title="Previous day"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedDate((d) => addDays(d, 1))}
-            className="p-1.5 rounded border border-slate-200 hover:bg-slate-100 text-slate-600"
-            title="Next day"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-          <BoldDatePicker
-            value={selectedDate}
-            onChange={(next) => {
-              setSelectedDate(next);
-              setSelectedRoomIds([]);
-            }}
-            className="bg-slate-50"
-          />
-          <button
-            type="button"
-            onClick={() => setSelectedDate(todayStr())}
-            className="px-3 py-1.5 rounded border border-slate-200 text-xs font-semibold hover:bg-slate-100"
-          >
-            Today
-          </button>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="p-1.5 rounded border border-slate-200 hover:bg-slate-100 text-slate-600"
-            title="Refresh"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Clickable Status Counters (Pill Badges) */}
-        <div className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
-          <button
-            type="button"
-            onClick={() => setStatusFilter((f) => (f === 'AVAILABLE' ? 'ALL' : 'AVAILABLE'))}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-900 font-semibold cursor-pointer transition-all ${
-              statusFilter === 'AVAILABLE' ? 'ring-2 ring-emerald-600 shadow-sm' : 'hover:bg-emerald-200/70'
-            }`}
-          >
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-            <span>Available</span>
-            <strong>{data?.stats.availableCount ?? 0}</strong>
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter((f) => (f === 'BOOKED' ? 'ALL' : 'BOOKED'))}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/85 text-amber-900 font-semibold cursor-pointer transition-all ${
-              statusFilter === 'BOOKED' ? 'ring-2 ring-amber-600 shadow-sm' : 'hover:bg-amber-200/70'
-            }`}
-          >
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-            <span>Booked</span>
-            <strong>{data?.stats.bookedCount ?? 0}</strong>
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter((f) => (f === 'CHECKED_IN' ? 'ALL' : 'CHECKED_IN'))}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100/85 text-rose-900 font-semibold cursor-pointer transition-all ${
-              statusFilter === 'CHECKED_IN' ? 'ring-2 ring-rose-600 shadow-sm' : 'hover:bg-rose-200/70'
-            }`}
-          >
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-            <span>Checked In</span>
-            <strong>{data?.stats.occupiedCount ?? 0}</strong>
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter((f) => (f === 'DIRTY' ? 'ALL' : 'DIRTY'))}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-100/85 text-purple-900 font-semibold cursor-pointer transition-all ${
-              statusFilter === 'DIRTY' ? 'ring-2 ring-purple-600 shadow-sm' : 'hover:bg-purple-200/70'
-            }`}
-          >
-            <span className="w-2.5 h-2.5 rounded-full bg-purple-600" />
-            <span>Dirty</span>
-            <strong>{data?.stats.dirtyCount ?? 0}</strong>
-          </button>
-        </div>
-
-        {/* Highlighted Smart Search Bar with Guest & Room Suggestions */}
+        {/* Highlighted Smart Search Bar with Guest & Room Suggestions (Left) */}
         <div className="relative">
           <Search className="w-4 h-4 text-emerald-700 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -596,7 +506,7 @@ export default function HomeDashboardPage() {
           )}
 
           {searchFocused && matchingRoomSuggestions.length > 0 && (
-            <div className="absolute right-0 mt-1.5 w-80 sm:w-96 bg-white rounded-xl border border-emerald-200 shadow-2xl z-50 overflow-hidden text-xs">
+            <div className="absolute left-0 mt-1.5 w-80 sm:w-96 bg-white rounded-xl border border-emerald-200 shadow-2xl z-50 overflow-hidden text-xs">
               <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 py-1.5 bg-white sticky top-0">
                   Matching Rooms &amp; Guests
@@ -646,6 +556,97 @@ export default function HomeDashboardPage() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* Clickable Status Counters (Center Pill Badges) */}
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
+          <button
+            type="button"
+            onClick={() => setStatusFilter((f) => (f === 'AVAILABLE' ? 'ALL' : 'AVAILABLE'))}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-900 font-semibold cursor-pointer transition-all ${
+              statusFilter === 'AVAILABLE' ? 'ring-2 ring-emerald-600 shadow-sm' : 'hover:bg-emerald-200/70'
+            }`}
+          >
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+            <span>Available</span>
+            <strong>{data?.stats.availableCount ?? 0}</strong>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter((f) => (f === 'BOOKED' ? 'ALL' : 'BOOKED'))}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/85 text-amber-900 font-semibold cursor-pointer transition-all ${
+              statusFilter === 'BOOKED' ? 'ring-2 ring-amber-600 shadow-sm' : 'hover:bg-amber-200/70'
+            }`}
+          >
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+            <span>Booked</span>
+            <strong>{data?.stats.bookedCount ?? 0}</strong>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter((f) => (f === 'CHECKED_IN' ? 'ALL' : 'CHECKED_IN'))}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100/85 text-rose-900 font-semibold cursor-pointer transition-all ${
+              statusFilter === 'CHECKED_IN' ? 'ring-2 ring-rose-600 shadow-sm' : 'hover:bg-rose-200/70'
+            }`}
+          >
+            <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+            <span>Checked In</span>
+            <strong>{data?.stats.occupiedCount ?? 0}</strong>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter((f) => (f === 'DIRTY' ? 'ALL' : 'DIRTY'))}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-100/85 text-purple-900 font-semibold cursor-pointer transition-all ${
+              statusFilter === 'DIRTY' ? 'ring-2 ring-purple-600 shadow-sm' : 'hover:bg-purple-200/70'
+            }`}
+          >
+            <span className="w-2.5 h-2.5 rounded-full bg-purple-600" />
+            <span>Dirty</span>
+            <strong>{data?.stats.dirtyCount ?? 0}</strong>
+          </button>
+        </div>
+
+        {/* Date Controls (Right - avoids '<' looking like a Back button) */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSelectedDate((d) => addDays(d, -1))}
+            className="p-1.5 rounded border border-slate-200 hover:bg-slate-100 text-slate-600"
+            title="Previous day"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedDate((d) => addDays(d, 1))}
+            className="p-1.5 rounded border border-slate-200 hover:bg-slate-100 text-slate-600"
+            title="Next day"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+          <BoldDatePicker
+            value={selectedDate}
+            onChange={(next) => {
+              setSelectedDate(next);
+              setSelectedRoomIds([]);
+            }}
+            className="bg-slate-50"
+          />
+          <button
+            type="button"
+            onClick={() => setSelectedDate(todayStr())}
+            className="px-3 py-1.5 rounded border border-slate-200 text-xs font-semibold hover:bg-slate-100"
+          >
+            Today
+          </button>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="p-1.5 rounded border border-slate-200 hover:bg-slate-100 text-slate-600"
+            title="Refresh"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
         </div>
 
         {/* Action Buttons (Centered) */}

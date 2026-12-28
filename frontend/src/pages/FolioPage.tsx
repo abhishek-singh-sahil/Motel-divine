@@ -20,6 +20,7 @@ import {
   Minus,
   Plus,
   Printer,
+  ScanLine,
   Search,
   Sparkles,
   Tv,
@@ -30,6 +31,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
 import { apiFetch } from '../services/apiClient';
 import { formatDateDDMMMYYYY } from '../utils/dates';
 import { PAYMENT_MODES } from '../types';
@@ -101,6 +103,7 @@ interface BookingFolio {
   eCheckInCompleted: boolean;
   paidAmount: number;
   customer?: {
+    id?: string;
     gender: string;
     age?: string;
     dob: string;
@@ -111,6 +114,9 @@ interface BookingFolio {
     idType: string;
     idNo: string;
     state: string;
+    idFrontUrl?: string;
+    idBackUrl?: string;
+    facePhotoUrl?: string;
   } | null;
   rooms: {
     id: string;
@@ -281,8 +287,16 @@ export default function FolioPage() {
   const [checkoutPayMode, setCheckoutPayMode] = useState('Cash');
   const [checkingOut, setCheckingOut] = useState(false);
 
+  const { socket } = useAuth();
   const [guestPhotoPreview, setGuestPhotoPreview] = useState<string | null>(null);
   const [idPhotoPreview, setIdPhotoPreview] = useState<string | null>(null);
+  const [idBackPreview, setIdBackPreview] = useState<string | null>(null);
+  const [uploadingKycField, setUploadingKycField] = useState<'face' | 'front' | 'back' | null>(null);
+  const [kycNotice, setKycNotice] = useState('');
+  const [kycZoomUrl, setKycZoomUrl] = useState<string | null>(null);
+  const [liveScanJobId, setLiveScanJobId] = useState<string | null>(null);
+  const [liveScanStatus, setLiveScanStatus] = useState<'IDLE' | 'WAITING' | 'PARTIAL' | 'DONE'>('IDLE');
+  const [liveScanMsg, setLiveScanMsg] = useState('');
   const [otaRates, setOtaRates] = useState<Record<string, number>>({});
   const [otaSavedPopup, setOtaSavedPopup] = useState(false);
   const [sectionWeights, setSectionWeights] = useState<Record<SectionKey, number>>(DEFAULT_SECTION_WEIGHTS);
@@ -295,6 +309,77 @@ export default function FolioPage() {
     queryFn: () => apiFetch<{ booking: BookingFolio }>(`/api/bookings/${id}`),
     enabled: Boolean(id),
   });
+
+  useEffect(() => {
+    if (!socket || !liveScanJobId || !id) return;
+    const onCaptured = (payload: {
+      jobId: string;
+      status: 'PENDING' | 'PARTIAL' | 'COMPLETED';
+      frontImageBase64?: string;
+      backImageBase64?: string;
+      faceImageBase64?: string;
+    }) => {
+      if (payload.jobId !== liveScanJobId) return;
+      const updates: { facePhotoUrl?: string; idFrontUrl?: string; idBackUrl?: string } = {};
+      if (payload.frontImageBase64) {
+        setIdPhotoPreview(payload.frontImageBase64);
+        if (/^(https?:\/\/|\/uploads\/)/i.test(payload.frontImageBase64)) {
+          updates.idFrontUrl = payload.frontImageBase64;
+        }
+      }
+      if (payload.backImageBase64) {
+        setIdBackPreview(payload.backImageBase64);
+        if (/^(https?:\/\/|\/uploads\/)/i.test(payload.backImageBase64)) {
+          updates.idBackUrl = payload.backImageBase64;
+        }
+      }
+      if (payload.faceImageBase64) {
+        setGuestPhotoPreview(payload.faceImageBase64);
+        if (/^(https?:\/\/|\/uploads\/)/i.test(payload.faceImageBase64)) {
+          updates.facePhotoUrl = payload.faceImageBase64;
+        }
+      }
+      if (Object.keys(updates).length > 0) {
+        void apiFetch<{ customer: NonNullable<BookingFolio['customer']> }>(
+          `/api/bookings/${id}/kyc-docs`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify(updates),
+          },
+        ).then((res) => {
+          queryClient.setQueryData<{ booking: BookingFolio }>(['folio', id], (prev) =>
+            prev
+              ? {
+                  booking: {
+                    ...prev.booking,
+                    customer: { ...(prev.booking.customer ?? ({} as any)), ...res.customer },
+                  },
+                }
+              : prev,
+          );
+          void queryClient.invalidateQueries({ queryKey: ['crm-customers'] });
+        });
+      }
+      if (payload.status === 'COMPLETED') {
+        setLiveScanStatus('DONE');
+        setLiveScanMsg('Front ID, Back ID & Guest Photo saved!');
+      } else {
+        setLiveScanStatus('PARTIAL');
+        setLiveScanMsg('Front & Photo saved! Waiting for Back ID (optional)...');
+      }
+    };
+    const onCompleted = (payload: { jobId: string }) => {
+      if (payload.jobId !== liveScanJobId) return;
+      setLiveScanStatus('DONE');
+      setLiveScanMsg('ID scan saved cleanly!');
+    };
+    socket.on('reception-scan:captured', onCaptured);
+    socket.on('reception-scan:completed', onCompleted);
+    return () => {
+      socket.off('reception-scan:captured', onCaptured);
+      socket.off('reception-scan:completed', onCompleted);
+    };
+  }, [socket, liveScanJobId, id, queryClient]);
 
   useEffect(() => {
     if (data?.booking?.rooms) {
@@ -1731,52 +1816,243 @@ export default function FolioPage() {
 
           {/* Right 1/3 Column: Documents & Quick Actions */}
           <div className="lg:col-span-4 space-y-3">
-            <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                DOCUMENT &amp; GUEST PHOTO
-              </h2>
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <label className="border border-dashed border-slate-300 rounded-lg p-3 text-center cursor-pointer hover:bg-slate-50">
-                  {guestPhotoPreview ? (
-                    <img src={guestPhotoPreview} alt="Guest" className="h-24 w-full object-cover rounded" />
-                  ) : (
-                    <div className="py-4 text-slate-400">
-                      <Upload className="w-5 h-5 mx-auto mb-1" />
-                      <div>+ Upload Photo</div>
-                    </div>
-                  )}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) setGuestPhotoPreview(URL.createObjectURL(f));
-                    }}
-                  />
-                </label>
+            {(() => {
+              const savedFaceUrl = guestPhotoPreview || b.customer?.facePhotoUrl || '';
+              const savedIdUrl = idPhotoPreview || b.customer?.idFrontUrl || '';
+              const savedBackUrl = idBackPreview || b.customer?.idBackUrl || '';
+              const missingAnyDoc = !savedFaceUrl || !savedIdUrl;
 
-                <label className="border border-dashed border-slate-300 rounded-lg p-3 text-center cursor-pointer hover:bg-slate-50">
-                  {idPhotoPreview ? (
-                    <img src={idPhotoPreview} alt="ID" className="h-24 w-full object-cover rounded" />
-                  ) : (
-                    <div className="py-4 text-slate-400">
-                      <FileText className="w-5 h-5 mx-auto mb-1" />
-                      <div>+ Upload ID</div>
+              const uploadKycDoc = async (file: File, kind: 'face' | 'front' | 'back') => {
+                const localUrl = URL.createObjectURL(file);
+                if (kind === 'face') setGuestPhotoPreview(localUrl);
+                else if (kind === 'front') setIdPhotoPreview(localUrl);
+                else setIdBackPreview(localUrl);
+
+                setUploadingKycField(kind);
+                setKycNotice('');
+                try {
+                  const fd = new FormData();
+                  fd.append('file', file);
+                  fd.append('folder', 'kyc');
+                  const up = await apiFetch<{ url: string }>('/api/uploads', {
+                    method: 'POST',
+                    body: fd,
+                  });
+                  const patchBody =
+                    kind === 'face'
+                      ? { facePhotoUrl: up.url }
+                      : kind === 'front'
+                        ? { idFrontUrl: up.url }
+                        : { idBackUrl: up.url };
+                  const res = await apiFetch<{ customer: NonNullable<BookingFolio['customer']> }>(
+                    `/api/bookings/${b.id}/kyc-docs`,
+                    { method: 'PATCH', body: JSON.stringify(patchBody) },
+                  );
+                  if (kind === 'face') setGuestPhotoPreview(up.url);
+                  else if (kind === 'front') setIdPhotoPreview(up.url);
+                  else setIdBackPreview(up.url);
+
+                  queryClient.setQueryData<{ booking: BookingFolio }>(['folio', b.id], (prev) =>
+                    prev
+                      ? {
+                          booking: {
+                            ...prev.booking,
+                            customer: { ...(prev.booking.customer ?? ({} as any)), ...res.customer },
+                          },
+                        }
+                      : prev,
+                  );
+                  void queryClient.invalidateQueries({ queryKey: ['crm-customers'] });
+                  setKycNotice('Saved & compressed!');
+                  window.setTimeout(() => setKycNotice(''), 2500);
+                } catch (err) {
+                  setKycNotice(err instanceof Error ? err.message : 'Upload failed');
+                } finally {
+                  setUploadingKycField(null);
+                }
+              };
+
+              const startFolioLiveScan = async () => {
+                const gName = (b.arrivalCustomerName || b.bookedByName || 'Guest').trim();
+                const gPhone = (b.arrivalCustomerMobile || b.bookedByMobile || '0000000000').trim();
+                setKycNotice('');
+                try {
+                  const res = await apiFetch<{ job: { id: string } }>('/api/reception-scan/jobs', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                      guestName: gName,
+                      guestPhone: gPhone,
+                      roomLabel: `Room ${primaryRoomLabel}`,
+                    }),
+                  });
+                  setLiveScanJobId(res.job.id);
+                  setLiveScanStatus('WAITING');
+                  setLiveScanMsg('Sent to reception phone! Waiting for scan...');
+                } catch (err) {
+                  setKycNotice(err instanceof Error ? err.message : 'Could not start Live Scan');
+                }
+              };
+
+              const cancelFolioLiveScan = async () => {
+                if (liveScanJobId) {
+                  try {
+                    await apiFetch(`/api/reception-scan/jobs/${liveScanJobId}`, { method: 'DELETE' });
+                  } catch {
+                    // ignore
+                  }
+                }
+                setLiveScanJobId(null);
+                setLiveScanStatus('IDLE');
+                setLiveScanMsg('');
+              };
+
+              return (
+                <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                      DOCUMENT &amp; GUEST PHOTO
+                    </h2>
+                    {missingAnyDoc && (
+                      <button
+                        type="button"
+                        onClick={() => void startFolioLiveScan()}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#e8dcc8] hover:bg-[#d4c0a5] text-[#34251e] border border-[#958273]/50 text-[11px] font-bold shadow-2xs cursor-pointer"
+                      >
+                        <ScanLine className="w-3.5 h-3.5" /> Live Scan
+                      </button>
+                    )}
+                  </div>
+
+                  {liveScanStatus !== 'IDLE' && (
+                    <div className="rounded-lg border border-[#d4c0a5] bg-[#f7f3ec] px-2.5 py-2 flex items-center justify-between gap-2 text-[11px] text-[#34251e]">
+                      <span className="font-semibold truncate">{liveScanMsg}</span>
+                      <button
+                        type="button"
+                        onClick={() => void cancelFolioLiveScan()}
+                        className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#7c2d12] text-white shrink-0 cursor-pointer"
+                      >
+                        {liveScanStatus === 'DONE' ? 'Done' : 'Cancel'}
+                      </button>
                     </div>
                   )}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) setIdPhotoPreview(URL.createObjectURL(f));
-                    }}
-                  />
-                </label>
-              </div>
-            </div>
+
+                  {kycNotice && (
+                    <div className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2.5 py-1">
+                      {kycNotice}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    {/* Guest Face Photo */}
+                    <div className="relative border border-dashed border-slate-300 rounded-lg p-2 text-center hover:bg-slate-50">
+                      {savedFaceUrl ? (
+                        <div className="space-y-1">
+                          <img
+                            src={savedFaceUrl}
+                            alt="Guest Face"
+                            onClick={() => setKycZoomUrl(savedFaceUrl)}
+                            className="h-24 w-full object-cover rounded cursor-zoom-in"
+                          />
+                          <div className="flex items-center justify-between text-[10px] text-slate-500 px-0.5">
+                            <span className="font-semibold">Guest Photo</span>
+                            <label className="text-amber-700 font-bold hover:underline cursor-pointer">
+                              {uploadingKycField === 'face' ? '...' : 'Change'}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) void uploadKycDoc(f, 'face');
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ) : (
+                        <label className="block py-4 text-slate-400 cursor-pointer">
+                          <Upload className="w-5 h-5 mx-auto mb-1" />
+                          <div>{uploadingKycField === 'face' ? 'Uploading...' : '+ Upload Photo'}</div>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) void uploadKycDoc(f, 'face');
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+
+                    {/* Guest Front ID */}
+                    <div className="relative border border-dashed border-slate-300 rounded-lg p-2 text-center hover:bg-slate-50">
+                      {savedIdUrl ? (
+                        <div className="space-y-1">
+                          <img
+                            src={savedIdUrl}
+                            alt="Front ID"
+                            onClick={() => setKycZoomUrl(savedIdUrl)}
+                            className="h-24 w-full object-cover rounded cursor-zoom-in"
+                          />
+                          <div className="flex items-center justify-between text-[10px] text-slate-500 px-0.5">
+                            <span className="font-semibold">Front ID</span>
+                            <label className="text-amber-700 font-bold hover:underline cursor-pointer">
+                              {uploadingKycField === 'front' ? '...' : 'Change'}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) void uploadKycDoc(f, 'front');
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ) : (
+                        <label className="block py-4 text-slate-400 cursor-pointer">
+                          <FileText className="w-5 h-5 mx-auto mb-1" />
+                          <div>{uploadingKycField === 'front' ? 'Uploading...' : '+ Upload ID'}</div>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) void uploadKycDoc(f, 'front');
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+
+                  {savedBackUrl && (
+                    <div className="border border-slate-200 rounded-lg p-2 flex items-center justify-between gap-2 text-[11px]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <img
+                          src={savedBackUrl}
+                          alt="Back ID"
+                          onClick={() => setKycZoomUrl(savedBackUrl)}
+                          className="w-12 h-8 object-cover rounded border border-slate-200 cursor-zoom-in shrink-0"
+                        />
+                        <span className="font-semibold text-slate-600 truncate">Back ID Attached</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setKycZoomUrl(savedBackUrl)}
+                        className="text-amber-700 font-bold hover:underline shrink-0 cursor-pointer"
+                      >
+                        View
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {!isBookedOnly && (
               <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2 text-xs">
@@ -3754,6 +4030,27 @@ export default function FolioPage() {
               </div>
             )}
           </div>
+        </div>
+      )}
+      {kycZoomUrl && (
+        <div
+          onClick={() => setKycZoomUrl(null)}
+          className="no-print fixed inset-0 z-50 bg-black/85 backdrop-blur-sm p-4 flex flex-col items-center justify-center"
+        >
+          <button
+            type="button"
+            onClick={() => setKycZoomUrl(null)}
+            className="mb-3 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#7c2d12] hover:bg-[#5c1d0c] text-white text-sm font-extrabold shadow-lg cursor-pointer"
+          >
+            <span>Close</span>
+            <X className="w-4 h-4" />
+          </button>
+          <img
+            src={kycZoomUrl}
+            alt="KYC Preview"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] max-w-full rounded-xl border border-white/20 shadow-2xl object-contain bg-white"
+          />
         </div>
       )}
     </div>

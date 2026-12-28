@@ -53,4 +53,4 @@ echo "DEPLOY_SUCCESS"
 '@
 $remote = $remote -replace "`r`n", "`n"
 $b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($remote))
-ssh -i $SshKey -o StrictHostKeyChecking=no $ServerHost "echo $b64 | base64 -d | bash"
+ssh -i $SshKey -o StrictHostKeyChecking=no -o ServerAliveInterval=15 -o ServerAliveCountMax=6 $ServerHost "echo $b64 | base64 -d | bash"

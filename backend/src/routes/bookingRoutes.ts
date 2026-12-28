@@ -1117,4 +1117,64 @@ router.post(
   }),
 );
 
+router.patch(
+  '/:id/kyc-docs',
+  validate({
+    body: z.object({
+      facePhotoUrl: z.string().max(1000).optional(),
+      idFrontUrl: z.string().max(1000).optional(),
+      idBackUrl: z.string().max(1000).optional(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+    const { facePhotoUrl, idFrontUrl, idBackUrl } = req.body as {
+      facePhotoUrl?: string;
+      idFrontUrl?: string;
+      idBackUrl?: string;
+    };
+
+    const booking = await prisma.booking.findUnique({ where: { id } });
+    if (!booking) throw Errors.notFound('Booking not found');
+
+    const updateData: { facePhotoUrl?: string; idFrontUrl?: string; idBackUrl?: string } = {};
+    if (facePhotoUrl !== undefined) updateData.facePhotoUrl = facePhotoUrl;
+    if (idFrontUrl !== undefined) updateData.idFrontUrl = idFrontUrl;
+    if (idBackUrl !== undefined) updateData.idBackUrl = idBackUrl;
+
+    let customerId = booking.customerId;
+    if (!customerId) {
+      const mobile = (booking.arrivalCustomerMobile || booking.bookedByMobile || '').trim();
+      const existing = mobile
+        ? await prisma.customer.findFirst({ where: { mobileNumber: mobile } })
+        : null;
+      if (existing) {
+        customerId = existing.id;
+      } else {
+        const created = await prisma.customer.create({
+          data: {
+            fullName: booking.arrivalCustomerName || booking.bookedByName,
+            mobileNumber: mobile,
+            phoneNumber: mobile,
+            email: booking.bookedByEmail || '',
+            address: booking.address || '',
+            source: booking.source || 'SELF',
+            ...updateData,
+          },
+        });
+        customerId = created.id;
+      }
+      await prisma.booking.update({ where: { id }, data: { customerId } });
+    }
+
+    const customer = await prisma.customer.update({
+      where: { id: customerId },
+      data: updateData,
+    });
+
+    emitHotelEvent('booking:updated', { bookingId: id, kind: 'kyc' });
+    res.json({ customer });
+  }),
+);
+
 export default router;

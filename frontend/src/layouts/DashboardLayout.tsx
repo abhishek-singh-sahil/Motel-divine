@@ -183,14 +183,69 @@ export function DashboardLayout() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#E4E7ED] text-slate-900">
+    <div className="min-h-screen flex bg-[#E4E7ED] text-slate-900 relative">
+      {/* Unified Fast Traveling + Morphing Hamburger (≡) <-> Left Arrow (<-) Toggle on Desktop */}
+      <button
+        type="button"
+        onClick={toggleSidebar}
+        title={sidebarOpen ? 'Collapse sidebar ([)' : 'Open sidebar ([)'}
+        aria-label={sidebarOpen ? 'Collapse sidebar' : 'Open sidebar'}
+        className="no-print hidden lg:flex fixed top-2 z-50 h-8 w-8 items-center justify-center rounded-lg hover:bg-white/15 focus:outline-none cursor-pointer"
+        style={{
+          left: sidebarOpen ? '198px' : '12px',
+          transition: 'left 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease',
+        }}
+      >
+        <span className="relative block w-[18px] h-[16px]" aria-hidden="true">
+          {/* Top line -> Upper wing of Left Arrow */}
+          <span
+            className="absolute left-0 top-1/2 -mt-[1px] h-[2px] rounded-full bg-white"
+            style={{
+              transformOrigin: '1.5px center',
+              width: sidebarOpen ? '10px' : '18px',
+              transform: sidebarOpen
+                ? 'translate(0px, 0px) rotate(-42deg)'
+                : 'translate(0px, -5.5px) rotate(0deg)',
+              transition:
+                'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          />
+          {/* Middle line -> Horizontal tail of Left Arrow */}
+          <span
+            className="absolute left-0 top-1/2 -mt-[1px] h-[2px] rounded-full bg-white"
+            style={{
+              width: sidebarOpen ? '16px' : '18px',
+              transform: sidebarOpen ? 'translate(1px, 0px)' : 'translate(0px, 0px)',
+              transition:
+                'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          />
+          {/* Bottom line -> Lower wing of Left Arrow */}
+          <span
+            className="absolute left-0 top-1/2 -mt-[1px] h-[2px] rounded-full bg-white"
+            style={{
+              transformOrigin: '1.5px center',
+              width: sidebarOpen ? '10px' : '18px',
+              transform: sidebarOpen
+                ? 'translate(0px, 0px) rotate(42deg)'
+                : 'translate(0px, 5.5px) rotate(0deg)',
+              transition:
+                'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          />
+        </span>
+      </button>
+
       {/* Desktop Collapsible Sidebar */}
       <aside
-        className={`no-print hidden lg:flex flex-col lg:sticky lg:top-0 lg:h-screen bg-slate-900 text-slate-100 border-r border-slate-800 transition-all duration-200 shrink-0 ${
+        className={`no-print hidden lg:flex flex-col lg:sticky lg:top-0 lg:h-screen bg-slate-900 text-slate-100 border-r border-slate-800 shrink-0 ${
           sidebarOpen ? 'w-60' : 'w-0 overflow-hidden border-r-0'
         }`}
+        style={{
+          transition: 'width 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
       >
-        <div className="h-12 px-3 flex items-center justify-between border-b border-slate-800 shrink-0">
+        <div className="h-12 pl-3 pr-11 flex items-center justify-between border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-7 h-7 rounded-md bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-xs shrink-0">
               MD
@@ -200,14 +255,6 @@ export function DashboardLayout() {
               <div className="text-[10px] text-slate-400 truncate">HMS + HotMag</div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            title="Collapse sidebar ([)"
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
         </div>
         {renderNav()}
         <div className="p-2.5 border-t border-slate-800 flex items-center justify-between gap-2">
@@ -250,7 +297,10 @@ export function DashboardLayout() {
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         {/* Dark Navy Top Header matching Image 1 */}
         <header className="no-print h-12 bg-[#162968] text-white px-3 sm:px-5 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-sm">
-          <div className="flex items-center gap-3">
+          <div
+            className={`flex items-center gap-3 ${sidebarOpen ? 'lg:pl-0' : 'lg:pl-9'}`}
+            style={{ transition: 'padding-left 260ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+          >
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -259,22 +309,14 @@ export function DashboardLayout() {
             >
               <Menu className="w-4 h-4" />
             </button>
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              title="Toggle Sidebar ([)"
-              className="hidden lg:inline-flex p-1.5 rounded hover:bg-white/10 cursor-pointer"
-              aria-label="Toggle sidebar"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
             <NavLink to="/home" className="text-sm font-semibold tracking-tight text-white">
               Motel Divine International
             </NavLink>
           </div>
 
-          <div className="hidden sm:flex items-center px-3.5 py-1 rounded-md bg-white/10 border border-white/15 font-mono text-xs tracking-wider text-white">
-            {clock} <span className="ml-1.5 text-[10px] text-slate-300">IST</span>
+          <div className="hidden sm:flex items-center gap-2 px-4 py-1 rounded-lg bg-[#0d1942] border border-amber-400/50 shadow-inner font-mono text-base md:text-lg font-black tracking-widest text-amber-300 tabular-nums">
+            <span>{clock}</span>
+            <span className="text-[11px] font-bold tracking-wider text-white/85">IST</span>
           </div>
 
           <div className="flex items-center gap-3 sm:gap-5 text-xs">
