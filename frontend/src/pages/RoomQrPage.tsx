@@ -50,11 +50,25 @@ export default function RoomQrPage() {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title></title>
+  <title>&nbsp;</title>
   <style>
     @page {
       size: 4in 5.75in;
-      margin: 0;
+      margin: 0mm !important;
+    }
+    @media print {
+      @page {
+        size: 4in 5.75in;
+        margin: 0mm !important;
+      }
+      html, body {
+        width: 4in !important;
+        height: 5.75in !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        background: #ffffff !important;
+      }
     }
     * {
       box-sizing: border-box;
@@ -68,20 +82,24 @@ export default function RoomQrPage() {
       padding: 0;
       background: #ffffff;
       font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       overflow: hidden;
     }
     .sheet {
-      width: 4in;
-      height: 5.75in;
+      width: 3.92in;
+      height: 5.67in;
       display: flex;
       flex-direction: column;
-      border: 2px solid #090a0c;
+      border: 1.5px solid #090a0c;
+      border-radius: 6px;
       background: #ffffff;
       overflow: hidden;
     }
     .qr-section {
       flex: 1;
-      padding: 0.18in 0.18in 0.08in;
+      padding: 0.16in 0.16in 0.06in;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -96,7 +114,7 @@ export default function RoomQrPage() {
       outline: 1px solid #1e1b18;
       outline-offset: -5px;
       border-radius: 12px;
-      padding: 0.18in 0.14in 0.14in;
+      padding: 0.16in 0.14in 0.12in;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -112,14 +130,14 @@ export default function RoomQrPage() {
       padding: 0 4px;
     }
     .hotel-crest {
-      height: 30px;
-      width: 30px;
+      height: 29px;
+      width: 29px;
       object-fit: contain;
       flex-shrink: 0;
     }
     .hotel-wordmark {
-      height: 22px;
-      max-width: 2.85in;
+      height: 21px;
+      max-width: 2.75in;
       width: auto;
       object-fit: contain;
       flex-shrink: 1;
@@ -131,7 +149,7 @@ export default function RoomQrPage() {
       margin: 5px auto 2px;
     }
     .room-title {
-      font-size: 28px;
+      font-size: 27px;
       font-weight: 900;
       letter-spacing: 0.02em;
       line-height: 1.05;
@@ -139,9 +157,9 @@ export default function RoomQrPage() {
       margin: 0;
     }
     .qr-box {
-      width: 2.65in;
-      height: 2.65in;
-      padding: 7px;
+      width: 2.55in;
+      height: 2.55in;
+      padding: 6px;
       border: 1.5px solid #c9a96e;
       border-radius: 10px;
       background: #ffffff;
@@ -156,7 +174,7 @@ export default function RoomQrPage() {
       object-fit: contain;
     }
     .scan-line {
-      font-size: 9.8px;
+      font-size: 9.5px;
       font-weight: 700;
       color: #26201a;
       line-height: 1.25;
@@ -164,38 +182,38 @@ export default function RoomQrPage() {
       letter-spacing: 0.005em;
     }
     .sub-line {
-      font-size: 8.6px;
+      font-size: 8.3px;
       color: #776654;
       margin-top: 2px;
       white-space: nowrap;
     }
     .credit-bar {
       width: 100%;
-      padding: 7px 6px 4px;
+      padding: 6px 4px 3px;
       text-align: center;
       background: #ffffff;
     }
     .credit-line {
-      font-size: 8.6px;
+      font-size: 8.4px;
       font-weight: 700;
       color: #2c241d;
-      letter-spacing: 0.012em;
+      letter-spacing: 0.01em;
       line-height: 1.25;
       white-space: nowrap;
     }
     .branding-strip {
-      height: 1in;
+      height: 0.96in;
       width: 100%;
       background: #090a0c;
       border-top: 2.5px solid #c9a96e;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0.1in 0.28in;
+      padding: 0.09in 0.26in;
     }
     .hotmag-full-logo {
       max-width: 100%;
-      max-height: 0.72in;
+      max-height: 0.7in;
       width: auto;
       height: auto;
       object-fit: contain;
@@ -234,6 +252,57 @@ export default function RoomQrPage() {
 </body>
 </html>`;
 
+    // Temporarily clear parent title so Chrome never prints hotel title in fallback headers
+    const originalTitle = document.title;
+    const printWin = window.open('', '_blank', 'width=440,height=640');
+    if (printWin) {
+      printWin.document.open();
+      printWin.document.write(html);
+      printWin.document.close();
+
+      const firePopupPrint = () => {
+        try {
+          printWin.document.title = '';
+          printWin.focus();
+          printWin.print();
+        } finally {
+          window.setTimeout(() => {
+            if (!printWin.closed) printWin.close();
+          }, 1200);
+        }
+      };
+
+      const imgs = Array.from(printWin.document.querySelectorAll('img'));
+      let pending = imgs.length;
+      let fired = false;
+      const done = () => {
+        pending -= 1;
+        if (pending <= 0 && !fired) {
+          fired = true;
+          window.setTimeout(firePopupPrint, 180);
+        }
+      };
+      if (pending === 0) {
+        window.setTimeout(firePopupPrint, 180);
+      } else {
+        imgs.forEach((img) => {
+          if (img.complete) done();
+          else {
+            img.addEventListener('load', done, { once: true });
+            img.addEventListener('error', done, { once: true });
+          }
+        });
+        window.setTimeout(() => {
+          if (!fired) {
+            fired = true;
+            firePopupPrint();
+          }
+        }, 3500);
+      }
+      return;
+    }
+
+    // Fallback hidden iframe if browser blocks popups
     const existing = document.getElementById('qr-print-iframe');
     if (existing) existing.remove();
 
@@ -251,6 +320,7 @@ export default function RoomQrPage() {
     const doc = iframe.contentWindow?.document;
     if (!doc || !iframe.contentWindow) return;
 
+    document.title = '';
     doc.open();
     doc.write(html);
     doc.close();
@@ -260,6 +330,7 @@ export default function RoomQrPage() {
         iframe.contentWindow?.focus();
         iframe.contentWindow?.print();
       } finally {
+        document.title = originalTitle;
         window.setTimeout(() => iframe.remove(), 1500);
       }
     };
