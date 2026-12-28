@@ -41,7 +41,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: 'Front Desk',
     items: [
       { to: '/home', label: 'Home / Room Grid', icon: LayoutDashboard },
-      { to: '/booking-status', label: '4-Day Tape Chart', icon: CalendarDays },
+      { to: '/booking-status', label: 'Room Booking Status', icon: CalendarDays },
       { to: '/datewise-status', label: 'Today / Date Status', icon: ClipboardList },
       { to: '/book-room', label: 'Book Room', icon: BedDouble },
       { to: '/check-in', label: 'Check In', icon: CheckSquare },
@@ -338,7 +338,7 @@ export function DashboardLayout() {
                 }`
               }
             >
-              4-Day Chart
+              Room Booking Status
             </NavLink>
             <NavLink
               to="/whatsapp"

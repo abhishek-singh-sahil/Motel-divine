@@ -251,8 +251,14 @@ router.get(
               id: true,
               status: true,
               bookedByName: true,
+              bookedByMobile: true,
               arrivalCustomerName: true,
+              arrivalCustomerMobile: true,
               source: true,
+              checkInDate: true,
+              checkInTime: true,
+              checkOutDate: true,
+              createdAt: true,
             },
           },
         },
@@ -263,6 +269,7 @@ router.get(
       }),
     ]);
 
+    const today = todayIsoDate();
     const brMap = new Map(bookingRooms.map((br) => [`${br.roomId}_${br.stayDate}`, br]));
 
     const roomMatrix = rooms.map((r) => ({
@@ -273,12 +280,21 @@ router.get(
       baseRate: r.baseRate,
       days: dates.map((d) => {
         const br = brMap.get(`${r.id}_${d}`);
+        const isDirty = !br && d === today && r.housekeepingStatus === 'DIRTY';
         return {
           date: d,
-          status: br ? br.booking.status : 'AVAILABLE',
+          status: br ? br.booking.status : isDirty ? 'DIRTY' : 'AVAILABLE',
           bookingId: br?.booking.id ?? null,
           guestName: br ? br.booking.arrivalCustomerName || br.booking.bookedByName : null,
+          guestMobile: br ? br.booking.arrivalCustomerMobile || br.booking.bookedByMobile : null,
+          bookedByName: br?.booking.bookedByName ?? null,
+          bookedByMobile: br?.booking.bookedByMobile ?? null,
           source: br?.booking.source ?? null,
+          checkInDate: br?.booking.checkInDate ?? null,
+          checkInTime: br?.booking.checkInTime ?? null,
+          checkOutDate: br?.booking.checkOutDate ?? null,
+          rateCharged: br?.rateCharged ?? r.baseRate,
+          bookingCreatedAt: br?.booking.createdAt ?? null,
         };
       }),
     }));
