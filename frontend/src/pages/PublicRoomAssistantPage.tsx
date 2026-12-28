@@ -11,7 +11,6 @@ import {
   Mic,
   MicOff,
   PartyPopper,
-  Send,
   ShieldCheck,
   UtensilsCrossed,
   Wine,
@@ -27,6 +26,12 @@ interface RoomMetaResponse {
     categoryName: string;
     floorNo: number;
   };
+}
+
+interface RippleItem {
+  id: number;
+  x: number;
+  y: number;
 }
 
 export default function PublicRoomAssistantPage() {
@@ -48,43 +53,64 @@ export default function PublicRoomAssistantPage() {
   const [submitting, setSubmitting] = useState(false);
   const [sentNotice, setSentNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [ripples, setRipples] = useState<Record<string, RippleItem | undefined>>({});
   const recognitionRef = useRef<any>(null);
 
-  // Exact requested 2x3 quick grid:
-  // Row 1: Food Menu | Mic (Speak to Order)
-  // Row 2: Bar Menu  | Family Meals
-  // Row 3: Room Offer | Party Offer
-  // (And EMI Plans sits in the full-width slot below!)
-  const emiLink = {
-    label: 'EMI Plans',
-    sub: 'Easy Monthly Plans',
-    href: 'https://www.moteldivine.co.in/others',
-    icon: BadgePercent,
+  const triggerTapAnimation = (key: string, e: React.MouseEvent<HTMLElement>, onAfter?: () => void) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+    const y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+    const id = Date.now() + Math.random();
+    setActiveKey(key);
+    setRipples((prev) => ({ ...prev, [key]: { id, x, y } }));
+    window.setTimeout(() => {
+      setActiveKey((cur) => (cur === key ? null : cur));
+    }, 240);
+    window.setTimeout(() => {
+      setRipples((prev) => (prev[key]?.id === id ? { ...prev, [key]: undefined } : prev));
+    }, 520);
+    if (onAfter) {
+      window.setTimeout(onAfter, 210);
+    }
+  };
+
+  const openExternalWithAnim = (key: string, href: string, e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    triggerTapAnimation(key, e, () => {
+      window.open(href, '_blank', 'noopener,noreferrer');
+    });
   };
 
   // Scattered random-look repeating crest wallpaper (WhatsApp-style doodle BG)
   const crestWallpaperTiles = [
-    { top: '3%', left: '4%', size: 42, rot: -18 },
-    { top: '5%', left: '38%', size: 34, rot: 22 },
-    { top: '4%', left: '72%', size: 44, rot: -10 },
-    { top: '16%', left: '18%', size: 36, rot: 16 },
-    { top: '17%', left: '56%', size: 40, rot: -26 },
-    { top: '15%', left: '84%', size: 32, rot: 28 },
-    { top: '29%', left: '6%', size: 38, rot: 12 },
-    { top: '30%', left: '36%', size: 44, rot: -14 },
-    { top: '31%', left: '70%', size: 36, rot: 24 },
-    { top: '43%', left: '20%', size: 42, rot: -22 },
-    { top: '45%', left: '54%', size: 34, rot: 15 },
-    { top: '44%', left: '82%', size: 40, rot: -12 },
-    { top: '57%', left: '5%', size: 34, rot: 26 },
-    { top: '58%', left: '40%', size: 42, rot: -20 },
-    { top: '59%', left: '72%', size: 38, rot: 14 },
-    { top: '71%', left: '16%', size: 40, rot: -16 },
-    { top: '72%', left: '54%', size: 44, rot: 20 },
-    { top: '70%', left: '84%', size: 34, rot: -28 },
-    { top: '84%', left: '7%', size: 42, rot: 18 },
-    { top: '86%', left: '38%', size: 36, rot: -12 },
-    { top: '85%', left: '70%', size: 40, rot: 24 },
+    { top: '2%', left: '3%', size: 46, rot: -22 },
+    { top: '4%', left: '28%', size: 36, rot: 26 },
+    { top: '3%', left: '56%', size: 42, rot: -14 },
+    { top: '5%', left: '81%', size: 48, rot: 18 },
+    { top: '14%', left: '14%', size: 38, rot: 19 },
+    { top: '16%', left: '44%', size: 48, rot: -28 },
+    { top: '15%', left: '72%', size: 35, rot: 31 },
+    { top: '26%', left: '4%', size: 42, rot: 14 },
+    { top: '28%', left: '31%', size: 36, rot: -19 },
+    { top: '27%', left: '61%', size: 46, rot: 22 },
+    { top: '29%', left: '86%', size: 38, rot: -25 },
+    { top: '39%', left: '17%', size: 48, rot: -16 },
+    { top: '41%', left: '48%', size: 38, rot: 27 },
+    { top: '40%', left: '77%', size: 42, rot: -12 },
+    { top: '51%', left: '5%', size: 36, rot: 30 },
+    { top: '52%', left: '34%', size: 46, rot: -24 },
+    { top: '53%', left: '64%', size: 38, rot: 16 },
+    { top: '52%', left: '88%', size: 42, rot: -32 },
+    { top: '64%', left: '15%', size: 44, rot: 18 },
+    { top: '65%', left: '46%', size: 36, rot: -21 },
+    { top: '66%', left: '76%', size: 46, rot: 24 },
+    { top: '76%', left: '4%', size: 40, rot: -18 },
+    { top: '78%', left: '33%', size: 48, rot: 15 },
+    { top: '77%', left: '63%', size: 36, rot: -29 },
+    { top: '87%', left: '18%', size: 44, rot: 25 },
+    { top: '88%', left: '52%', size: 42, rot: -15 },
+    { top: '87%', left: '82%', size: 40, rot: 20 },
   ];
 
   useEffect(() => {
@@ -347,8 +373,46 @@ export default function PublicRoomAssistantPage() {
     );
   }
 
+  const renderRipple = (key: string, colorClass = 'bg-black/15') => {
+    const r = ripples[key];
+    if (!r) return null;
+    return (
+      <span
+        key={r.id}
+        aria-hidden="true"
+        className={`pointer-events-none absolute rounded-full ${colorClass}`}
+        style={{
+          left: r.x,
+          top: r.y,
+          width: 24,
+          height: 24,
+          marginLeft: -12,
+          marginTop: -12,
+          animation: 'hotmagRipple 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        }}
+      />
+    );
+  };
+
   return (
     <div className="h-[100dvh] w-full bg-[#DAD4CA] sm:bg-gradient-to-b sm:from-[#1f2c27] sm:via-[#17211d] sm:to-[#0f1714] flex items-center justify-center sm:p-4 overflow-hidden">
+      <style>{`
+        @keyframes hotmagRipple {
+          0% { transform: scale(0.4); opacity: 0.75; }
+          100% { transform: scale(14); opacity: 0; }
+        }
+        .hotmag-tap-card {
+          transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease, filter 200ms ease;
+        }
+        .hotmag-tap-card:hover {
+          transform: translateY(-1.5px);
+        }
+        .hotmag-tap-card:active,
+        .hotmag-tap-card.is-pressed {
+          transform: scale(0.92) !important;
+          filter: brightness(0.96);
+        }
+      `}</style>
       <div className="relative h-full sm:h-[92dvh] sm:max-h-[790px] w-full sm:max-w-md bg-[#EFEAE2] sm:rounded-[32px] sm:border sm:border-white/20 shadow-2xl flex flex-col justify-between p-4 sm:p-5 overflow-hidden">
         {/* WhatsApp-style repeating Motel Divine crest doodle wallpaper */}
         <div
@@ -360,7 +424,7 @@ export default function PublicRoomAssistantPage() {
               key={idx}
               src="/motel-divine-crest.png"
               alt=""
-              className="absolute object-contain opacity-[0.065]"
+              className="absolute object-contain opacity-[0.17]"
               style={{
                 top: t.top,
                 left: t.left,
@@ -374,8 +438,8 @@ export default function PublicRoomAssistantPage() {
 
         {/* Header */}
         <div className="relative z-10 shrink-0 text-center space-y-1 pt-0.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-[#d6cec0] shadow-xs">
-            <span className="h-2 w-2 rounded-full bg-[#00A884] animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 border border-[#d6cec0] shadow-xs">
+            <span className="h-2 w-2 rounded-full bg-[#25D366] animate-pulse" />
             <span className="text-[11px] font-extrabold tracking-wider text-[#075E54] uppercase">
               {roomBadge}
             </span>
@@ -396,14 +460,16 @@ export default function PublicRoomAssistantPage() {
           {/* 1. Food Menu */}
           <a
             href={`${window.location.origin}/motelmenu`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-teal-200 bg-teal-50/95 hover:bg-teal-100/90 px-3 py-2.5 shadow-sm transition-all active:scale-[0.97]"
+            onClick={(e) => openExternalWithAnim('food-menu', `${window.location.origin}/motelmenu`, e)}
+            className={`hotmag-tap-card relative overflow-hidden flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-teal-200 bg-teal-50/95 hover:bg-teal-100/95 px-3 py-2.5 shadow-sm select-none ${
+              activeKey === 'food-menu' ? 'is-pressed ring-2 ring-teal-400/70' : ''
+            }`}
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 border border-teal-300/80 text-teal-700">
+            {renderRipple('food-menu', 'bg-teal-500/25')}
+            <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 border border-teal-300/80 text-teal-700">
               <BookOpen className="w-5 h-5" />
             </div>
-            <div className="min-w-0 w-full">
+            <div className="relative z-10 min-w-0 w-full">
               <div className="text-[13px] font-extrabold text-teal-900 truncate">Food Menu</div>
               <div className="text-[10px] font-semibold text-teal-700/80 truncate">Full Catalogue</div>
             </div>
@@ -412,16 +478,20 @@ export default function PublicRoomAssistantPage() {
           {/* 2. Mic Button (Speak to Order) */}
           <button
             type="button"
-            onClick={handleVoiceToggle}
+            onClick={(e) => {
+              triggerTapAnimation('mic', e);
+              handleVoiceToggle();
+            }}
             disabled={submitting}
-            className={`flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border px-3 py-2.5 shadow-sm transition-all active:scale-[0.97] cursor-pointer ${
+            className={`hotmag-tap-card relative overflow-hidden flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border px-3 py-2.5 shadow-sm cursor-pointer select-none ${
               listening
                 ? 'bg-red-50/95 border-red-400 ring-2 ring-red-400/40'
-                : 'bg-emerald-50/95 border-emerald-200 hover:bg-emerald-100/90'
-            }`}
+                : 'bg-emerald-50/95 border-emerald-200 hover:bg-emerald-100/95'
+            } ${activeKey === 'mic' ? 'is-pressed ring-2 ring-emerald-400/70' : ''}`}
           >
+            {renderRipple('mic', listening ? 'bg-red-500/25' : 'bg-emerald-500/25')}
             <div
-              className={`flex h-10 w-10 items-center justify-center rounded-xl border ${
+              className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-xl border ${
                 listening
                   ? 'bg-red-100 border-red-300 text-red-600'
                   : 'bg-emerald-100 border-emerald-300/80 text-emerald-700'
@@ -433,7 +503,7 @@ export default function PublicRoomAssistantPage() {
                 <Mic className="w-5 h-5" />
               )}
             </div>
-            <div className="min-w-0 w-full">
+            <div className="relative z-10 min-w-0 w-full">
               <div
                 className={`text-[13px] font-extrabold truncate ${
                   listening ? 'text-red-800' : 'text-emerald-900'
@@ -454,14 +524,16 @@ export default function PublicRoomAssistantPage() {
           {/* 3. Bar Menu */}
           <a
             href="https://www.moteldivine.co.in/bar"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-violet-200 bg-violet-50/95 hover:bg-violet-100/90 px-3 py-2.5 shadow-sm transition-all active:scale-[0.97]"
+            onClick={(e) => openExternalWithAnim('bar-menu', 'https://www.moteldivine.co.in/bar', e)}
+            className={`hotmag-tap-card relative overflow-hidden flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-violet-200 bg-violet-50/95 hover:bg-violet-100/95 px-3 py-2.5 shadow-sm select-none ${
+              activeKey === 'bar-menu' ? 'is-pressed ring-2 ring-violet-400/70' : ''
+            }`}
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 border border-violet-300/80 text-violet-700">
+            {renderRipple('bar-menu', 'bg-violet-500/25')}
+            <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 border border-violet-300/80 text-violet-700">
               <Wine className="w-5 h-5" />
             </div>
-            <div className="min-w-0 w-full">
+            <div className="relative z-10 min-w-0 w-full">
               <div className="text-[13px] font-extrabold text-violet-900 truncate">Bar Menu</div>
               <div className="text-[10px] font-semibold text-violet-700/80 truncate">Drinks &amp; Spirits</div>
             </div>
@@ -470,14 +542,16 @@ export default function PublicRoomAssistantPage() {
           {/* 4. Family Meals */}
           <a
             href="https://www.moteldivine.co.in/food"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-orange-200 bg-orange-50/95 hover:bg-orange-100/90 px-3 py-2.5 shadow-sm transition-all active:scale-[0.97]"
+            onClick={(e) => openExternalWithAnim('family-meals', 'https://www.moteldivine.co.in/food', e)}
+            className={`hotmag-tap-card relative overflow-hidden flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-orange-200 bg-orange-50/95 hover:bg-orange-100/95 px-3 py-2.5 shadow-sm select-none ${
+              activeKey === 'family-meals' ? 'is-pressed ring-2 ring-orange-400/70' : ''
+            }`}
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 border border-orange-300/80 text-orange-700">
+            {renderRipple('family-meals', 'bg-orange-500/25')}
+            <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 border border-orange-300/80 text-orange-700">
               <UtensilsCrossed className="w-5 h-5" />
             </div>
-            <div className="min-w-0 w-full">
+            <div className="relative z-10 min-w-0 w-full">
               <div className="text-[13px] font-extrabold text-orange-900 truncate">Family Meals</div>
               <div className="text-[10px] font-semibold text-orange-700/80 truncate">Dining Menu</div>
             </div>
@@ -486,14 +560,16 @@ export default function PublicRoomAssistantPage() {
           {/* 5. Room Offer */}
           <a
             href="https://www.moteldivine.co.in/rooms"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-amber-200 bg-amber-50/95 hover:bg-amber-100/90 px-3 py-2.5 shadow-sm transition-all active:scale-[0.97]"
+            onClick={(e) => openExternalWithAnim('room-offer', 'https://www.moteldivine.co.in/rooms', e)}
+            className={`hotmag-tap-card relative overflow-hidden flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-amber-200 bg-amber-50/95 hover:bg-amber-100/95 px-3 py-2.5 shadow-sm select-none ${
+              activeKey === 'room-offer' ? 'is-pressed ring-2 ring-amber-400/70' : ''
+            }`}
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 border border-amber-300/80 text-amber-700">
+            {renderRipple('room-offer', 'bg-amber-500/25')}
+            <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 border border-amber-300/80 text-amber-700">
               <BedDouble className="w-5 h-5" />
             </div>
-            <div className="min-w-0 w-full">
+            <div className="relative z-10 min-w-0 w-full">
               <div className="text-[13px] font-extrabold text-amber-900 truncate">Room Offer</div>
               <div className="text-[10px] font-semibold text-amber-700/80 truncate">Tariff &amp; Stay</div>
             </div>
@@ -502,14 +578,16 @@ export default function PublicRoomAssistantPage() {
           {/* 6. Party Offer */}
           <a
             href="https://www.moteldivine.co.in/party"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50/95 hover:bg-rose-100/90 px-3 py-2.5 shadow-sm transition-all active:scale-[0.97]"
+            onClick={(e) => openExternalWithAnim('party-offer', 'https://www.moteldivine.co.in/party', e)}
+            className={`hotmag-tap-card relative overflow-hidden flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50/95 hover:bg-rose-100/95 px-3 py-2.5 shadow-sm select-none ${
+              activeKey === 'party-offer' ? 'is-pressed ring-2 ring-rose-400/70' : ''
+            }`}
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 border border-rose-300/80 text-rose-700">
+            {renderRipple('party-offer', 'bg-rose-500/25')}
+            <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 border border-rose-300/80 text-rose-700">
               <PartyPopper className="w-5 h-5" />
             </div>
-            <div className="min-w-0 w-full">
+            <div className="relative z-10 min-w-0 w-full">
               <div className="text-[13px] font-extrabold text-rose-900 truncate">Party Offer</div>
               <div className="text-[10px] font-semibold text-rose-700/80 truncate">Banquet Plans</div>
             </div>
@@ -533,33 +611,35 @@ export default function PublicRoomAssistantPage() {
 
           {/* EMI Plans Button (in the old Mic button slot) */}
           <a
-            href={emiLink.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full rounded-2xl border border-sky-200 bg-sky-50/95 hover:bg-sky-100/90 px-4 py-2.5 shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 text-center"
+            href="https://www.moteldivine.co.in/others"
+            onClick={(e) => openExternalWithAnim('emi-plans', 'https://www.moteldivine.co.in/others', e)}
+            className={`hotmag-tap-card relative overflow-hidden w-full rounded-2xl border border-sky-200 bg-sky-50/95 hover:bg-sky-100/95 px-4 py-2.5 shadow-sm flex items-center justify-center gap-2.5 text-center select-none ${
+              activeKey === 'emi-plans' ? 'is-pressed ring-2 ring-sky-400/70' : ''
+            }`}
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 border border-sky-300/80 text-sky-700">
+            {renderRipple('emi-plans', 'bg-sky-500/25')}
+            <div className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 border border-sky-300/80 text-sky-700">
               <BadgePercent className="w-5 h-5" />
             </div>
-            <div className="text-center">
+            <div className="relative z-10 text-center">
               <div className="text-[13px] font-extrabold text-sky-900 leading-tight">
-                {emiLink.label}
+                EMI Plans
               </div>
               <div className="text-[10px] font-semibold text-sky-700/80 leading-tight">
-                {emiLink.sub}
+                Easy Monthly Plans
               </div>
             </div>
           </a>
 
-          {/* Exact WhatsApp Message Send Bar (Pill input + Circular green icon-only Send button) */}
+          {/* Exact WhatsApp Message Send Bar (matching user screenshot: dark pill input + vibrant #25D366 circular button with notched black send arrow) */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void sendQuery(message, 'typed');
             }}
-            className="flex items-end gap-2"
+            className="flex items-center gap-2"
           >
-            <div className="flex-1 rounded-full bg-white shadow-sm border border-[#d9d3c9] px-4 py-2 flex items-center">
+            <div className="flex-1 rounded-full bg-[#202C33] shadow-md px-5 py-2.5 flex items-center min-h-[48px]">
               <textarea
                 rows={1}
                 value={message}
@@ -573,19 +653,29 @@ export default function PublicRoomAssistantPage() {
                   }
                 }}
                 placeholder="Type a message..."
-                className="w-full resize-none bg-transparent text-[14px] leading-6 text-[#111B21] placeholder-[#667781] focus:outline-none max-h-24"
+                className="w-full resize-none bg-transparent text-[15px] leading-6 text-[#E9EDEF] placeholder-[#8696A0] focus:outline-none max-h-24"
               />
             </div>
             <button
               type="submit"
               disabled={submitting || !message.trim()}
-              className="h-11 w-11 rounded-full bg-[#00A884] text-white flex items-center justify-center disabled:opacity-50 hover:bg-[#008f70] active:scale-95 transition-all shrink-0 shadow-md cursor-pointer"
+              onClick={(e) => triggerTapAnimation('wa-send', e)}
+              className={`hotmag-tap-card relative overflow-hidden h-12 w-12 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] disabled:opacity-55 flex items-center justify-center shrink-0 shadow-md cursor-pointer select-none ${
+                activeKey === 'wa-send' ? 'is-pressed' : ''
+              }`}
               aria-label="Send message"
             >
               {submitting ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Loader2 className="w-5 h-5 animate-spin text-[#0B141A]" />
               ) : (
-                <Send className="w-5 h-5 -ml-0.5" />
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-6 h-6 text-[#0B141A] translate-x-[1px]"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                </svg>
               )}
             </button>
           </form>
