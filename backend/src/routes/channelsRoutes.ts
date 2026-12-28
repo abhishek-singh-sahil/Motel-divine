@@ -680,12 +680,95 @@ router.get(
     });
     const origin = getDynamicOrigin(req);
     const publicWaUrl = `${origin}/wa/${config.slug}`;
-    const qrDataUrl = await QRCode.toDataURL(publicWaUrl, { width: 320, margin: 1 });
+    const phoneDigits = (config.businessPhone || config.dotpeWabaNumber || '').replace(/\D/g, '');
+    const waMeUrl = phoneDigits
+      ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(config.defaultMessage || 'Hello!')}`
+      : '';
+    const qrTarget = waMeUrl || publicWaUrl;
+    const qrDataUrl = await QRCode.toDataURL(qrTarget, { width: 360, margin: 1 });
+    const webhookUrl = `${origin}/api/channels/webhooks/whatsapp`;
+    const dotpeWebhookUrl = `${origin}/api/channels/webhooks/dotpe`;
     res.json({
-      config: serializeWaConfig(config),
+      config: {
+        ...serializeWaConfig(config),
+        webhookUrl,
+        dotpeWebhookUrl,
+        waMeUrl,
+        qrTargetUrl: qrTarget,
+        lastAutoReplyStatus: config.lastAutoReplyStatus,
+        lastAutoReplyError: config.lastAutoReplyError,
+        lastAutoReplyAt: config.lastAutoReplyAt,
+      },
       publicWaUrl,
+      waMeUrl,
       qrDataUrl,
     });
+  }),
+);
+
+router.get(
+  '/whatsapp/stats',
+  requireAuth,
+  asyncHandler(async (_req, res) => {
+    const todayStart = getTodayStartIst();
+    const [totalLeads, todayLeads, totalLogs, todayLogs] = await Promise.all([
+      prisma.whatsAppLead.count(),
+      prisma.whatsAppLead.count({ where: { createdAt: { gte: todayStart } } }),
+      prisma.customerLog.count(),
+      prisma.customerLog.count({ where: { lastSeenAt: { gte: todayStart } } }),
+    ]);
+    res.json({
+      stats: {
+        totalLeads: Math.max(totalLeads, totalLogs),
+        todayLeads: Math.max(todayLeads, todayLogs),
+      },
+    });
+  }),
+);
+
+router.post(
+  '/whatsapp/qr/regenerate',
+  requireAuth,
+  requireRole('ADMIN', 'MANAGER'),
+  asyncHandler(async (req, res) => {
+    const qrToken = crypto.randomBytes(12).toString('base64url');
+    const updated = await prisma.whatsAppConfig.upsert({
+      where: { id: 'default' },
+      create: { id: 'default', qrToken },
+      update: { qrToken },
+    });
+    const origin = getDynamicOrigin(req);
+    const publicWaUrl = `${origin}/wa/${updated.slug}`;
+    res.json({ ok: true, config: serializeWaConfig(updated), publicWaUrl });
+  }),
+);
+
+router.get(
+  '/whatsapp/qr/download',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const format = req.query.format === 'svg' ? 'svg' : 'png';
+    const config = await prisma.whatsAppConfig.upsert({
+      where: { id: 'default' },
+      create: { id: 'default' },
+      update: {},
+    });
+    const origin = getDynamicOrigin(req);
+    const phoneDigits = (config.businessPhone || config.dotpeWabaNumber || '').replace(/\D/g, '');
+    const waMeUrl = phoneDigits
+      ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(config.defaultMessage || 'Hello!')}`
+      : `${origin}/wa/${config.slug}`;
+    if (format === 'svg') {
+      const svg = await QRCode.toString(waMeUrl, { type: 'svg', margin: 1, width: 600 });
+      res.setHeader('Content-Type', 'image/svg+xml');
+      res.setHeader('Content-Disposition', 'attachment; filename="motel-divine-whatsapp-qr.svg"');
+      res.send(svg);
+      return;
+    }
+    const png = await QRCode.toBuffer(waMeUrl, { type: 'png', margin: 1, width: 600 });
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Content-Disposition', 'attachment; filename="motel-divine-whatsapp-qr.png"');
+    res.send(png);
   }),
 );
 
