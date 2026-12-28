@@ -106,6 +106,8 @@ export default function WhatsAppPage() {
   const [dotpeUseTemplate, setDotpeUseTemplate] = useState(false);
   const [dotpeTemplateName, setDotpeTemplateName] = useState('');
   const [dotpeTemplateLanguage, setDotpeTemplateLanguage] = useState('en');
+  const [dotpeTemplateHeaderParam, setDotpeTemplateHeaderParam] = useState('');
+  const [dotpeTemplateBodyParams, setDotpeTemplateBodyParams] = useState<string[]>([]);
   const [phoneNumberId, setPhoneNumberId] = useState('');
   const [wabaId, setWabaId] = useState('');
   const [webhookVerifyToken, setWebhookVerifyToken] = useState('hotmag_wa_verify_2026');
@@ -149,6 +151,47 @@ export default function WhatsAppPage() {
     refetchInterval: 15_000,
   });
 
+  const dotpeTemplatesQuery = useQuery({
+    queryKey: ['dotpe-templates'],
+    queryFn: () =>
+      apiFetch<{
+        templates: {
+          eventId: number | null;
+          templateName: string;
+          templateStatus: string;
+          language: string;
+          templateCategory: string;
+          sampleText: string;
+          components?: {
+            header?: { format?: string; text?: string; variables?: string[] };
+            body?: { text?: string; variables?: string[] };
+            footer?: { text?: string };
+            buttons?: { cta?: { text?: string; phone?: string; url?: string; type?: string }[] };
+          };
+        }[];
+      }>('/api/channels/whatsapp/dotpe/templates'),
+    enabled:
+      provider === 'DOTPE' && Boolean(cfgQuery.data?.config?.dotpeApiKeyConfigured),
+    retry: false,
+  });
+
+  const selectedDotpeTemplate = (dotpeTemplatesQuery.data?.templates ?? []).find(
+    (t) => t.templateName === dotpeTemplateName,
+  );
+  const selectedBodyVars: string[] = (() => {
+    const vars = selectedDotpeTemplate?.components?.body?.variables;
+    if (Array.isArray(vars) && vars.length > 0) return vars;
+    const bodyText = selectedDotpeTemplate?.components?.body?.text || '';
+    return Array.from(bodyText.matchAll(/\{\{([^}]+)\}\}/g)).map((m) => m[1]);
+  })();
+  const selectedHasHeaderParam = Boolean(
+    selectedDotpeTemplate?.components?.header &&
+      ((selectedDotpeTemplate.components.header.variables?.length ?? 0) > 0 ||
+        ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(
+          String(selectedDotpeTemplate.components.header.format || '').toUpperCase(),
+        )),
+  );
+
   useEffect(() => {
     const c = cfgQuery.data?.config;
     if (!c) return;
@@ -170,6 +213,10 @@ export default function WhatsAppPage() {
     setDotpeUseTemplate(Boolean(c.dotpeUseTemplate));
     setDotpeTemplateName(c.dotpeTemplateName || '');
     setDotpeTemplateLanguage(c.dotpeTemplateLanguage || 'en');
+    setDotpeTemplateHeaderParam(c.dotpeTemplateHeaderParam || '');
+    setDotpeTemplateBodyParams(
+      Array.isArray(c.dotpeTemplateBodyParams) ? c.dotpeTemplateBodyParams : [],
+    );
     setPhoneNumberId(c.phoneNumberId || '');
     setWabaId(c.wabaId || '');
     setWebhookVerifyToken(c.webhookVerifyToken || 'hotmag_wa_verify_2026');
@@ -214,6 +261,8 @@ export default function WhatsAppPage() {
           dotpeUseTemplate,
           dotpeTemplateName: dotpeTemplateName.trim(),
           dotpeTemplateLanguage: dotpeTemplateLanguage.trim() || 'en',
+          dotpeTemplateHeaderParam: dotpeTemplateHeaderParam.trim(),
+          dotpeTemplateBodyParams,
           phoneNumberId: phoneNumberId.trim(),
           wabaId: wabaId.trim(),
           ...(webhookVerifyToken.trim().length >= 8
@@ -496,19 +545,158 @@ export default function WhatsAppPage() {
                     </div>
                   </div>
                   {dotpeUseTemplate && (
-                    <div className="grid sm:grid-cols-2 gap-2 pt-2 border-t border-[#E8DCC8] text-xs">
-                      <input
-                        placeholder="Approved template name"
+                    <div className="space-y-3 pt-2 border-t border-[#E8DCC8] text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="font-bold text-[#34251E]">
+                          Select Approved DotPe Template
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => void dotpeTemplatesQuery.refetch()}
+                          disabled={dotpeTemplatesQuery.isFetching}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#D4C0A5] bg-[#F7F3EC] hover:bg-[#E8DCC8] text-[#34251E] font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          <RefreshCw
+                            className={`w-3.5 h-3.5 ${dotpeTemplatesQuery.isFetching ? 'animate-spin' : ''}`}
+                          />
+                          {dotpeTemplatesQuery.isFetching ? 'Fetching...' : 'Fetch Approved Templates'}
+                        </button>
+                      </div>
+
+                      {dotpeTemplatesQuery.isError && (
+                        <div className="p-2.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 font-medium">
+                          {(dotpeTemplatesQuery.error as Error)?.message ||
+                            'Save your DotPe API Key below first, then click Fetch Approved Templates.'}
+                        </div>
+                      )}
+
+                      <select
                         value={dotpeTemplateName}
-                        onChange={(e) => setDotpeTemplateName(e.target.value)}
-                        className="border border-[#D4C0A5] rounded-lg px-3 py-1.5"
-                      />
-                      <input
-                        placeholder="Language (e.g. en)"
-                        value={dotpeTemplateLanguage}
-                        onChange={(e) => setDotpeTemplateLanguage(e.target.value)}
-                        className="border border-[#D4C0A5] rounded-lg px-3 py-1.5"
-                      />
+                        onChange={(e) => {
+                          const name = e.target.value;
+                          setDotpeTemplateName(name);
+                          const tpl = (dotpeTemplatesQuery.data?.templates ?? []).find(
+                            (t) => t.templateName === name,
+                          );
+                          if (tpl) {
+                            setDotpeTemplateLanguage(tpl.language || 'en');
+                            const vars = tpl.components?.body?.variables ?? [];
+                            setDotpeTemplateBodyParams(vars.map(() => ''));
+                          }
+                        }}
+                        className="w-full bg-white border border-[#D4C0A5] rounded-lg px-3 py-2 font-medium text-[#34251E]"
+                      >
+                        <option value="">
+                          {(dotpeTemplatesQuery.data?.templates ?? []).length === 0
+                            ? 'No approved templates loaded yet...'
+                            : 'Choose an approved DotPe template...'}
+                        </option>
+                        {(dotpeTemplatesQuery.data?.templates ?? []).map((t) => (
+                          <option key={`${t.templateName}-${t.language}`} value={t.templateName}>
+                            {t.templateName} ({t.language}) — {t.templateCategory || 'TEMPLATE'}
+                          </option>
+                        ))}
+                      </select>
+
+                      {selectedDotpeTemplate && (
+                        <div className="p-3 rounded-lg bg-[#F7F3EC] border border-[#D4C0A5] space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-extrabold text-[#34251E]">
+                              Template Preview ({selectedDotpeTemplate.templateName})
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-[#47785B]/15 text-[#2d573e] font-bold text-[10px]">
+                              {selectedDotpeTemplate.templateStatus}
+                            </span>
+                          </div>
+                          {selectedDotpeTemplate.components?.header?.text && (
+                            <p className="font-bold text-[#34251E]">
+                              Header: {selectedDotpeTemplate.components.header.text}
+                            </p>
+                          )}
+                          <p className="whitespace-pre-line text-[#49352A]">
+                            {selectedDotpeTemplate.components?.body?.text ||
+                              selectedDotpeTemplate.sampleText}
+                          </p>
+                          {selectedDotpeTemplate.components?.footer?.text && (
+                            <p className="text-[11px] text-[#958273]">
+                              {selectedDotpeTemplate.components.footer.text}
+                            </p>
+                          )}
+                          {(selectedDotpeTemplate.components?.buttons?.cta?.length ?? 0) > 0 && (
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {selectedDotpeTemplate.components!.buttons!.cta!.map((btn, i) => (
+                                <span
+                                  key={i}
+                                  className="inline-flex items-center px-2.5 py-1 rounded bg-white border border-[#1B7B47]/40 text-[#1B7B47] font-bold text-[11px]"
+                                >
+                                  CTA: {btn.text || btn.type || 'Button'}
+                                  {btn.phone ? ` (${btn.phone})` : ''}
+                                  {btn.url ? ` (${btn.url})` : ''}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {selectedHasHeaderParam && (
+                        <div>
+                          <label className="block font-bold text-[#34251E] mb-1">
+                            Header Variable / Media URL (optional, supports {'{name}'}, {'{coupon}'})
+                          </label>
+                          <input
+                            type="text"
+                            value={dotpeTemplateHeaderParam}
+                            onChange={(e) => setDotpeTemplateHeaderParam(e.target.value)}
+                            placeholder="https://... or text"
+                            className="w-full bg-white border border-[#D4C0A5] rounded-lg px-3 py-1.5"
+                          />
+                        </div>
+                      )}
+
+                      {selectedBodyVars.length > 0 && (
+                        <div className="space-y-2">
+                          <p className="font-bold text-[#34251E]">
+                            Template Body Variables (supports {'{name}'}, {'{date}'}, {'{coupon}'}, {'{offer}'})
+                          </p>
+                          <div className="grid sm:grid-cols-2 gap-2">
+                            {selectedBodyVars.map((varName, idx) => (
+                              <div key={`${varName}-${idx}`}>
+                                <label className="block text-[11px] text-[#6A5243] mb-0.5">
+                                  Variable {idx + 1} ({`{{${varName}}}`})
+                                </label>
+                                <input
+                                  type="text"
+                                  value={dotpeTemplateBodyParams[idx] ?? ''}
+                                  onChange={(e) => {
+                                    const next = [...dotpeTemplateBodyParams];
+                                    while (next.length < selectedBodyVars.length) next.push('');
+                                    next[idx] = e.target.value;
+                                    setDotpeTemplateBodyParams(next);
+                                  }}
+                                  placeholder={idx === 0 ? '{name}' : '{coupon}'}
+                                  className="w-full bg-white border border-[#D4C0A5] rounded-lg px-3 py-1.5"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="grid sm:grid-cols-2 gap-2 pt-1">
+                        <input
+                          placeholder="Template name (manual override)"
+                          value={dotpeTemplateName}
+                          onChange={(e) => setDotpeTemplateName(e.target.value)}
+                          className="border border-[#D4C0A5] rounded-lg px-3 py-1.5"
+                        />
+                        <input
+                          placeholder="Language (e.g. en)"
+                          value={dotpeTemplateLanguage}
+                          onChange={(e) => setDotpeTemplateLanguage(e.target.value)}
+                          className="border border-[#D4C0A5] rounded-lg px-3 py-1.5"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>

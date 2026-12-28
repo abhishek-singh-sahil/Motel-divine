@@ -931,6 +931,43 @@ router.get(
 );
 
 router.get(
+  '/whatsapp/dotpe/templates',
+  requireAuth,
+  asyncHandler(async (_req, res) => {
+    const config = await prisma.whatsAppConfig.findUnique({ where: { id: 'default' } });
+    if (!config || !config.dotpeApiKey?.trim()) {
+      throw Errors.badRequest('Save your DotPe API Key first to fetch approved templates.');
+    }
+    const resp = await fetch(
+      'https://api.dotpe.in/api/comm/public/enterprise/v1/templates?status=APPROVED',
+      {
+        method: 'GET',
+        headers: {
+          'Dotpe-Api-Key': config.dotpeApiKey.trim(),
+        },
+      },
+    );
+    const data = (await resp.json().catch(() => ({}))) as any;
+    if (!resp.ok || data.status === false) {
+      throw Errors.badRequest(
+        data?.error || data?.message || `DotPe template fetch failed (HTTP ${resp.status})`,
+      );
+    }
+    const rows = Array.isArray(data?.data) ? data.data : [];
+    const templates = rows.map((t: any) => ({
+      eventId: t.eventId ?? null,
+      templateName: String(t.templateName || ''),
+      templateStatus: String(t.templateStatus || 'APPROVED'),
+      language: String(t.language || 'en'),
+      templateCategory: String(t.templateCategory || ''),
+      sampleText: String(t.sampleText || ''),
+      components: t.components || {},
+    }));
+    res.json({ templates });
+  }),
+);
+
+router.get(
   '/whatsapp/stats',
   requireAuth,
   asyncHandler(async (_req, res) => {
