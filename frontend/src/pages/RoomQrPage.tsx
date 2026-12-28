@@ -37,6 +37,241 @@ export default function RoomQrPage() {
   const getQrImg = (token: string, size = 220) =>
     `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(getRoomUrl(token))}`;
 
+  const printQrSticker = (room: RoomQrRow) => {
+    const qrSrc = getQrImg(room.qrToken, 600);
+    const logoSrc = `${window.location.origin}/hotmag-logo.png`;
+    const escapeHtml = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title></title>
+  <style>
+    @page {
+      size: 4in 5.75in;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    html, body {
+      width: 4in;
+      height: 5.75in;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      overflow: hidden;
+    }
+    .sheet {
+      width: 4in;
+      height: 5.75in;
+      display: flex;
+      flex-direction: column;
+      border: 2px solid #49352a;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .qr-section {
+      flex: 1;
+      height: 4.75in;
+      padding: 0.22in 0.24in 0.16in;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: #ffffff;
+    }
+    .qr-inner {
+      width: 100%;
+      height: 100%;
+      border: 2px solid #49352a;
+      border-radius: 14px;
+      padding: 0.2in 0.18in;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .hotel-name {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #826d5d;
+    }
+    .room-title {
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1.05;
+      color: #34251e;
+      margin-top: 2px;
+    }
+    .qr-box {
+      width: 2.75in;
+      height: 2.75in;
+      padding: 6px;
+      border: 1.5px solid #d4c0a5;
+      border-radius: 12px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-box img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+    .scan-line {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #49352a;
+      line-height: 1.3;
+    }
+    .sub-line {
+      font-size: 9.5px;
+      color: #826d5d;
+      margin-top: 2px;
+    }
+    .branding-strip {
+      height: 1in;
+      width: 100%;
+      background: linear-gradient(135deg, #f3e6cb 0%, #e4ca95 52%, #d3b170 100%);
+      border-top: 2px solid #49352a;
+      padding: 0.1in 0.18in 0.09in;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #fff8eb;
+      border: 1px solid #8a6d3b;
+      padding: 2px;
+    }
+    .brand-name {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #34251e;
+      line-height: 1;
+    }
+    .credit-line {
+      font-size: 7.4px;
+      font-weight: 700;
+      color: #49352a;
+      letter-spacing: 0.015em;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="qr-section">
+      <div class="qr-inner">
+        <div>
+          <div class="hotel-name">Motel Divine International</div>
+          <div class="room-title">Room ${escapeHtml(room.roomNumber)}</div>
+        </div>
+        <div class="qr-box">
+          <img id="qrImg" src="${escapeHtml(qrSrc)}" alt="Room ${escapeHtml(room.roomNumber)} QR" />
+        </div>
+        <div>
+          <div class="scan-line">Scan for Room Service, Dining Menu &amp; Quick Help</div>
+          <div class="sub-line">Protected by last 4 digits of checked-in phone number</div>
+        </div>
+      </div>
+    </div>
+    <div class="branding-strip">
+      <div class="brand-row">
+        <img class="brand-logo" src="${escapeHtml(logoSrc)}" alt="HotMag" onerror="this.style.display='none'" />
+        <span class="brand-name">HotMag</span>
+      </div>
+      <div class="credit-line">Hotel Management System developed by Abhishek Singh Sahil &bull; +91 6204635073</div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    const existing = document.getElementById('qr-print-iframe');
+    if (existing) existing.remove();
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'qr-print-iframe';
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc || !iframe.contentWindow) return;
+
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    const triggerPrint = () => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        window.setTimeout(() => iframe.remove(), 1500);
+      }
+    };
+
+    const imgs = Array.from(doc.querySelectorAll('img'));
+    let pending = imgs.length;
+    if (pending === 0) {
+      window.setTimeout(triggerPrint, 120);
+      return;
+    }
+    let fired = false;
+    const done = () => {
+      pending -= 1;
+      if (pending <= 0 && !fired) {
+        fired = true;
+        window.setTimeout(triggerPrint, 150);
+      }
+    };
+    imgs.forEach((img) => {
+      if (img.complete) done();
+      else {
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', done, { once: true });
+      }
+    });
+    window.setTimeout(() => {
+      if (!fired) {
+        fired = true;
+        triggerPrint();
+      }
+    }, 3500);
+  };
+
   const copyUrl = async (room: RoomQrRow) => {
     try {
       await navigator.clipboard.writeText(getRoomUrl(room.qrToken));
@@ -196,23 +431,51 @@ export default function RoomQrPage() {
               </button>
             </div>
 
-            <div className="print-card bg-white rounded-xl border-2 border-[#49352a] p-4 text-center space-y-2">
-              <div className="text-[10px] font-bold uppercase tracking-widest text-[#958273]">
-                Motel Divine International
+            <div className="bg-white rounded-xl border-2 border-[#49352a] overflow-hidden shadow-sm">
+              <div className="p-3">
+                <div className="rounded-xl border-2 border-[#49352a] px-3 py-3.5 text-center space-y-2">
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-[#826d5d]">
+                    Motel Divine International
+                  </div>
+                  <div className="text-2xl font-black text-[#34251e] leading-tight">
+                    Room {modalRoom.roomNumber}
+                  </div>
+                  <img
+                    src={getQrImg(modalRoom.qrToken, 360)}
+                    alt={`QR Room ${modalRoom.roomNumber}`}
+                    className="w-56 h-56 mx-auto rounded-lg border border-[#d4c0a5] p-1.5 bg-white"
+                  />
+                  <div className="text-[11px] font-bold text-[#49352a]">
+                    Scan for Room Service, Dining Menu &amp; Quick Help
+                  </div>
+                  <div className="text-[9px] text-[#826d5d]">
+                    Protected by last 4 digits of checked-in phone number
+                  </div>
+                </div>
               </div>
-              <div className="text-lg font-extrabold text-[#34251e]">
-                Room {modalRoom.roomNumber}
-              </div>
-              <img
-                src={getQrImg(modalRoom.qrToken, 240)}
-                alt={`QR Room ${modalRoom.roomNumber}`}
-                className="w-48 h-48 mx-auto rounded-lg border border-[#e8dcc8] p-1"
-              />
-              <div className="text-[11px] font-semibold text-[#49352a]">
-                Scan for Room Service, Dining Menu &amp; Quick Help
-              </div>
-              <div className="text-[9px] text-[#958273]">
-                Protected by last 4 digits of checked-in phone number
+              <div
+                className="border-t-2 border-[#49352a] px-3 py-2 flex flex-col items-center justify-between text-center"
+                style={{
+                  minHeight: '72px',
+                  background: 'linear-gradient(135deg, #f3e6cb 0%, #e4ca95 52%, #d3b170 100%)',
+                }}
+              >
+                <div className="flex items-center justify-center gap-2 mt-1">
+                  <img
+                    src="/hotmag-logo.png"
+                    alt="HotMag"
+                    className="w-6 h-6 rounded bg-[#fff8eb] border border-[#8a6d3b] p-0.5 object-contain"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).style.display = 'none';
+                    }}
+                  />
+                  <span className="text-xl font-black tracking-wider text-[#34251e] leading-none">
+                    HotMag
+                  </span>
+                </div>
+                <div className="text-[7px] font-bold text-[#49352a] leading-tight whitespace-nowrap mt-1.5">
+                  Hotel Management System developed by Abhishek Singh Sahil &bull; +91 6204635073
+                </div>
               </div>
             </div>
 
@@ -223,7 +486,7 @@ export default function RoomQrPage() {
             <div className="no-print grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={() => printQrSticker(modalRoom)}
                 className="inline-flex items-center justify-center gap-1 py-2 rounded-lg bg-[#49352a] hover:bg-[#34251e] text-[#f7f3ec] font-bold cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" /> Print
