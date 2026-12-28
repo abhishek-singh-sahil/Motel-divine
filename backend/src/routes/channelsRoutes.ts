@@ -224,6 +224,150 @@ async function buildLiveWelcomeSlip(log: ReturnType<typeof serializeCustomerLog>
   };
 }
 
+async function sendDotPeAutoReply(params: {
+  toPhone: string;
+  customerName: string;
+  couponCode: string;
+  offerTitle: string;
+}) {
+  const cfg = await prisma.whatsAppConfig.findUnique({ where: { id: 'default' } });
+  if (!cfg || !cfg.enabled || !cfg.autoReplyEnabled) return;
+  if (cfg.provider !== 'DOTPE') return;
+
+  const rawWaba = (cfg.dotpeWabaNumber || cfg.businessPhone || '').replace(/\D/g, '');
+  const wabaNumber = rawWaba.length === 10 ? `91${rawWaba}` : rawWaba;
+  const apiKey = (cfg.dotpeApiKey || '').trim();
+  const rawRecipient = params.toPhone.replace(/\D/g, '');
+  const recipient = rawRecipient.length === 10 ? `91${rawRecipient}` : rawRecipient;
+
+  if (!wabaNumber || !apiKey || recipient.length < 10) {
+    await prisma.whatsAppConfig.update({
+      where: { id: 'default' },
+      data: {
+        lastAutoReplyStatus: 'FAILED',
+        lastAutoReplyError: 'Missing DotPe WABA Number, API Key, or recipient phone.',
+        lastAutoReplyAt: new Date(),
+      },
+    });
+    return;
+  }
+
+  const dateStr = todayIsoDate();
+  const resolveVars = (raw: string) =>
+    String(raw || '')
+      .replace(/\{name\}/gi, params.customerName || 'Guest')
+      .replace(/\{date\}/gi, dateStr)
+      .replace(/\{coupon\}/gi, params.couponCode || 'WELCOME')
+      .replace(/\{offer\}/gi, params.offerTitle || 'Special Offer');
+
+  try {
+    let endpoint = 'https://api.dotpe.in/api/comm/public/enterprise/v1/wa/send/free-form';
+    let bodyObj: Record<string, unknown>;
+
+    if (cfg.dotpeUseTemplate && cfg.dotpeTemplateName.trim()) {
+      endpoint = 'https://api.dotpe.in/api/comm/public/enterprise/v1/wa/send';
+      const templateParams: Record<string, unknown> = {};
+      if (cfg.dotpeTemplateHeaderParam?.trim()) {
+        templateParams.header = resolveVars(cfg.dotpeTemplateHeaderParam.trim());
+      }
+      let parsedBodyParams: string[] = [];
+      try {
+        const arr = JSON.parse(cfg.dotpeTemplateBodyParams || '[]');
+        if (Array.isArray(arr)) parsedBodyParams = arr.map((p) => resolveVars(String(p ?? '')));
+      } catch {
+        parsedBodyParams = [];
+      }
+      if (parsedBodyParams.length > 0) templateParams.body = parsedBodyParams;
+      bodyObj = {
+        template: {
+          name: cfg.dotpeTemplateName.trim(),
+          language: cfg.dotpeTemplateLanguage?.trim() || 'en',
+        },
+        source: 'hotmag',
+        wabaNumber,
+        recipients: [recipient],
+        ...(Object.keys(templateParams).length > 0 ? { params: templateParams } : {}),
+      };
+    } else {
+      const rawTpl =
+        cfg.greetingMessage?.trim() ||
+        `Welcome to ${cfg.businessName || 'Motel Divine International'}, {name}! Date: {date}. Your coupon code is {coupon}.`;
+      let bodyText = resolveVars(rawTpl);
+      if (params.couponCode && !/\{coupon\}/i.test(rawTpl)) {
+        bodyText = `${bodyText}\nDate: ${dateStr}\nCoupon Code: ${params.couponCode}`;
+      }
+
+      const rawImg = (cfg.autoReplyImageUrl || '').trim();
+      let cleanImage = '';
+      if (/^https?:\/\//i.test(rawImg)) {
+        cleanImage = rawImg;
+      } else if (rawImg.startsWith('/uploads/') && env.API_URL) {
+        cleanImage = `${env.API_URL.replace(/\/$/, '')}${rawImg}`;
+      }
+      if (cleanImage) {
+        try {
+          const probe = await fetch(cleanImage, { method: 'HEAD', signal: AbortSignal.timeout(4000) });
+          if (!probe.ok) cleanImage = '';
+        } catch {
+          cleanImage = '';
+        }
+      }
+
+      bodyObj = cleanImage
+        ? {
+            wabaNumber,
+            recipient,
+            source: 'hotmag',
+            clientRefId: `hm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            type: 'image',
+            image: { link: cleanImage, caption: bodyText },
+          }
+        : {
+            wabaNumber,
+            recipient,
+            source: 'hotmag',
+            clientRefId: `hm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            type: 'text',
+            text: { preview_url: true, body: bodyText },
+          };
+    }
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Dotpe-Api-Key': apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(bodyObj),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      status?: boolean;
+      message?: string;
+      error?: string;
+    };
+    const ok = res.ok && data.status !== false;
+    await prisma.whatsAppConfig.update({
+      where: { id: 'default' },
+      data: {
+        lastAutoReplyStatus: ok ? 'SENT' : 'FAILED',
+        lastAutoReplyError: ok
+          ? ''
+          : `DotPe HTTP ${res.status}: ${data.error || data.message || 'Send failed'}`.slice(0, 300),
+        lastAutoReplyAt: new Date(),
+      },
+    });
+  } catch (err) {
+    await prisma.whatsAppConfig.update({
+      where: { id: 'default' },
+      data: {
+        lastAutoReplyStatus: 'FAILED',
+        lastAutoReplyError: (err instanceof Error ? err.message : 'Network error calling DotPe').slice(0, 300),
+        lastAutoReplyAt: new Date(),
+      },
+    });
+  }
+}
+
 async function ingestIncomingWhatsAppMessage(payload: {
   phone: string;
   name: string;
@@ -337,6 +481,14 @@ async function ingestIncomingWhatsAppMessage(payload: {
       checkInTime: serialized.checkInTime,
     });
     emitHotelEvent('guest:print-slip', await buildLiveWelcomeSlip(serialized));
+
+    // Fire DotPe auto-reply asynchronously so webhook returns 200 immediately
+    void sendDotPeAutoReply({
+      toPhone: cleanPhone,
+      customerName: cleanName,
+      couponCode: coupon,
+      offerTitle: offer?.title || 'Welcome to Motel Divine',
+    });
   }
 
   emitHotelEvent('whatsapp:lead', lead);
@@ -451,30 +603,102 @@ router.post(
   }),
 );
 
-// Dedicated DotPe Webhook alias
+// Dedicated DotPe Webhook (handles both inbound_messages AND DLR delivery status events)
 router.post(
   '/webhooks/dotpe',
   asyncHandler(async (req, res) => {
     const body = (req.body ?? {}) as Record<string, any>;
-    const phone = String(
-      body.from || body.sender || body.mobile || body.customer_number || body.phone || body.wa_id || '',
-    );
+
+    // 1. Handle DotPe DLR delivery status callback (do NOT create a fake guest lead)
+    if (body?.status?.jobid && body?.metadata) {
+      const dlr = body.status;
+      const rawStatus = String(dlr.status || '').toUpperCase();
+      const mappedStatus = rawStatus === 'FAILED' ? 'FAILED' : rawStatus || 'SENT';
+      const dlrError = dlr.errors ? JSON.stringify(dlr.errors).slice(0, 300) : '';
+      const jobIdStr = `dotpe-${dlr.jobid}`;
+
+      await prisma.scheduledWhatsAppReply
+        .updateMany({
+          where: { externalJobId: jobIdStr },
+          data: {
+            deliveryStatus: mappedStatus,
+            ...(mappedStatus === 'FAILED' ? { status: 'FAILED', error: dlrError || 'Delivery failed' } : {}),
+          },
+        })
+        .catch(() => undefined);
+
+      await prisma.whatsAppConfig
+        .update({
+          where: { id: 'default' },
+          data: {
+            lastAutoReplyStatus: mappedStatus,
+            lastAutoReplyError:
+              mappedStatus === 'FAILED'
+                ? dlrError || `Delivery failed for ${dlr.recipient || 'recipient'}`
+                : '',
+            lastAutoReplyAt: new Date(),
+          },
+        })
+        .catch(() => undefined);
+
+      res.status(200).json({ ok: true, dlr: mappedStatus });
+      return;
+    }
+
+    // 2. Parse exact nested DotPe inbound_messages format (plus flat fallback)
+    const dpMsg = body?.message && typeof body.message === 'object' ? body.message : null;
+    const rawFrom = String(
+      dpMsg?.from ||
+        body.from ||
+        body.sender ||
+        body.mobile ||
+        body.customer_number ||
+        body.phone ||
+        body.wa_id ||
+        '',
+    ).trim();
+    const fromDigits = rawFrom.replace(/\D/g, '');
+    if (!fromDigits) {
+      // Ignore empty/ping webhook events so "Unknown" rows never pollute Customer Logs
+      res.status(200).json({ ok: true, ignored: true });
+      return;
+    }
+    const phone = `+${fromDigits}`;
     const name = String(
-      body.name || body.customer_name || body.profile_name || body.pushName || 'WhatsApp Guest',
-    );
+      dpMsg?.profileName ||
+        dpMsg?.name ||
+        body.name ||
+        body.customer_name ||
+        body.profile_name ||
+        body.pushName ||
+        'WhatsApp Guest',
+    ).trim();
     const message = String(
-      body.message?.text?.body ||
+      dpMsg?.body ||
+        dpMsg?.text?.body ||
+        dpMsg?.button?.text ||
+        dpMsg?.button?.payload ||
+        dpMsg?.interactive?.button_reply?.title ||
+        dpMsg?.interactive?.list_reply?.title ||
+        dpMsg?.image?.caption ||
         (typeof body.message === 'string' ? body.message : '') ||
         body.text ||
         body.body ||
-        '',
-    );
+        '[message received]',
+    ).trim();
+    const messageId =
+      dpMsg?.id ||
+      body.message_id ||
+      body.id ||
+      `dotpe-${body.timestamp || Date.now()}-${fromDigits}-${Math.random().toString(36).slice(2, 6)}`;
+
     const lead = await ingestIncomingWhatsAppMessage({
       phone,
+      whatsappId: fromDigits,
       name,
       message,
-      source: 'DOTPE_WHATSAPP',
-      messageId: body.message_id || body.id,
+      source: 'WhatsApp QR',
+      messageId: String(messageId),
     });
     res.status(200).json({ ok: true, lead });
   }),
