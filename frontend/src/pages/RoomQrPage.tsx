@@ -45,12 +45,10 @@ export default function RoomQrPage() {
     const escapeHtml = (s: string) =>
       s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-    const sheetsHtml = roomsToPrint
-      .map((room, idx) => {
-        const qrSrc = getQrImg(room.qrToken, 600);
-        const breakClass = idx < roomsToPrint.length - 1 ? 'page-wrap page-break' : 'page-wrap';
-        return `<div class="${breakClass}">
-  <div class="sheet">
+    const isBatch = roomsToPrint.length > 1;
+    const renderSticker = (room: RoomQrRow) => {
+      const qrSrc = getQrImg(room.qrToken, 600);
+      return `<div class="sheet">
     <div class="qr-section">
       <div class="qr-inner">
         <div style="width:100%;">
@@ -76,7 +74,298 @@ export default function RoomQrPage() {
     <div class="branding-strip">
       <img class="hotmag-full-logo" src="${escapeHtml(hotmagSrc)}" alt="HotMag Hospitality Automation" />
     </div>
-  </div>
+  </div>`;
+    };
+
+    if (isBatch) {
+      const pages: RoomQrRow[][] = [];
+      for (let i = 0; i < roomsToPrint.length; i += 4) {
+        pages.push(roomsToPrint.slice(i, i + 4));
+      }
+      const a4PagesHtml = pages
+        .map((chunk, pIdx) => {
+          const breakClass = pIdx < pages.length - 1 ? 'a4-page page-break' : 'a4-page';
+          const cellsHtml = [0, 1, 2, 3]
+            .map((slotIdx) => {
+              const room = chunk[slotIdx];
+              if (!room) return '<div class="a4-cell a4-empty"></div>';
+              return `<div class="a4-cell">${renderSticker(room)}</div>`;
+            })
+            .join('\n');
+          return `<div class="${breakClass}">
+  <div class="cut-line-h"></div>
+  <div class="cut-line-v"></div>
+  <div class="cut-scissors cut-s-top">&#9986;</div>
+  <div class="cut-scissors cut-s-bottom">&#9986;</div>
+  <div class="cut-scissors cut-s-left">&#9986;</div>
+  <div class="cut-scissors cut-s-right">&#9986;</div>
+  ${cellsHtml}
+</div>`;
+        })
+        .join('\n');
+
+      return `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>&nbsp;</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 0mm !important;
+    }
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0mm !important;
+      }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+      .loading-bar { display: none !important; }
+      .a4-page { margin: 0 !important; box-shadow: none !important; }
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #e5e7eb;
+      font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    }
+    .a4-page {
+      position: relative;
+      width: 210mm;
+      height: 297mm;
+      margin: 0 auto 8px;
+      display: grid;
+      grid-template-columns: 105mm 105mm;
+      grid-template-rows: 148.5mm 148.5mm;
+      background: #ffffff;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    }
+    .page-break {
+      page-break-after: always;
+      break-after: page;
+    }
+    .a4-cell {
+      width: 105mm;
+      height: 148.5mm;
+      padding: 2mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .a4-empty {
+      background: #ffffff;
+    }
+    /* Exact center dotted/dashed scissor cut lines */
+    .cut-line-h {
+      position: absolute;
+      top: 148.5mm;
+      left: 0;
+      right: 0;
+      height: 0;
+      border-top: 1.5px dashed #475569;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .cut-line-v {
+      position: absolute;
+      left: 105mm;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      border-left: 1.5px dashed #475569;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .cut-scissors {
+      position: absolute;
+      z-index: 21;
+      font-size: 11px;
+      line-height: 1;
+      color: #334155;
+      background: #ffffff;
+      padding: 0 1px;
+      pointer-events: none;
+    }
+    .cut-s-top { top: 0.4mm; left: 105mm; transform: translateX(-50%) rotate(90deg); }
+    .cut-s-bottom { bottom: 0.4mm; left: 105mm; transform: translateX(-50%) rotate(-90deg); }
+    .cut-s-left { left: 0.4mm; top: 148.5mm; transform: translateY(-50%); }
+    .cut-s-right { right: 0.4mm; top: 148.5mm; transform: translateY(-50%) scaleX(-1); }
+
+    /* Edge-to-edge sticker scaled perfectly for 101mm x 144.5mm quarter-A4 cell */
+    .sheet {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      border: 1.4px solid #090a0c;
+      border-radius: 5px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .qr-section {
+      flex: 1;
+      padding: 3.4mm 3.4mm 1.4mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      background: #ffffff;
+      min-height: 0;
+    }
+    .qr-inner {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      border: 1.4px solid #c9a96e;
+      outline: 1px solid #1e1b18;
+      outline-offset: -4px;
+      border-radius: 10px;
+      padding: 3.5mm 3mm 2.8mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background: #ffffff;
+    }
+    .hotel-brand-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 2px;
+    }
+    .hotel-crest {
+      height: 7.4mm;
+      width: 7.4mm;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .hotel-wordmark {
+      height: 5.4mm;
+      max-width: 70mm;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 1;
+    }
+    .divider {
+      width: 65%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #c9a96e, transparent);
+      margin: 1.3mm auto 0.6mm;
+    }
+    .room-title {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      line-height: 1.04;
+      color: #151412;
+      margin: 0;
+    }
+    .qr-box {
+      width: 64mm;
+      height: 64mm;
+      padding: 1.5mm;
+      border: 1.4px solid #c9a96e;
+      border-radius: 8px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-box img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+    .scan-line {
+      font-size: 9.2px;
+      font-weight: 700;
+      color: #26201a;
+      line-height: 1.2;
+      white-space: nowrap;
+      letter-spacing: 0.004em;
+    }
+    .sub-line {
+      font-size: 8px;
+      color: #776654;
+      margin-top: 0.6mm;
+      white-space: nowrap;
+    }
+    .credit-bar {
+      width: 100%;
+      padding: 1.5mm 1mm 0.8mm;
+      text-align: center;
+      background: #ffffff;
+    }
+    .credit-line {
+      font-size: 8.1px;
+      font-weight: 700;
+      color: #2c241d;
+      letter-spacing: 0.008em;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .branding-strip {
+      height: 24mm;
+      width: 100%;
+      background: #090a0c;
+      border-top: 2.2px solid #c9a96e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.2mm 6mm;
+      flex-shrink: 0;
+    }
+    .hotmag-full-logo {
+      max-width: 100%;
+      max-height: 17.5mm;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .loading-bar {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: #090a0c;
+      color: #f3e6cb;
+      border: 1px solid #c9a96e;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div id="loadingBar" class="loading-bar">Preparing ${roomsToPrint.length} QR stickers (${pages.length} A4 sheet(s), 4 per sheet)...</div>
+  ${a4PagesHtml}
+</body>
+</html>`;
+    }
+
+    const sheetsHtml = roomsToPrint
+      .map((room, idx) => {
+        const breakClass = idx < roomsToPrint.length - 1 ? 'page-wrap page-break' : 'page-wrap';
+        return `<div class="${breakClass}">
+  ${renderSticker(room)}
 </div>`;
       })
       .join('\n');

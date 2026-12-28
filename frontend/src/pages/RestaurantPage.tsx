@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Utensils } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, Pencil, Trash2, Utensils, X } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
 import { apiFetch } from '../services/apiClient';
 
 const PARTNER_HOTELS = [
@@ -21,6 +22,10 @@ const PARTNER_HOTELS = [
 ];
 
 export default function RestaurantPage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const isAdmin = user?.role === 'ADMIN';
+
   const [tab, setTab] = useState<'TABLES' | 'KITCHEN' | 'ONLINE'>('TABLES');
   const [selectedTableId, setSelectedTableId] = useState('');
   const [partnerHotel, setPartnerHotel] = useState('NA');
@@ -32,6 +37,15 @@ export default function RestaurantPage() {
   const [mealHeader, setMealHeader] = useState('Main Course');
   const [mealName, setMealName] = useState('');
   const [mealCost, setMealCost] = useState(0);
+
+  // Admin Kitchen Menu edit/delete state
+  const [editingMealId, setEditingMealId] = useState<string | null>(null);
+  const [editHeader, setEditHeader] = useState('');
+  const [editName, setEditName] = useState('');
+  const [editCost, setEditCost] = useState('');
+  const [editStatus, setEditStatus] = useState<'ACTIVE' | 'INACTIVE'>('ACTIVE');
+  const [mealBusyId, setMealBusyId] = useState<string | null>(null);
+  const [mealMsg, setMealMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const { data: tablesData, refetch: refetchTables } = useQuery({
     queryKey: ['restaurant-tables'],
@@ -90,13 +104,96 @@ export default function RestaurantPage() {
 
   const handleAddMeal = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiFetch('/api/pos/meals', {
-      method: 'POST',
-      body: JSON.stringify({ header: mealHeader, name: mealName, cost: mealCost }),
-    });
-    setMealName('');
-    setMealCost(0);
-    await refetchMeals();
+    setMealMsg(null);
+    try {
+      await apiFetch('/api/pos/meals', {
+        method: 'POST',
+        body: JSON.stringify({ header: mealHeader, name: mealName, cost: mealCost }),
+      });
+      setMealName('');
+      setMealCost(0);
+      setMealMsg({ type: 'ok', text: 'Menu item added.' });
+      await refetchMeals();
+      void queryClient.invalidateQueries({ queryKey: ['meals'] });
+    } catch (err) {
+      setMealMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Failed to add menu item.',
+      });
+    }
+  };
+
+  const startEditMeal = (m: {
+    id: string;
+    header: string;
+    name: string;
+    cost: number;
+    status: string;
+  }) => {
+    setMealMsg(null);
+    setEditingMealId(m.id);
+    setEditHeader(m.header);
+    setEditName(m.name);
+    setEditCost(String(m.cost));
+    setEditStatus(m.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE');
+  };
+
+  const cancelEditMeal = () => {
+    setEditingMealId(null);
+  };
+
+  const handleSaveMeal = async (id: string) => {
+    const trimmedHeader = editHeader.trim();
+    const trimmedName = editName.trim();
+    const parsedCost = Number(editCost);
+    if (!trimmedHeader || !trimmedName || !Number.isFinite(parsedCost) || parsedCost < 0) {
+      setMealMsg({ type: 'err', text: 'Enter a valid header, item name, and cost (₹).' });
+      return;
+    }
+    setMealBusyId(id);
+    setMealMsg(null);
+    try {
+      await apiFetch(`/api/pos/meals/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          header: trimmedHeader,
+          name: trimmedName,
+          cost: parsedCost,
+          status: editStatus,
+        }),
+      });
+      setEditingMealId(null);
+      setMealMsg({ type: 'ok', text: `Updated "${trimmedName}".` });
+      await refetchMeals();
+      void queryClient.invalidateQueries({ queryKey: ['meals'] });
+    } catch (err) {
+      setMealMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Failed to update menu item.',
+      });
+    } finally {
+      setMealBusyId(null);
+    }
+  };
+
+  const handleDeleteMeal = async (m: { id: string; name: string }) => {
+    if (!window.confirm(`Delete "${m.name}" from the kitchen menu?`)) return;
+    setMealBusyId(m.id);
+    setMealMsg(null);
+    try {
+      await apiFetch(`/api/pos/meals/${m.id}`, { method: 'DELETE' });
+      if (editingMealId === m.id) setEditingMealId(null);
+      setMealMsg({ type: 'ok', text: `Deleted "${m.name}".` });
+      await refetchMeals();
+      void queryClient.invalidateQueries({ queryKey: ['meals'] });
+    } catch (err) {
+      setMealMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Failed to delete menu item.',
+      });
+    } finally {
+      setMealBusyId(null);
+    }
   };
 
   return (
@@ -266,6 +363,18 @@ export default function RestaurantPage() {
             </button>
           </form>
 
+          {mealMsg && (
+            <div
+              className={`px-3 py-2 rounded-lg text-xs font-semibold border ${
+                mealMsg.type === 'ok'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  : 'bg-rose-50 border-rose-200 text-rose-700'
+              }`}
+            >
+              {mealMsg.text}
+            </div>
+          )}
+
           <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-slate-100">
@@ -274,17 +383,125 @@ export default function RestaurantPage() {
                   <th className="p-2 text-left">Item</th>
                   <th className="p-2 text-right">Cost (₹)</th>
                   <th className="p-2 text-left">Status</th>
+                  {isAdmin && <th className="p-2 text-right w-36">Actions</th>}
                 </tr>
               </thead>
               <tbody>
-                {(mealsData?.items ?? []).map((m) => (
-                  <tr key={m.id} className="border-t border-slate-100">
-                    <td className="p-2 font-semibold">{m.header}</td>
-                    <td className="p-2">{m.name}</td>
-                    <td className="p-2 text-right">₹{m.cost}</td>
-                    <td className="p-2">{m.status}</td>
-                  </tr>
-                ))}
+                {(mealsData?.items ?? []).map((m) => {
+                  const isEditing = isAdmin && editingMealId === m.id;
+                  const isBusy = mealBusyId === m.id;
+                  return (
+                    <tr key={m.id} className="border-t border-slate-100 hover:bg-slate-50/70">
+                      <td className="p-2 font-semibold">
+                        {isEditing ? (
+                          <input
+                            value={editHeader}
+                            onChange={(e) => setEditHeader(e.target.value)}
+                            className="w-full min-w-[120px] px-2 py-1 border border-orange-400 rounded bg-white font-normal"
+                          />
+                        ) : (
+                          m.header
+                        )}
+                      </td>
+                      <td className="p-2">
+                        {isEditing ? (
+                          <input
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            className="w-full min-w-[180px] px-2 py-1 border border-orange-400 rounded bg-white"
+                          />
+                        ) : (
+                          m.name
+                        )}
+                      </td>
+                      <td className="p-2 text-right">
+                        {isEditing ? (
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={editCost}
+                            onChange={(e) => setEditCost(e.target.value)}
+                            className="w-24 ml-auto px-2 py-1 border border-orange-400 rounded bg-white text-right"
+                          />
+                        ) : (
+                          `₹${m.cost}`
+                        )}
+                      </td>
+                      <td className="p-2">
+                        {isEditing ? (
+                          <select
+                            value={editStatus}
+                            onChange={(e) =>
+                              setEditStatus(e.target.value === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE')
+                            }
+                            className="px-2 py-1 border border-orange-400 rounded bg-white"
+                          >
+                            <option value="ACTIVE">ACTIVE</option>
+                            <option value="INACTIVE">INACTIVE</option>
+                          </select>
+                        ) : (
+                          <span
+                            className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              m.status === 'INACTIVE'
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-emerald-100 text-emerald-700'
+                            }`}
+                          >
+                            {m.status}
+                          </span>
+                        )}
+                      </td>
+                      {isAdmin && (
+                        <td className="p-2 text-right whitespace-nowrap">
+                          {isEditing ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleSaveMeal(m.id)}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={cancelEditMeal}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-100 disabled:opacity-60 cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => startEditMeal(m)}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-300 bg-white text-slate-700 font-semibold hover:border-orange-400 hover:text-orange-700 disabled:opacity-60 cursor-pointer"
+                                title="Edit menu item"
+                              >
+                                <Pencil className="w-3 h-3" />
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleDeleteMeal(m)}
+                                className="inline-flex items-center p-1 rounded border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 disabled:opacity-60 cursor-pointer"
+                                title="Delete menu item"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

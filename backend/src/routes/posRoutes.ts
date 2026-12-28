@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/prisma.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -33,7 +33,46 @@ router.post(
   }),
   asyncHandler(async (req, res) => {
     const item = await prisma.mealItem.create({ data: req.body });
+    emitHotelEvent('meals:updated', { mealId: item.id });
     res.status(201).json({ item });
+  }),
+);
+
+router.patch(
+  '/meals/:id',
+  requireRole('ADMIN'),
+  validate({
+    body: z.object({
+      header: z.string().trim().min(1).max(80).optional(),
+      name: z.string().trim().min(1).max(120).optional(),
+      description: z.string().trim().max(300).optional(),
+      cost: z.coerce.number().min(0).max(500000).optional(),
+      status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+    const existing = await prisma.mealItem.findUnique({ where: { id } });
+    if (!existing) throw Errors.notFound('Menu item not found');
+    const item = await prisma.mealItem.update({
+      where: { id },
+      data: req.body,
+    });
+    emitHotelEvent('meals:updated', { mealId: item.id });
+    res.json({ item });
+  }),
+);
+
+router.delete(
+  '/meals/:id',
+  requireRole('ADMIN'),
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+    const existing = await prisma.mealItem.findUnique({ where: { id } });
+    if (!existing) throw Errors.notFound('Menu item not found');
+    await prisma.mealItem.delete({ where: { id } });
+    emitHotelEvent('meals:updated', { mealId: id, deleted: true });
+    res.json({ ok: true });
   }),
 );
 

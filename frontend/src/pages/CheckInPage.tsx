@@ -301,6 +301,30 @@ export default function CheckInPage() {
   const [advanceAmount, setAdvanceAmount] = useState(0);
   const [paymentTxnType, setPaymentTxnType] = useState('Cash');
   const [usePreviousBalance, setUsePreviousBalance] = useState(false);
+  // Per-room discounted rent override (used in Direct Check-In only)
+  const [rateOverrides, setRateOverrides] = useState<Record<string, string>>({});
+
+  const { data: adminRoomsData } = useQuery({
+    queryKey: ['admin-rooms'],
+    queryFn: () =>
+      apiFetch<{
+        rooms: { id: string; roomNumber: string; categoryName: string; baseRate: number }[];
+      }>('/api/admin/rooms'),
+    enabled: mode === 'DIRECT' && initialRooms.length > 0,
+  });
+
+  const directRoomsList = initialRooms
+    .map((id) => (adminRoomsData?.rooms ?? []).find((r) => r.id === id))
+    .filter((r): r is { id: string; roomNumber: string; categoryName: string; baseRate: number } =>
+      Boolean(r),
+    );
+
+  const formatRoomDisplayDate = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    if (!y || !m || !d) return iso;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${String(d).padStart(2, '0')} ${months[m - 1] ?? ''}, ${y}`;
+  };
 
   const {
     balance: prevBalance,
@@ -401,10 +425,22 @@ export default function CheckInPage() {
           setSubmitting(false);
           return;
         }
+        const numericRateOverrides: Record<string, number> = {};
+        for (const rid of initialRooms) {
+          const raw = rateOverrides[rid];
+          if (raw !== undefined && raw.trim() !== '') {
+            const n = Number(raw);
+            if (Number.isFinite(n) && n >= 0) {
+              numericRateOverrides[rid] = n;
+            }
+          }
+        }
         const res = await apiFetch<{ booking: { id: string } }>('/api/bookings', {
           method: 'POST',
           body: JSON.stringify({
             roomIds: initialRooms,
+            rateOverrides:
+              Object.keys(numericRateOverrides).length > 0 ? numericRateOverrides : undefined,
             source,
             bookedByName: fullName,
             bookedByMobile: mobileNumber,
@@ -547,6 +583,73 @@ export default function CheckInPage() {
           {error && (
             <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold">
               {error}
+            </div>
+          )}
+
+          {/* Rooms to be checked in (Direct Check-In ONLY — editable discounted rent) */}
+          {mode === 'DIRECT' && (
+            <div className="bg-white rounded-xl border border-emerald-300 overflow-hidden shadow-2xs">
+              <div className="bg-emerald-500 text-white px-4 py-2 text-xs font-bold">
+                Rooms to be checked in
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead className="bg-emerald-400 text-white">
+                    <tr>
+                      <th className="p-2.5 text-left font-bold">Room No</th>
+                      <th className="p-2.5 text-left font-bold">Date</th>
+                      <th className="p-2.5 text-left font-bold">Actual Rate</th>
+                      <th className="p-2.5 text-left font-bold">Rate (Discounted)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {directRoomsList.length > 0 ? (
+                      directRoomsList.map((rm) => {
+                        const inputVal =
+                          rateOverrides[rm.id] !== undefined
+                            ? rateOverrides[rm.id]
+                            : rm.baseRate.toFixed(1);
+                        return (
+                          <tr key={rm.id} className="border-t border-emerald-100">
+                            <td className="p-2.5 font-semibold text-slate-800">{rm.roomNumber}</td>
+                            <td className="p-2.5 text-slate-700">
+                              {formatRoomDisplayDate(dateParam)}
+                            </td>
+                            <td className="p-2.5 text-slate-700">{rm.baseRate.toFixed(1)}</td>
+                            <td className="p-2.5">
+                              <input
+                                type="number"
+                                min={0}
+                                step="0.01"
+                                value={inputVal}
+                                onChange={(e) =>
+                                  setRateOverrides((prev) => ({
+                                    ...prev,
+                                    [rm.id]: e.target.value,
+                                  }))
+                                }
+                                className="w-36 px-2.5 py-1.5 border border-slate-300 rounded bg-white text-slate-800 font-medium focus:outline-none focus:border-emerald-500"
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })
+                    ) : initialRooms.length > 0 ? (
+                      <tr>
+                        <td colSpan={4} className="p-3 text-slate-500">
+                          Loading selected room rates...
+                        </td>
+                      </tr>
+                    ) : (
+                      <tr>
+                        <td colSpan={4} className="p-3 text-amber-700 font-semibold">
+                          No rooms selected. Please select available room(s) from Home or Room Booking Status first.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
