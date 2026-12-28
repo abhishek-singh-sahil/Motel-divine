@@ -82,47 +82,75 @@ export interface ParsedResAvenueBooking {
   payAtHotel: string;
 }
 
+function cleanPlaceholder(val: string): string {
+  const trimmed = (val || '').trim();
+  if (!trimmed) return '';
+  if (/^(null|undefined|none|n\/?a|-+)$/i.test(trimmed)) return '';
+  return trimmed;
+}
+
+function cleanIsoDate(val: string, fallback: string): string {
+  const raw = (val || '').trim();
+  const match = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : fallback;
+}
+
+function safeNumber(val: string): number {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : 0;
+}
+
 export function parseOtaHotelResNotifXml(xml: string): ParsedResAvenueBooking {
   const echoToken = getAttr(xml, 'OTA_HotelResNotifRQ', 'EchoToken');
   const hotelCode = getTagText(xml, 'hotelcode') || getAttr(xml, 'BasicPropertyInfo', 'HotelCode');
   const username = getTagText(xml, 'UserName');
   const password = getTagText(xml, 'Password');
   const bookingRef =
-    getAttr(xml, 'UniqueID', 'ID') || getAttr(xml, 'UniqueID', 'OTA_ID') || `RES-${Date.now()}`;
-  const otaId = getAttr(xml, 'UniqueID', 'OTA_ID');
-  const resStatus = getAttr(xml, 'OTA_HotelResNotifRQ', 'ResStatus') || 'Commit';
+    cleanPlaceholder(getAttr(xml, 'UniqueID', 'ID')) ||
+    cleanPlaceholder(getAttr(xml, 'UniqueID', 'OTA_ID')) ||
+    `RES-${Date.now()}`;
+  const otaId = cleanPlaceholder(getAttr(xml, 'UniqueID', 'OTA_ID'));
+  const resStatus = cleanPlaceholder(getAttr(xml, 'OTA_HotelResNotifRQ', 'ResStatus')) || 'Commit';
   const channel =
-    getTagText(xml, 'CompanyName') ||
-    getTagText(xml, 'BookingSource') ||
-    getAttr(xml, 'BookingChannel', 'Type') ||
+    cleanPlaceholder(getTagText(xml, 'CompanyName')) ||
+    cleanPlaceholder(getTagText(xml, 'BookingSource')) ||
+    cleanPlaceholder(getAttr(xml, 'BookingChannel', 'Type')) ||
     'ResAvenue';
 
-  const givenName = getTagText(xml, 'GivenName');
-  const surname = getTagText(xml, 'Surname');
-  const guestName = [givenName, surname].filter(Boolean).join(' ').trim() || 'Guest';
+  const givenName = cleanPlaceholder(getTagText(xml, 'GivenName'));
+  const surname = cleanPlaceholder(getTagText(xml, 'Surname'));
+  const fullNameFallback = cleanPlaceholder(getTagText(xml, 'Name'));
+  const guestName =
+    [givenName, surname].filter(Boolean).join(' ').trim() || fullNameFallback || 'Guest';
 
-  const phone = getAttr(xml, 'Telephone', 'PhoneNumber') || '';
-  const email = getTagText(xml, 'Email') || '';
-  const roomType = getAttr(xml, 'RoomDescription', 'Name') || 'AC';
-  const roomTypeCode = getAttr(xml, 'RoomType', 'RoomTypeCode') || '';
-  const numberOfUnits = Math.max(1, Math.min(30, Number(getAttr(xml, 'RoomType', 'NumberOfUnits')) || 1));
-  const ratePlanCode = getAttr(xml, 'RatePlan', 'RatePlanCode') || '';
-  const ratePlanName = getAttr(xml, 'RatePlan', 'RatePlanName') || '';
-  const mealPlanRaw = getAttr(xml, 'RatePlan', 'MealPlan') || '';
+  const phone = cleanPlaceholder(
+    getAttr(xml, 'Telephone', 'PhoneNumber') || getTagText(xml, 'Telephone'),
+  );
+  const email = cleanPlaceholder(getTagText(xml, 'Email'));
+  const roomType = cleanPlaceholder(getAttr(xml, 'RoomDescription', 'Name')) || 'AC';
+  const roomTypeCode = cleanPlaceholder(getAttr(xml, 'RoomType', 'RoomTypeCode'));
+  const numberOfUnits = Math.max(
+    1,
+    Math.min(30, Math.floor(safeNumber(getAttr(xml, 'RoomType', 'NumberOfUnits'))) || 1),
+  );
+  const ratePlanCode = cleanPlaceholder(getAttr(xml, 'RatePlan', 'RatePlanCode'));
+  const ratePlanName = cleanPlaceholder(getAttr(xml, 'RatePlan', 'RatePlanName'));
+  const mealPlanRaw = cleanPlaceholder(getAttr(xml, 'RatePlan', 'MealPlan'));
   const guestsCount = sumGuestCounts(xml);
 
-  const checkIn = getAttr(xml, 'TimeSpan', 'Start') || todayIsoDate();
-  const checkOut = getAttr(xml, 'TimeSpan', 'End') || checkIn;
+  const checkIn = cleanIsoDate(getAttr(xml, 'TimeSpan', 'Start'), todayIsoDate());
+  const checkOut = cleanIsoDate(getAttr(xml, 'TimeSpan', 'End'), checkIn);
 
   const amountStr =
     getAttr(xml, 'Total', 'TotalBookingAmount') ||
+    getAttr(xml, 'Total', 'AmountAfterTax') ||
     getAttr(xml, 'Total', 'AmountBeforeTax') ||
     '0';
-  const amount = Number(amountStr) || 0;
-  const taxAmount = Number(getAttr(xml, 'Tax', 'Amount')) || 0;
-  const payableToHotel = Number(getTagText(xml, 'PayableToHotel')) || 0;
-  const payStatus = getTagText(xml, 'PayStatus') || resStatus;
-  const payAtHotel = getTagText(xml, 'PayAtHotel') || '';
+  const amount = safeNumber(amountStr);
+  const taxAmount = safeNumber(getAttr(xml, 'Tax', 'Amount'));
+  const payableToHotel = safeNumber(getTagText(xml, 'PayableToHotel'));
+  const payStatus = cleanPlaceholder(getTagText(xml, 'PayStatus')) || resStatus;
+  const payAtHotel = cleanPlaceholder(getTagText(xml, 'PayAtHotel'));
 
   return {
     echoToken,
