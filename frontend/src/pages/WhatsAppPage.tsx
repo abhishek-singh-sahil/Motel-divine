@@ -412,19 +412,15 @@ export default function WhatsAppPage() {
                         </td>
                         <td className="p-2.5 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                log.bookingId
-                                  ? navigate(`/folio/${log.bookingId}`)
-                                  : navigate(
-                                      `/book-room?source=WHATSAPP&name=${encodeURIComponent(log.name)}&phone=${encodeURIComponent(log.phone)}`,
-                                    )
-                              }
-                              className="px-2.5 py-1 rounded-lg bg-[#1B7B47] hover:bg-[#156339] text-white font-bold cursor-pointer"
-                            >
-                              {log.bookingId ? 'View' : 'Book Room'}
-                            </button>
+                            {log.bookingId && (
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/folio/${log.bookingId}`)}
+                                className="px-2.5 py-1 rounded-lg bg-[#1B7B47] hover:bg-[#156339] text-white font-bold cursor-pointer"
+                              >
+                                View
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={async () => {

@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { requireAuth } from '../middleware/auth.js';
-import { isCloudinaryConfigured, uploadToCloudinary } from '../services/cloudinaryService.js';
+import {
+  saveCompressedUpload,
+  type UploadFolder,
+} from '../services/localStorageService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { Errors } from '../utils/errors.js';
 
@@ -16,7 +19,7 @@ const ALLOWED_MIME_TYPES = new Set([
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5 MB max per file (DoS prevention)
+    fileSize: 10 * 1024 * 1024, // 10 MB max before auto-compression
     files: 1,
   },
   fileFilter: (_req, file, cb) => {
@@ -34,7 +37,7 @@ router.use(requireAuth);
 router.get(
   '/status',
   asyncHandler(async (_req, res) => {
-    res.json({ configured: isCloudinaryConfigured() });
+    res.json({ configured: true, provider: 'local-vps-compressed' });
   }),
 );
 
@@ -51,26 +54,24 @@ router.post(
   asyncHandler(async (req, res) => {
     const file = req.file;
     if (!file) throw Errors.badRequest('No file provided');
-    if (!isCloudinaryConfigured()) {
-      throw Errors.badRequest('Cloudinary is not configured on the server.');
-    }
 
     const rawFolder = typeof req.body?.folder === 'string' ? req.body.folder : 'general';
-    const safeFolder = ['kyc', 'offers', 'halls', 'general'].includes(rawFolder)
-      ? rawFolder
+    const safeFolder: UploadFolder = ['kyc', 'offers', 'halls', 'general'].includes(rawFolder)
+      ? (rawFolder as UploadFolder)
       : 'general';
 
-    const result = await uploadToCloudinary({
+    const result = await saveCompressedUpload({
       data: file.buffer,
       mimeType: file.mimetype,
       folder: safeFolder,
-      resourceType: file.mimetype === 'application/pdf' ? 'raw' : 'image',
     });
 
     res.status(201).json({
       url: result.secureUrl,
       publicId: result.publicId,
       bytes: result.bytes,
+      originalBytes: result.originalBytes,
+      savedPercent: result.savedPercent,
       format: result.format,
     });
   }),

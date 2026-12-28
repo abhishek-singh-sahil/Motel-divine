@@ -10,6 +10,7 @@ import { env, getAllowedOrigins } from './config/env.js';
 import { logger } from './config/logger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { emitHotelEvent } from './realtime/socketServer.js';
+import { getUploadsRootDir } from './services/localStorageService.js';
 import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import bookingRoutes from './routes/bookingRoutes.js';
@@ -122,6 +123,17 @@ export function createApp() {
       max: 40,
       standardHeaders: true,
       legacyHeaders: false,
+    }),
+  );
+
+  // Serve locally stored compressed uploads (Nginx also serves /uploads/ directly in production)
+  app.use(
+    '/uploads',
+    express.static(getUploadsRootDir(), {
+      maxAge: '365d',
+      immutable: true,
+      index: false,
+      dotfiles: 'ignore',
     }),
   );
 

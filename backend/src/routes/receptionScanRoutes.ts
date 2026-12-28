@@ -9,7 +9,7 @@ import { prisma } from '../config/prisma.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
-import { isCloudinaryConfigured, uploadToCloudinary } from '../services/cloudinaryService.js';
+import { saveCompressedUpload } from '../services/localStorageService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { Errors } from '../utils/errors.js';
 
@@ -345,38 +345,33 @@ router.post(
           console.warn('[reception-scan] portrait crop skipped:', err instanceof Error ? err.message : err);
         }
       }
-      // Automatically upload Front ID & Guest Face Photo to Cloudinary when configured
-      if (isCloudinaryConfigured()) {
-        try {
-          const [frontUp, faceUp] = await Promise.all([
-            uploadToCloudinary({ data: cardImageBase64, folder: 'kyc', publicId: `${job.id}_front`, resourceType: 'image' }),
-            faceOut
-              ? uploadToCloudinary({ data: faceOut, folder: 'kyc', publicId: `${job.id}_face`, resourceType: 'image' })
-              : Promise.resolve(null),
-          ]);
-          frontOut = frontUp.secureUrl;
-          if (faceUp) faceOut = faceUp.secureUrl;
-        } catch (err) {
-          console.warn('[reception-scan] Cloudinary upload failed, falling back to inline preview:', err instanceof Error ? err.message : err);
-        }
+      // Auto-compress and store Front ID & Guest Face Photo locally on VPS
+      try {
+        const [frontUp, faceUp] = await Promise.all([
+          saveCompressedUpload({ data: cardImageBase64, folder: 'kyc', publicId: `${job.id}_front` }),
+          faceOut
+            ? saveCompressedUpload({ data: faceOut, folder: 'kyc', publicId: `${job.id}_face` })
+            : Promise.resolve(null),
+        ]);
+        frontOut = frontUp.secureUrl;
+        if (faceUp) faceOut = faceUp.secureUrl;
+      } catch (err) {
+        console.warn('[reception-scan] Local save failed, falling back to inline preview:', err instanceof Error ? err.message : err);
       }
       job.frontImageBase64 = frontOut;
       job.faceImageBase64 = faceOut;
       job.status = job.backImageBase64 ? 'COMPLETED' : 'PARTIAL';
     } else {
       let backOut = cardImageBase64;
-      if (isCloudinaryConfigured()) {
-        try {
-          const backUp = await uploadToCloudinary({
-            data: cardImageBase64,
-            folder: 'kyc',
-            publicId: `${job.id}_back`,
-            resourceType: 'image',
-          });
-          backOut = backUp.secureUrl;
-        } catch (err) {
-          console.warn('[reception-scan] Cloudinary back upload failed, falling back to inline preview:', err instanceof Error ? err.message : err);
-        }
+      try {
+        const backUp = await saveCompressedUpload({
+          data: cardImageBase64,
+          folder: 'kyc',
+          publicId: `${job.id}_back`,
+        });
+        backOut = backUp.secureUrl;
+      } catch (err) {
+        console.warn('[reception-scan] Local back save failed, falling back to inline preview:', err instanceof Error ? err.message : err);
       }
       job.backImageBase64 = backOut;
       job.status = job.frontImageBase64 ? 'COMPLETED' : 'PARTIAL';

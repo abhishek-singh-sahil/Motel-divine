@@ -29,7 +29,7 @@ function getConfigPath() {
 
 function loadConfig() {
   const defaults = {
-    backendUrl: (process.env.BACKEND_URL || 'https://api.moteldivine.in').replace(/\/$/, ''),
+    backendUrl: (process.env.BACKEND_URL || 'https://pms.moteldivine.in').replace(/\/$/, ''),
     businessId: (process.env.BUSINESS_ID || '').trim(),
     receptionKey: (process.env.RECEPTION_DESKTOP_KEY || '').trim(),
     printerMode: 'simulator',
@@ -180,10 +180,17 @@ function speakWelcome(name) {
 }
 
 function speakRoomQuery(payload) {
-  const room = payload?.roomNumber || 'Room';
-  const name = payload?.guestName || payload?.name || 'Guest';
-  const category = payload?.category || 'Request';
-  const message = payload?.message || '';
+  const rawRoom = String(
+    payload?.roomNumber || payload?.roomNo || payload?.roomName || payload?.room || '',
+  ).trim();
+  const room = rawRoom
+    ? /^room\b/i.test(rawRoom)
+      ? rawRoom
+      : `Room ${rawRoom}`
+    : 'Room';
+  const name = String(payload?.guestName || payload?.name || 'Guest').trim() || 'Guest';
+  const category = String(payload?.category || 'Request').trim() || 'Request';
+  const message = String(payload?.message || '').trim();
   const defaultTpl = 'Attention reception. {name} from {room} needs {category}. {message}';
   const savedTpl = currentConfig.roomVoiceTemplate && String(currentConfig.roomVoiceTemplate).trim();
   const isLegacyDefault =
@@ -191,8 +198,9 @@ function speakRoomQuery(payload) {
     savedTpl === 'Attention reception. {room}, {category}. {message}';
   const tpl = !savedTpl || isLegacyDefault ? defaultTpl : savedTpl;
   const spokenText = tpl
-    .replace(/\{name\}/gi, name)
-    .replace(/\{room\}/gi, room)
+    .replace(/\{guestName\}|\{guest\}|\{name\}/gi, name)
+    .replace(/\{roomNumber\}|\{room_number\}|\{roomNo\}|\{room\}/gi, room)
+    .replace(/\bRoom\s+Room\s+/gi, 'Room ')
     .replace(/\{category\}/gi, category)
     .replace(/\{message\}/gi, message);
   logJob('ROOM', spokenText, 'ok');
@@ -224,7 +232,7 @@ async function getEdgeVoices() {
       return cachedEdgeVoices;
     }
   } catch (err) {
-    pushLog('VOICE', `Failed to fetch Edge voices: ${err?.message || err}`, 'error');
+    logJob('VOICE', `Failed to fetch Edge voices: ${err?.message || err}`, 'error');
   }
   return FALLBACK_EDGE_VOICES;
 }
@@ -257,7 +265,7 @@ async function synthesizeSpeechEdge(text, voiceShortName) {
     });
     return await Promise.race([synthPromise, timeoutPromise]);
   } catch (err) {
-    pushLog('VOICE', `Edge TTS failed (${voice}): ${err?.message || err}`, 'error');
+    logJob('VOICE', `Edge TTS failed (${voice}): ${err?.message || err}`, 'error');
     return null;
   } finally {
     clearTimeout(timer);
@@ -432,8 +440,13 @@ async function normalizeImageToPngDataUrl(src) {
       }
       return str;
     }
-    if (/^https?:\/\//i.test(str)) {
-      const res = await fetch(str);
+    const fullImgUrl = /^https?:\/\//i.test(str)
+      ? str
+      : str.startsWith('/') && currentConfig?.backendUrl
+        ? `${currentConfig.backendUrl.replace(/\/$/, '')}${str}`
+        : null;
+    if (fullImgUrl) {
+      const res = await fetch(fullImgUrl);
       if (!res.ok) return null;
       const buf = Buffer.from(await res.arrayBuffer());
       const img = nativeImage.createFromBuffer(buf);
@@ -1116,7 +1129,7 @@ async function acknowledgeLog(logId) {
       'x-reception-key': currentConfig.receptionKey || 'hotmag_reception_2026',
     };
     const res = await fetch(
-      `${currentConfig.backendUrl}/api/logs/${encodeURIComponent(logId)}/ack`,
+      `${currentConfig.backendUrl}/api/channels/customer-logs/${encodeURIComponent(logId)}/ack`,
       {
         method: 'POST',
         headers,
@@ -1464,16 +1477,16 @@ async function fetchBackendJson(urlPath, options = {}) {
 }
 
 ipcMain.handle('agent:fetch-dashboard', async () => {
-  const [waRes, roomRes] = await Promise.all([
-    fetchBackendJson('/api/channels/whatsapp/leads'),
+  const [logRes, roomRes] = await Promise.all([
+    fetchBackendJson('/api/channels/customer-logs'),
     fetchBackendJson('/api/channels/room-queries'),
   ]);
-  const whatsappLogs = (waRes.leads || []).map((l) => ({
+  const whatsappLogs = (logRes.logs || []).map((l) => ({
     id: l.id,
-    name: l.guestName || 'Guest',
+    name: l.name || l.customerName || 'Guest',
     phone: l.phone || '',
-    checkInTime: l.createdAt,
-    message: l.message || '',
+    checkInTime: l.lastSeenAt || l.createdAt,
+    message: l.lastMessage || '',
   }));
   const roomQueries = (roomRes.queries || []).map((q) => ({
     id: q.id,
@@ -1488,19 +1501,19 @@ ipcMain.handle('agent:fetch-dashboard', async () => {
 });
 
 ipcMain.handle('agent:reprint-log', async (_e, logId) => {
-  await fetchBackendJson(`/api/logs/${encodeURIComponent(logId)}/reprint`, { method: 'POST' });
+  await fetchBackendJson(`/api/channels/customer-logs/${encodeURIComponent(logId)}/reprint`, { method: 'POST' });
   return { ok: true };
 });
 
 ipcMain.handle('agent:replay-room-query', async (_e, queryId) => {
-  await fetchBackendJson(`/api/room-queries/${encodeURIComponent(queryId)}/replay-voice`, {
+  await fetchBackendJson(`/api/channels/room-queries/${encodeURIComponent(queryId)}/replay-voice`, {
     method: 'POST',
   });
   return { ok: true };
 });
 
 ipcMain.handle('agent:reprint-room-query', async (_e, queryId) => {
-  await fetchBackendJson(`/api/room-queries/${encodeURIComponent(queryId)}/reprint`, {
+  await fetchBackendJson(`/api/channels/room-queries/${encodeURIComponent(queryId)}/reprint`, {
     method: 'POST',
   });
   return { ok: true };
@@ -1525,7 +1538,7 @@ ipcMain.handle('agent:test-voice', () => {
 ipcMain.handle('agent:test-print', async () => {
   let liveOffer = null;
   try {
-    const res = await fetchBackendJson('/api/logs/active-offer');
+    const res = await fetchBackendJson('/api/channels/offers/active');
     liveOffer = res?.offer || null;
   } catch {
     liveOffer = null;

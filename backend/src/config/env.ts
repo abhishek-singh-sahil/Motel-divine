@@ -24,10 +24,7 @@ const envSchema = z.object({
   RECEPTION_DESKTOP_KEY: z.string().default('hotmag_reception_2026'),
   WHATSAPP_VERIFY_TOKEN: z.string().default('hotmag_wa_verify_2026'),
   BUSINESS_ID: z.string().default(''),
-  CLOUDINARY_CLOUD_NAME: z.string().default(''),
-  CLOUDINARY_API_KEY: z.string().default(''),
-  CLOUDINARY_API_SECRET: z.string().default(''),
-  CLOUDINARY_FOLDER: z.string().default('motel-divine'),
+  UPLOADS_DIR: z.string().default(''),
 });
 
 const parsed = envSchema.parse(process.env);

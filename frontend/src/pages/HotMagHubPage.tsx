@@ -5,7 +5,6 @@ import {
   BellRing,
   CalendarCheck2,
   Clock,
-  KeyRound,
   MessageSquare,
   Printer,
   Radio,
@@ -294,7 +293,7 @@ export default function HotMagHubPage() {
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-2">
-                        {bookingLocked ? (
+                        {bookingLocked && (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#f7f3ec] border border-[#d4c0a5] text-[#6a5243]">
                             {log.bookingCheckedOut
                               ? 'Checked Out'
@@ -302,19 +301,6 @@ export default function HotMagHubPage() {
                                 ? `Booked (${log.bookedRoomName})`
                                 : 'Active Room'}
                           </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              navigate(
-                                `/book-room?source=WHATSAPP&name=${encodeURIComponent(log.name)}&phone=${encodeURIComponent(log.phone)}`,
-                              )
-                            }
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1B7B47] text-white hover:bg-[#156339] cursor-pointer"
-                          >
-                            <KeyRound className="w-3.5 h-3.5" />
-                            Book Room
-                          </button>
                         )}
                         <button
                           type="button"

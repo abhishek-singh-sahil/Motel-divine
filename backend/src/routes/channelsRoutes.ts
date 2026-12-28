@@ -618,7 +618,9 @@ router.post(
     emitHotelEvent('room:query', query);
     emitHotelEvent('room:query-voice', {
       id: query.id,
+      roomNumber: query.roomNumber,
       room: `Room ${query.roomNumber}`,
+      guestName: query.guestName,
       name: query.guestName,
       category: query.category,
       message: query.message,
@@ -853,6 +855,34 @@ router.post(
 );
 
 router.post(
+  '/customer-logs/:id/ack',
+  requireAuthOrDesktopKey,
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+    const updated = await prisma.customerLog.updateMany({
+      where: { id },
+      data: { printed: true },
+    });
+    if (updated.count === 0) {
+      await prisma.whatsAppLead.updateMany({
+        where: { id },
+        data: { voiceAnnounced: true, printed: true },
+      });
+    }
+    res.json({ ok: true });
+  }),
+);
+
+router.get(
+  '/offers/active',
+  requireAuthOrDesktopKey,
+  asyncHandler(async (_req, res) => {
+    const offer = await resolveActiveOffer();
+    res.json({ offer });
+  }),
+);
+
+router.post(
   '/room-queries/:id/replay-voice',
   requireAuthOrDesktopKey,
   asyncHandler(async (req, res) => {
@@ -860,7 +890,9 @@ router.post(
     if (!q) throw Errors.notFound('Room query not found');
     emitHotelEvent('room:query-voice', {
       id: q.id,
+      roomNumber: q.roomNumber,
       room: `Room ${q.roomNumber}`,
+      guestName: q.guestName,
       name: q.guestName,
       category: q.category,
       message: q.message,
