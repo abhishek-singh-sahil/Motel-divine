@@ -42,7 +42,7 @@ function pickCustomerKyc(kyc?: Record<string, unknown>) {
     const str = String(val).trim();
     if (URL_KYC_FIELDS.has(key)) {
       if (!str) continue;
-      if (!/^https?:\/\//i.test(str) || str.length > 1000) continue;
+      if (!/^(https?:\/\/|\/uploads\/)/i.test(str) || str.length > 1000) continue;
       out[key] = str;
     } else {
       out[key] = str;
@@ -69,6 +69,16 @@ const createBookingSchema = z.object({
   checkOutTime: z.string().trim().default('12:00 PM'),
   mealPlan: z.enum(['EP', 'CP', 'MAP', 'AP']).default('EP'),
   rateOverrides: z.record(z.string(), z.coerce.number().min(0)).optional(),
+  roomSlots: z
+    .array(
+      z.object({
+        roomId: z.string().min(1).max(64),
+        stayDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        rateCharged: z.coerce.number().min(0).optional(),
+      }),
+    )
+    .max(365)
+    .optional(),
   advanceAmount: z.coerce.number().min(0).default(0),
   paymentTxnType: z.string().trim().default('Cash'),
   usePreviousBalance: z.boolean().default(false),
@@ -173,23 +183,58 @@ router.post(
   validate({ body: createBookingSchema }),
   asyncHandler(async (req, res) => {
     const data = req.body as z.infer<typeof createBookingSchema>;
+    // Support exact per-(roomId, stayDate) slots (from Room Booking Status) OR uniform date range
+    const dedupedSlots = (() => {
+      if (!data.roomSlots || data.roomSlots.length === 0) return null;
+      const seen = new Set<string>();
+      const out: { roomId: string; stayDate: string; rateCharged?: number }[] = [];
+      for (const s of data.roomSlots) {
+        const key = `${s.roomId}__${s.stayDate}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(s);
+      }
+      return out;
+    })();
+
     const stayDates = enumerateStayDates(data.checkInDate, data.checkOutDate);
+    const targetRoomIds = dedupedSlots
+      ? Array.from(new Set(dedupedSlots.map((s) => s.roomId)))
+      : data.roomIds;
+
+    const addOneDay = (dateStr: string) => {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+    };
+
+    const effectiveCheckInDate = dedupedSlots
+      ? [...dedupedSlots.map((s) => s.stayDate)].sort()[0]
+      : data.checkInDate;
+    const effectiveCheckOutDate = dedupedSlots
+      ? addOneDay([...dedupedSlots.map((s) => s.stayDate)].sort().at(-1)!)
+      : data.checkOutDate;
 
     const created = await prisma.$transaction(async (tx) => {
       const rooms = await tx.room.findMany({
-        where: { id: { in: data.roomIds }, status: 'ACTIVE' },
+        where: { id: { in: targetRoomIds }, status: 'ACTIVE' },
       });
-      if (rooms.length !== data.roomIds.length) {
+      if (rooms.length !== targetRoomIds.length) {
         throw Errors.badRequest('One or more selected rooms are invalid or inactive');
       }
+      const roomById = new Map(rooms.map((r) => [r.id, r]));
 
-      // Check availability across ALL stayDates ("Book for Next All Days")
+      // Check availability across exact selected (roomId, stayDate) pairs
       const conflicts = await tx.bookingRoom.findMany({
-        where: {
-          roomId: { in: data.roomIds },
-          stayDate: { in: stayDates },
-          booking: { status: { in: ['BOOKED', 'CHECKED_IN'] } },
-        },
+        where: dedupedSlots
+          ? {
+              booking: { status: { in: ['BOOKED', 'CHECKED_IN'] } },
+              OR: dedupedSlots.map((s) => ({ roomId: s.roomId, stayDate: s.stayDate })),
+            }
+          : {
+              roomId: { in: data.roomIds },
+              stayDate: { in: stayDates },
+              booking: { status: { in: ['BOOKED', 'CHECKED_IN'] } },
+            },
         include: { room: true },
       });
 
@@ -202,10 +247,15 @@ router.post(
       // Allow advance BOOKING on a departing guest's checkout date (so ResAvenue & front desk
       // can accept the next guest), but block DIRECT CHECK-IN while the previous guest is still checked in.
       const today = todayIsoDate();
-      if (data.directCheckIn && data.checkInDate <= today) {
+      const todayRoomIds = dedupedSlots
+        ? Array.from(new Set(dedupedSlots.filter((s) => s.stayDate <= today).map((s) => s.roomId)))
+        : data.checkInDate <= today
+          ? data.roomIds
+          : [];
+      if (data.directCheckIn && todayRoomIds.length > 0) {
         const activeStayConflicts = await tx.bookingRoom.findMany({
           where: {
-            roomId: { in: data.roomIds },
+            roomId: { in: todayRoomIds },
             booking: {
               status: 'CHECKED_IN',
               checkInDate: { lte: today },
@@ -229,6 +279,7 @@ router.post(
       const phoneDigits = (data.bookedByMobile || data.arrivalCustomerMobile || '').replace(/\D/g, '');
       const phone10 = phoneDigits.length > 10 ? phoneDigits.slice(-10) : phoneDigits;
       if (phone10.length >= 7) {
+        const kycData = pickCustomerKyc(data.customerKyc);
         const existingCustomer = await tx.customer.findFirst({
           where: {
             OR: [{ mobileNumber: { endsWith: phone10 } }, { phoneNumber: { endsWith: phone10 } }],
@@ -237,6 +288,14 @@ router.post(
         });
         if (existingCustomer) {
           customerId = existingCustomer.id;
+          // Persist newly uploaded/scanned photo or IDs onto the existing customer too
+          const kycUpdate: Record<string, string> = {};
+          for (const k of ['idFrontUrl', 'idBackUrl', 'facePhotoUrl']) {
+            if (kycData[k]) kycUpdate[k] = kycData[k];
+          }
+          if (Object.keys(kycUpdate).length > 0) {
+            await tx.customer.update({ where: { id: existingCustomer.id }, data: kycUpdate });
+          }
         } else {
           const newCust = await tx.customer.create({
             data: {
@@ -246,7 +305,7 @@ router.post(
               company: data.bookedByCompany,
               address: data.address,
               source: data.source,
-              ...pickCustomerKyc(data.customerKyc),
+              ...kycData,
             },
           });
           customerId = newCust.id;
@@ -261,16 +320,31 @@ router.post(
       }[] = [];
 
       let totalRoomAmount = 0;
-      for (const room of rooms) {
-        const rateCharged = data.rateOverrides?.[room.id] ?? room.baseRate;
-        for (const stayDate of stayDates) {
+      if (dedupedSlots) {
+        for (const slot of dedupedSlots) {
+          const room = roomById.get(slot.roomId)!;
+          const rateCharged =
+            slot.rateCharged ?? data.rateOverrides?.[room.id] ?? room.baseRate;
           bookingRoomRows.push({
             roomId: room.id,
             actualRate: room.baseRate,
             rateCharged,
-            stayDate,
+            stayDate: slot.stayDate,
           });
           totalRoomAmount += rateCharged;
+        }
+      } else {
+        for (const room of rooms) {
+          const rateCharged = data.rateOverrides?.[room.id] ?? room.baseRate;
+          for (const stayDate of stayDates) {
+            bookingRoomRows.push({
+              roomId: room.id,
+              actualRate: room.baseRate,
+              rateCharged,
+              stayDate,
+            });
+            totalRoomAmount += rateCharged;
+          }
         }
       }
 
@@ -290,8 +364,8 @@ router.post(
           address: data.address,
           instructions: data.instructions,
           printoutRemarks: data.printoutRemarks,
-          checkInDate: data.checkInDate,
-          checkOutDate: data.checkOutDate,
+          checkInDate: effectiveCheckInDate,
+          checkOutDate: effectiveCheckOutDate,
           checkInTime: data.checkInTime,
           checkOutTime: data.checkOutTime,
           mealPlan: data.mealPlan,
@@ -385,11 +459,11 @@ router.post(
       return booking;
     });
 
-    emitHotelEvent('rooms:updated', { date: data.checkInDate });
+    emitHotelEvent('rooms:updated', { date: effectiveCheckInDate });
     triggerResAvenueInventorySync({
       trigger: data.isInhouse ? 'INHOUSE_LOCK' : data.directCheckIn ? 'DIRECT_CHECKIN' : 'BOOKING_CREATED',
-      startDate: data.checkInDate,
-      endDate: data.checkOutDate,
+      startDate: effectiveCheckInDate,
+      endDate: effectiveCheckOutDate,
     });
     res.status(201).json({ booking: created });
   }),

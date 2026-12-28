@@ -108,8 +108,9 @@ export default function BookingStatusPage() {
     const checkIn = selectedDates[0] || startDate;
     const lastDate = selectedDates[selectedDates.length - 1] || checkIn;
     const checkOut = addDays(lastDate, 1);
+    const slotsParam = selectedCells.map((k) => k.replace('__', ':')).join(',');
     navigate(
-      `/book-room?rooms=${selectedRoomIds.join(',')}&date=${checkIn}&checkOut=${checkOut}`,
+      `/book-room?rooms=${selectedRoomIds.join(',')}&date=${checkIn}&checkOut=${checkOut}&slots=${encodeURIComponent(slotsParam)}`,
     );
   };
 

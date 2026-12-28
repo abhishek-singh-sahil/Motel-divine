@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarPlus, Search } from 'lucide-react';
+import { CalendarPlus, Search, Trash2 } from 'lucide-react';
 import { formatBalanceLabel, useCustomerBalance } from '../hooks/useCustomerBalance';
 import { apiFetch } from '../services/apiClient';
 import { BoldDatePicker } from '../components/BoldDatePicker';
+import { formatDateDDMMMYYYY } from '../utils/dates';
 import { BOOKING_SOURCES, MEAL_PLANS, PAYMENT_MODES } from '../types';
 
 interface RoomRecord {
@@ -24,6 +25,12 @@ interface CustomerRecord {
   address: string;
 }
 
+interface PerRoomRange {
+  roomId: string;
+  checkInDate: string;
+  checkOutDate: string;
+}
+
 function addDays(dateStr: string, days: number) {
   const [y, m, d] = dateStr.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
@@ -36,9 +43,68 @@ function diffDays(startStr: string, endStr: string): number {
   return Math.max(0, Math.round(ms / 86_400_000));
 }
 
+function enumerateDates(startStr: string, endStr: string): string[] {
+  const count = Math.max(1, diffDays(startStr, endStr));
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) {
+    out.push(addDays(startStr, i));
+  }
+  return out;
+}
+
 function todayStr() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Group exact (roomId, stayDate) slots from Room Booking Status into clean rows
+ * (consecutive dates for the same room merge into one range row; non-consecutive become separate rows).
+ */
+function parseInitialRanges(
+  slotsRaw: string,
+  fallbackRoomIds: string[],
+  fallbackIn: string,
+  fallbackOut: string,
+): PerRoomRange[] {
+  if (!slotsRaw.trim()) {
+    return fallbackRoomIds.map((roomId) => ({
+      roomId,
+      checkInDate: fallbackIn,
+      checkOutDate: fallbackOut,
+    }));
+  }
+
+  const byRoom = new Map<string, string[]>();
+  const roomOrder: string[] = [];
+  for (const part of slotsRaw.split(',')) {
+    const [roomId, date] = part.split(':').map((s) => s.trim());
+    if (!roomId || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) continue;
+    if (!byRoom.has(roomId)) {
+      byRoom.set(roomId, []);
+      roomOrder.push(roomId);
+    }
+    const arr = byRoom.get(roomId)!;
+    if (!arr.includes(date)) arr.push(date);
+  }
+
+  const ranges: PerRoomRange[] = [];
+  for (const roomId of roomOrder) {
+    const dates = byRoom.get(roomId)!.sort();
+    let runStart = dates[0];
+    let prev = dates[0];
+    for (let i = 1; i < dates.length; i++) {
+      if (dates[i] === addDays(prev, 1)) {
+        prev = dates[i];
+      } else {
+        ranges.push({ roomId, checkInDate: runStart, checkOutDate: addDays(prev, 1) });
+        runStart = dates[i];
+        prev = dates[i];
+      }
+    }
+    ranges.push({ roomId, checkInDate: runStart, checkOutDate: addDays(prev, 1) });
+  }
+  return ranges;
 }
 
 export default function BookRoomPage() {
@@ -47,8 +113,13 @@ export default function BookRoomPage() {
   const initialRooms = (params.get('rooms') || '').split(',').filter(Boolean);
   const initialDate = params.get('date') || todayStr();
   const initialOut = params.get('checkOut') || addDays(initialDate, 1);
+  const slotsParam = params.get('slots') || '';
+  const hasCustomSlots = slotsParam.trim().length > 0;
 
-  const [selectedRoomIds, setSelectedRoomIds] = useState<string[]>(initialRooms);
+  const [roomRanges, setRoomRanges] = useState<PerRoomRange[]>(() =>
+    parseInitialRanges(slotsParam, initialRooms, initialDate, initialOut),
+  );
+  const [usePerRoomDates, setUsePerRoomDates] = useState<boolean>(hasCustomSlots);
   const [source, setSource] = useState<string>(params.get('source') || 'SELF');
   const [bookedByName, setBookedByName] = useState(params.get('name') || '');
   const [bookedByMobile, setBookedByMobile] = useState(params.get('phone') || '');
@@ -63,10 +134,28 @@ export default function BookRoomPage() {
   const [checkOutDate, setCheckOutDate] = useState(initialOut);
   const nights = Math.max(1, diffDays(checkInDate, checkOutDate));
 
+  const applyGlobalDates = (nextIn: string, nextOut: string) => {
+    setCheckInDate(nextIn);
+    setCheckOutDate(nextOut);
+    setUsePerRoomDates(false);
+    setRoomRanges((prev) => {
+      // Collapse duplicate rows for the same room when switching back to uniform stay dates
+      const seen = new Set<string>();
+      const next: PerRoomRange[] = [];
+      for (const r of prev) {
+        if (seen.has(r.roomId)) continue;
+        seen.add(r.roomId);
+        next.push({ roomId: r.roomId, checkInDate: nextIn, checkOutDate: nextOut });
+      }
+      return next;
+    });
+  };
+
   const updateNights = (nextNights: number) => {
     const clamped = Math.max(1, Math.min(365, nextNights));
-    setCheckOutDate(addDays(checkInDate, clamped));
+    applyGlobalDates(checkInDate, addDays(checkInDate, clamped));
   };
+
   const [checkInTime, setCheckInTime] = useState('12:00 PM');
   const [checkOutTime, setCheckOutTime] = useState('12:00 PM');
   const [mealPlan, setMealPlan] = useState<'EP' | 'CP' | 'MAP' | 'AP'>('EP');
@@ -99,15 +188,45 @@ export default function BookRoomPage() {
     enabled: customerSearch.trim().length >= 2,
   });
 
-  const selectedRooms = useMemo(
-    () => (roomsData?.rooms ?? []).filter((r) => selectedRoomIds.includes(r.id)),
-    [roomsData?.rooms, selectedRoomIds],
+  const roomMap = useMemo(
+    () => new Map((roomsData?.rooms ?? []).map((r) => [r.id, r])),
+    [roomsData?.rooms],
+  );
+
+  const selectedRoomIds = useMemo(
+    () => Array.from(new Set(roomRanges.map((r) => r.roomId))),
+    [roomRanges],
   );
 
   const toggleRoom = (id: string) => {
-    setSelectedRoomIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    setRoomRanges((prev) => {
+      if (prev.some((x) => x.roomId === id)) {
+        return prev.filter((x) => x.roomId !== id);
+      }
+      return [...prev, { roomId: id, checkInDate, checkOutDate }];
+    });
+  };
+
+  const updateRowDate = (rowIdx: number, field: 'checkInDate' | 'checkOutDate', value: string) => {
+    setUsePerRoomDates(true);
+    setRoomRanges((prev) =>
+      prev.map((row, idx) => {
+        if (idx !== rowIdx) return row;
+        if (field === 'checkInDate') {
+          const rowNights = Math.max(1, diffDays(row.checkInDate, row.checkOutDate));
+          const nextOut = value >= row.checkOutDate ? addDays(value, rowNights) : row.checkOutDate;
+          return { ...row, checkInDate: value, checkOutDate: nextOut };
+        }
+        return {
+          ...row,
+          checkOutDate: value <= row.checkInDate ? addDays(row.checkInDate, 1) : value,
+        };
+      }),
     );
+  };
+
+  const removeRow = (rowIdx: number) => {
+    setRoomRanges((prev) => prev.filter((_, idx) => idx !== rowIdx));
   };
 
   const applyCustomer = (c: CustomerRecord) => {
@@ -121,6 +240,30 @@ export default function BookRoomPage() {
     setCustomerSearch('');
   };
 
+  const roomRowsWithMeta = useMemo(() => {
+    return roomRanges
+      .map((row, idx) => {
+        const room = roomMap.get(row.roomId);
+        if (!room) return null;
+        const rowKey = `${row.roomId}__${row.checkInDate}__${idx}`;
+        const rowNights = Math.max(1, diffDays(row.checkInDate, row.checkOutDate));
+        const rate = rateOverrides[rowKey] ?? rateOverrides[row.roomId] ?? room.baseRate;
+        return {
+          ...row,
+          idx,
+          rowKey,
+          room,
+          rowNights,
+          rate,
+          rowTotal: rate * rowNights,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+  }, [roomRanges, roomMap, rateOverrides]);
+
+  const totalRoomNights = roomRowsWithMeta.reduce((sum, r) => sum + r.rowNights, 0);
+  const stayTotalAmount = roomRowsWithMeta.reduce((sum, r) => sum + r.rowTotal, 0);
+
   const submitBooking = async (autoCheckIn: boolean) => {
     setError('');
     if (selectedRoomIds.length === 0) {
@@ -129,10 +272,21 @@ export default function BookRoomPage() {
     }
     setSubmitting(true);
     try {
+      const roomSlots = roomRowsWithMeta.flatMap((row) =>
+        enumerateDates(row.checkInDate, row.checkOutDate).map((stayDate) => ({
+          roomId: row.roomId,
+          stayDate,
+          rateCharged: row.rate,
+        })),
+      );
+      const minIn = roomRowsWithMeta.map((r) => r.checkInDate).sort()[0] || checkInDate;
+      const maxOut = roomRowsWithMeta.map((r) => r.checkOutDate).sort().at(-1) || checkOutDate;
+
       const res = await apiFetch<{ booking: { id: string } }>('/api/bookings', {
         method: 'POST',
         body: JSON.stringify({
           roomIds: selectedRoomIds,
+          roomSlots: usePerRoomDates ? roomSlots : undefined,
           source,
           bookedByName,
           bookedByMobile,
@@ -143,8 +297,8 @@ export default function BookRoomPage() {
           address,
           instructions,
           printoutRemarks,
-          checkInDate,
-          checkOutDate,
+          checkInDate: usePerRoomDates ? minIn : checkInDate,
+          checkOutDate: usePerRoomDates ? maxOut : checkOutDate,
           checkInTime,
           checkOutTime,
           mealPlan,
@@ -169,11 +323,6 @@ export default function BookRoomPage() {
     await submitBooking(false);
   };
 
-  const stayTotalAmount = selectedRooms.reduce(
-    (sum, r) => sum + (rateOverrides[r.id] ?? r.baseRate) * nights,
-    0,
-  );
-
   return (
     <div className="w-full space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -183,14 +332,14 @@ export default function BookRoomPage() {
         </h1>
         <div className="flex items-center gap-1.5 text-xs">
           <span className="text-slate-500 font-medium">Quick Stay:</span>
-          {[1, 2, 3, 5, 7].map((nights) => (
+          {[1, 2, 3, 5, 7].map((n) => (
             <button
-              key={nights}
+              key={n}
               type="button"
-              onClick={() => setCheckOutDate(addDays(checkInDate, nights))}
-              className="px-2 py-1 rounded bg-slate-200 hover:bg-slate-300 font-semibold text-slate-800"
+              onClick={() => applyGlobalDates(checkInDate, addDays(checkInDate, n))}
+              className="px-2 py-1 rounded bg-slate-200 hover:bg-slate-300 font-semibold text-slate-800 cursor-pointer"
             >
-              +{nights}D
+              +{n}D
             </button>
           ))}
         </div>
@@ -206,7 +355,7 @@ export default function BookRoomPage() {
         {/* Room Selection */}
         <div className="bg-white rounded-xl border border-slate-200 p-4">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
-            1. Selected Rooms ({selectedRooms.length})
+            1. Selected Rooms ({selectedRoomIds.length})
           </div>
           <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
             {(roomsData?.rooms ?? []).map((r) => {
@@ -373,171 +522,228 @@ export default function BookRoomPage() {
           </div>
         </div>
 
-        {/* Dates, Rates & Advance Payment */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
-            3. Stay Dates, Room Rates & Advance Payment
+        {/* Dates, Per-Room Booking Detail Table & Advance Payment */}
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+          <div className="bg-emerald-600 text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+            <span>3. Booking Detail — Stay Dates, Room Rates &amp; Advance Payment</span>
+            <span className="bg-white/95 text-rose-600 px-2.5 py-0.5 rounded-full text-[11px] font-black">
+              Booking Date - {formatDateDDMMMYYYY(todayStr())}
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Check-In Date</label>
-              <BoldDatePicker
-                required
-                value={checkInDate}
-                onChange={(newIn) => {
-                  setCheckInDate(newIn);
-                  setCheckOutDate(addDays(newIn, nights));
-                }}
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Nights</label>
-              <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white">
-                <button
-                  type="button"
-                  onClick={() => updateNights(nights - 1)}
-                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 font-bold text-slate-800 cursor-pointer"
-                  aria-label="Decrease nights"
+          <div className="p-4 space-y-3">
+            {/* Global Dates / Nights Bar (updates all rows uniformly if adjusted) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Check-In Date</label>
+                <BoldDatePicker
+                  required
+                  value={checkInDate}
+                  onChange={(newIn) => applyGlobalDates(newIn, addDays(newIn, nights))}
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Nights</label>
+                <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white">
+                  <button
+                    type="button"
+                    onClick={() => updateNights(nights - 1)}
+                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 font-bold text-slate-800 cursor-pointer"
+                    aria-label="Decrease nights"
+                  >
+                    −
+                  </button>
+                  <span className="flex-1 text-center font-bold text-slate-900">
+                    {nights} {nights === 1 ? 'Night' : 'Nights'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => updateNights(nights + 1)}
+                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 font-bold text-slate-800 cursor-pointer"
+                    aria-label="Increase nights"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Check-Out Date</label>
+                <BoldDatePicker
+                  required
+                  min={addDays(checkInDate, 1)}
+                  value={checkOutDate}
+                  onChange={(nextOut) => applyGlobalDates(checkInDate, nextOut)}
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Check-In Time</label>
+                <input
+                  type="text"
+                  value={checkInTime}
+                  onChange={(e) => setCheckInTime(e.target.value)}
+                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Check-Out Time</label>
+                <input
+                  type="text"
+                  value={checkOutTime}
+                  onChange={(e) => setCheckOutTime(e.target.value)}
+                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Meal Plan</label>
+                <select
+                  value={mealPlan}
+                  onChange={(e) => setMealPlan(e.target.value as 'EP' | 'CP' | 'MAP' | 'AP')}
+                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
                 >
-                  −
-                </button>
-                <span className="flex-1 text-center font-bold text-slate-900">
-                  {nights} {nights === 1 ? 'Night' : 'Nights'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => updateNights(nights + 1)}
-                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 font-bold text-slate-800 cursor-pointer"
-                  aria-label="Increase nights"
-                >
-                  +
-                </button>
+                  {MEAL_PLANS.map((m) => (
+                    <option key={m.code} value={m.code}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Check-Out Date</label>
-              <BoldDatePicker
-                required
-                min={addDays(checkInDate, 1)}
-                value={checkOutDate}
-                onChange={setCheckOutDate}
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Check-In Time</label>
-              <input
-                type="text"
-                value={checkInTime}
-                onChange={(e) => setCheckInTime(e.target.value)}
-                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Check-Out Time</label>
-              <input
-                type="text"
-                value={checkOutTime}
-                onChange={(e) => setCheckOutTime(e.target.value)}
-                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Meal Plan</label>
-              <select
-                value={mealPlan}
-                onChange={(e) => setMealPlan(e.target.value as 'EP' | 'CP' | 'MAP' | 'AP')}
-                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
-              >
-                {MEAL_PLANS.map((m) => (
-                  <option key={m.code} value={m.code}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
 
-          {selectedRooms.length > 0 && (
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-xs">
-                <thead className="bg-slate-100">
-                  <tr>
-                    <th className="p-2 text-left">Room</th>
-                    <th className="p-2 text-left">Category</th>
-                    <th className="p-2 text-right">Actual Rate</th>
-                    <th className="p-2 text-right">Rate / Night</th>
-                    <th className="p-2 text-right">Total ({nights}N)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {selectedRooms.map((r) => {
-                    const rate = rateOverrides[r.id] ?? r.baseRate;
-                    return (
-                      <tr key={r.id} className="border-t border-slate-200">
-                        <td className="p-2 font-bold">{r.roomNumber}</td>
-                        <td className="p-2">{r.categoryName}</td>
-                        <td className="p-2 text-right">₹{r.baseRate}</td>
+            {usePerRoomDates && (
+              <div className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-900">
+                Custom per-room dates active from Room Booking Status — each room below keeps its
+                own Check-In &amp; Check-Out date (you can edit any row individually, or use the
+                top dates/nights bar to reset all rooms to the same dates).
+              </div>
+            )}
+
+            {/* Old-Software Style Booking Detail Table with Per-Room Dates & Discounted Rate */}
+            {roomRowsWithMeta.length > 0 && (
+              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                <table className="w-full text-xs">
+                  <thead className="bg-emerald-50 text-emerald-950 font-extrabold">
+                    <tr>
+                      <th className="p-2.5 text-left">Room No</th>
+                      <th className="p-2.5 text-left">Check In Date</th>
+                      <th className="p-2.5 text-left">Check Out Date</th>
+                      <th className="p-2.5 text-right">Actual Rate</th>
+                      <th className="p-2.5 text-right">Rate (Discounted)</th>
+                      <th className="p-2.5 text-right">Row Total</th>
+                      <th className="p-2.5 text-center w-10"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {roomRowsWithMeta.map((row) => (
+                      <tr key={row.rowKey} className="border-t border-slate-200 hover:bg-slate-50">
+                        <td className="p-2 font-bold text-slate-900">
+                          {row.room.roomNumber}{' '}
+                          <span className="font-semibold text-slate-500">
+                            ({row.room.categoryName})
+                          </span>
+                        </td>
+                        <td className="p-2 min-w-[140px]">
+                          <BoldDatePicker
+                            value={row.checkInDate}
+                            onChange={(val) => updateRowDate(row.idx, 'checkInDate', val)}
+                          />
+                        </td>
+                        <td className="p-2 min-w-[140px]">
+                          <BoldDatePicker
+                            min={addDays(row.checkInDate, 1)}
+                            value={row.checkOutDate}
+                            onChange={(val) => updateRowDate(row.idx, 'checkOutDate', val)}
+                          />
+                        </td>
+                        <td className="p-2 text-right font-semibold text-slate-600">
+                          ₹{row.room.baseRate.toFixed(1)}
+                        </td>
                         <td className="p-2 text-right">
                           <input
                             type="number"
                             min={0}
-                            value={rate}
-                            onChange={(e) =>
+                            step="0.5"
+                            value={row.rate}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
                               setRateOverrides((prev) => ({
                                 ...prev,
-                                [r.id]: Number(e.target.value),
-                              }))
-                            }
-                            className="w-28 px-2 py-1 text-right border border-slate-300 rounded"
+                                [row.rowKey]: v,
+                                [row.roomId]: v,
+                              }));
+                            }}
+                            className="w-28 px-2 py-1 text-right border border-slate-300 rounded font-semibold"
                           />
                         </td>
-                        <td className="p-2 text-right font-bold text-emerald-700">
-                          ₹{(rate * nights).toFixed(2)}
+                        <td className="p-2 text-right font-bold text-emerald-700 whitespace-nowrap">
+                          ₹{row.rowTotal.toFixed(2)}{' '}
+                          <span className="text-[10px] text-slate-400">({row.rowNights}N)</span>
+                        </td>
+                        <td className="p-2 text-center">
+                          <button
+                            type="button"
+                            onClick={() => removeRow(row.idx)}
+                            className="p-1 text-rose-500 hover:bg-rose-50 rounded cursor-pointer"
+                            title="Remove room row"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-2">
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Advance Payment (₹)</label>
-              <input
-                type="number"
-                min={0}
-                value={advanceAmount}
-                onChange={(e) => setAdvanceAmount(Number(e.target.value))}
-                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Transaction Type</label>
-              <select
-                value={paymentTxnType}
-                onChange={(e) => setPaymentTxnType(e.target.value)}
-                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
-              >
-                {PAYMENT_MODES.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex items-end pb-1.5">
-              <label className="inline-flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
+            {/* Payment Row matching old software */}
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs pt-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Advance Payment (₹)</label>
                 <input
-                  type="checkbox"
-                  checked={directCheckIn}
-                  onChange={(e) => setDirectCheckIn(e.target.checked)}
-                  className="w-4 h-4 accent-blue-600"
+                  type="number"
+                  min={0}
+                  value={advanceAmount}
+                  onChange={(e) => setAdvanceAmount(Number(e.target.value))}
+                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"
                 />
-                Direct Check-In Immediately
-              </label>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Transaction Type</label>
+                <select
+                  value={paymentTxnType}
+                  onChange={(e) => setPaymentTxnType(e.target.value)}
+                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"
+                >
+                  {PAYMENT_MODES.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex items-end pb-1.5">
+                <label className="inline-flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={usePreviousBalance}
+                    onChange={(e) => setUsePreviousBalance(e.target.checked)}
+                    disabled={!prevCustFound || prevBalance === 0}
+                    className="w-4 h-4 accent-emerald-600"
+                  />
+                  Use Previous Balance
+                </label>
+              </div>
+              <div className="flex items-end pb-1.5">
+                <label className="inline-flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={directCheckIn}
+                    onChange={(e) => setDirectCheckIn(e.target.checked)}
+                    className="w-4 h-4 accent-blue-600"
+                  />
+                  Direct Check-In Immediately
+                </label>
+              </div>
             </div>
           </div>
         </div>
@@ -545,10 +751,10 @@ export default function BookRoomPage() {
         <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <span>
-              Rooms: <strong>{selectedRooms.length}</strong>
+              Rooms: <strong>{selectedRoomIds.length}</strong>
             </span>
             <span>
-              Nights: <strong>{nights}</strong>
+              Room-Nights: <strong>{totalRoomNights}</strong>
             </span>
             <span>
               Stay Total: <strong className="text-slate-900">₹{stayTotalAmount.toFixed(2)}</strong>
@@ -570,16 +776,6 @@ export default function BookRoomPage() {
                 {prevBalLoading ? '...' : formatBalanceLabel(prevBalance)}
               </strong>
             </span>
-            {prevCustFound && prevBalance !== 0 && (
-              <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={usePreviousBalance}
-                  onChange={(e) => setUsePreviousBalance(e.target.checked)}
-                />
-                Use Previous Balance
-              </label>
-            )}
             <span>
               Balance Due:{' '}
               <strong className="text-rose-600">
@@ -598,7 +794,7 @@ export default function BookRoomPage() {
             <button
               type="button"
               onClick={() => navigate('/home')}
-              className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
             >
               Cancel
             </button>
