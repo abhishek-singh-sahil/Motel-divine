@@ -50,50 +50,41 @@ export default function PublicRoomAssistantPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const recognitionRef = useRef<any>(null);
 
-  // Exact HotMag 2x3 quick-link grid with dynamic origin for /motelmenu
-  const roomQuickLinks = [
-    {
-      label: 'For room',
-      sub: 'Tariff & Stay',
-      href: 'https://www.moteldivine.co.in/rooms',
-      icon: BedDouble,
-      tone: 'bg-amber-50 border-amber-200/80 text-amber-700',
-    },
-    {
-      label: 'For party',
-      sub: 'Banquet Plans',
-      href: 'https://www.moteldivine.co.in/party',
-      icon: PartyPopper,
-      tone: 'bg-rose-50 border-rose-200/80 text-rose-700',
-    },
-    {
-      label: 'Family meals',
-      sub: 'Dining Menu',
-      href: 'https://www.moteldivine.co.in/food',
-      icon: UtensilsCrossed,
-      tone: 'bg-emerald-50 border-emerald-200/80 text-emerald-700',
-    },
-    {
-      label: 'Bar Menu',
-      sub: 'Drinks & Spirits',
-      href: 'https://www.moteldivine.co.in/bar',
-      icon: Wine,
-      tone: 'bg-violet-50 border-violet-200/80 text-violet-700',
-    },
-    {
-      label: 'EMI Offers',
-      sub: 'Easy Plans',
-      href: 'https://www.moteldivine.co.in/others',
-      icon: BadgePercent,
-      tone: 'bg-sky-50 border-sky-200/80 text-sky-700',
-    },
-    {
-      label: 'Food Menu',
-      sub: 'Full Catalogue',
-      href: `${window.location.origin}/motelmenu`,
-      icon: BookOpen,
-      tone: 'bg-teal-50 border-teal-200/80 text-teal-700',
-    },
+  // Exact requested 2x3 quick grid:
+  // Row 1: Food Menu | Mic (Speak to Order)
+  // Row 2: Bar Menu  | Family Meals
+  // Row 3: Room Offer | Party Offer
+  // (And EMI Plans sits in the full-width slot below!)
+  const emiLink = {
+    label: 'EMI Plans',
+    sub: 'Easy Monthly Plans',
+    href: 'https://www.moteldivine.co.in/others',
+    icon: BadgePercent,
+  };
+
+  // Scattered random-look repeating crest wallpaper (WhatsApp-style doodle BG)
+  const crestWallpaperTiles = [
+    { top: '3%', left: '4%', size: 42, rot: -18 },
+    { top: '5%', left: '38%', size: 34, rot: 22 },
+    { top: '4%', left: '72%', size: 44, rot: -10 },
+    { top: '16%', left: '18%', size: 36, rot: 16 },
+    { top: '17%', left: '56%', size: 40, rot: -26 },
+    { top: '15%', left: '84%', size: 32, rot: 28 },
+    { top: '29%', left: '6%', size: 38, rot: 12 },
+    { top: '30%', left: '36%', size: 44, rot: -14 },
+    { top: '31%', left: '70%', size: 36, rot: 24 },
+    { top: '43%', left: '20%', size: 42, rot: -22 },
+    { top: '45%', left: '54%', size: 34, rot: 15 },
+    { top: '44%', left: '82%', size: 40, rot: -12 },
+    { top: '57%', left: '5%', size: 34, rot: 26 },
+    { top: '58%', left: '40%', size: 42, rot: -20 },
+    { top: '59%', left: '72%', size: 38, rot: 14 },
+    { top: '71%', left: '16%', size: 40, rot: -16 },
+    { top: '72%', left: '54%', size: 44, rot: 20 },
+    { top: '70%', left: '84%', size: 34, rot: -28 },
+    { top: '84%', left: '7%', size: 42, rot: 18 },
+    { top: '86%', left: '38%', size: 36, rot: -12 },
+    { top: '85%', left: '70%', size: 40, rot: 24 },
   ];
 
   useEffect(() => {
@@ -357,54 +348,176 @@ export default function PublicRoomAssistantPage() {
   }
 
   return (
-    <div className="h-[100dvh] w-full bg-gradient-to-b from-[#0E2419] via-[#133123] to-[#0A1912] flex items-center justify-center sm:p-4 overflow-hidden">
-      <div className="h-full sm:h-[92dvh] sm:max-h-[780px] w-full sm:max-w-md bg-[#F6FAF7] sm:rounded-[32px] sm:border sm:border-white/15 shadow-2xl flex flex-col justify-between p-4 sm:p-5 overflow-hidden">
+    <div className="h-[100dvh] w-full bg-[#DAD4CA] sm:bg-gradient-to-b sm:from-[#1f2c27] sm:via-[#17211d] sm:to-[#0f1714] flex items-center justify-center sm:p-4 overflow-hidden">
+      <div className="relative h-full sm:h-[92dvh] sm:max-h-[790px] w-full sm:max-w-md bg-[#EFEAE2] sm:rounded-[32px] sm:border sm:border-white/20 shadow-2xl flex flex-col justify-between p-4 sm:p-5 overflow-hidden">
+        {/* WhatsApp-style repeating Motel Divine crest doodle wallpaper */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+        >
+          {crestWallpaperTiles.map((t, idx) => (
+            <img
+              key={idx}
+              src="/motel-divine-crest.png"
+              alt=""
+              className="absolute object-contain opacity-[0.065]"
+              style={{
+                top: t.top,
+                left: t.left,
+                width: `${t.size}px`,
+                height: `${t.size}px`,
+                transform: `rotate(${t.rot}deg)`,
+              }}
+            />
+          ))}
+        </div>
+
         {/* Header */}
-        <div className="shrink-0 text-center space-y-1 pt-0.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#DCFCE7] border border-[#86EFAC]/70">
-            <span className="h-2 w-2 rounded-full bg-[#16A34A] animate-pulse" />
-            <span className="text-[11px] font-extrabold tracking-wider text-[#166534] uppercase">
+        <div className="relative z-10 shrink-0 text-center space-y-1 pt-0.5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-[#d6cec0] shadow-xs">
+            <span className="h-2 w-2 rounded-full bg-[#00A884] animate-pulse" />
+            <span className="text-[11px] font-extrabold tracking-wider text-[#075E54] uppercase">
               {roomBadge}
             </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0F2A1D] uppercase truncate">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#111B21] uppercase truncate">
             {businessName}
           </h1>
-          <p className="text-xs font-medium text-[#52655B]">
-            Welcome! Explore our catalogue or send a request below
+          <p className="text-xs font-medium text-[#54656F]">
+            Welcome! Explore our menu or speak/type a request below
           </p>
         </div>
 
-        {/* 6 Full-Fit Catalogue & Menu Buttons (2x3 Grid) */}
-        <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-3 gap-2.5 py-3">
-          {roomQuickLinks.map((item) => {
-            const Icon = item.icon;
-            return (
-              <a
-                key={item.href}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col justify-center items-start gap-1.5 rounded-2xl border border-[#DCE6DF] bg-white px-3.5 py-2.5 shadow-sm hover:border-[#1B7B47] hover:shadow-md transition-all active:scale-[0.98]"
+        {/* 6 Centered Light Pastel Buttons (2x3 Grid):
+            1. Food Menu   | 2. Speak to Order (Mic)
+            3. Bar Menu    | 4. Family Meals
+            5. Room Offer  | 6. Party Offer */}
+        <div className="relative z-10 flex-1 min-h-0 grid grid-cols-2 grid-rows-3 gap-2.5 py-3">
+          {/* 1. Food Menu */}
+          <a
+            href={`${window.location.origin}/motelmenu`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-teal-200 bg-teal-50/95 hover:bg-teal-100/90 px-3 py-2.5 shadow-sm transition-all active:scale-[0.97]"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 border border-teal-300/80 text-teal-700">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 w-full">
+              <div className="text-[13px] font-extrabold text-teal-900 truncate">Food Menu</div>
+              <div className="text-[10px] font-semibold text-teal-700/80 truncate">Full Catalogue</div>
+            </div>
+          </a>
+
+          {/* 2. Mic Button (Speak to Order) */}
+          <button
+            type="button"
+            onClick={handleVoiceToggle}
+            disabled={submitting}
+            className={`flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border px-3 py-2.5 shadow-sm transition-all active:scale-[0.97] cursor-pointer ${
+              listening
+                ? 'bg-red-50/95 border-red-400 ring-2 ring-red-400/40'
+                : 'bg-emerald-50/95 border-emerald-200 hover:bg-emerald-100/90'
+            }`}
+          >
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-xl border ${
+                listening
+                  ? 'bg-red-100 border-red-300 text-red-600'
+                  : 'bg-emerald-100 border-emerald-300/80 text-emerald-700'
+              }`}
+            >
+              {listening ? (
+                <MicOff className="w-5 h-5 animate-pulse" />
+              ) : (
+                <Mic className="w-5 h-5" />
+              )}
+            </div>
+            <div className="min-w-0 w-full">
+              <div
+                className={`text-[13px] font-extrabold truncate ${
+                  listening ? 'text-red-800' : 'text-emerald-900'
+                }`}
               >
-                <div
-                  className={`flex h-8 w-8 items-center justify-center rounded-xl border ${item.tone}`}
-                >
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 w-full">
-                  <div className="text-[13px] font-bold text-[#111827] group-hover:text-[#1B7B47] truncate">
-                    {item.label}
-                  </div>
-                  <div className="text-[10px] font-medium text-[#6B7280] truncate">{item.sub}</div>
-                </div>
-              </a>
-            );
-          })}
+                {listening ? 'Listening...' : 'Speak to Order'}
+              </div>
+              <div
+                className={`text-[10px] font-semibold truncate ${
+                  listening ? 'text-red-600' : 'text-emerald-700/80'
+                }`}
+              >
+                {listening ? 'Tap to stop' : 'Tap & Speak'}
+              </div>
+            </div>
+          </button>
+
+          {/* 3. Bar Menu */}
+          <a
+            href="https://www.moteldivine.co.in/bar"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-violet-200 bg-violet-50/95 hover:bg-violet-100/90 px-3 py-2.5 shadow-sm transition-all active:scale-[0.97]"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 border border-violet-300/80 text-violet-700">
+              <Wine className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 w-full">
+              <div className="text-[13px] font-extrabold text-violet-900 truncate">Bar Menu</div>
+              <div className="text-[10px] font-semibold text-violet-700/80 truncate">Drinks &amp; Spirits</div>
+            </div>
+          </a>
+
+          {/* 4. Family Meals */}
+          <a
+            href="https://www.moteldivine.co.in/food"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-orange-200 bg-orange-50/95 hover:bg-orange-100/90 px-3 py-2.5 shadow-sm transition-all active:scale-[0.97]"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 border border-orange-300/80 text-orange-700">
+              <UtensilsCrossed className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 w-full">
+              <div className="text-[13px] font-extrabold text-orange-900 truncate">Family Meals</div>
+              <div className="text-[10px] font-semibold text-orange-700/80 truncate">Dining Menu</div>
+            </div>
+          </a>
+
+          {/* 5. Room Offer */}
+          <a
+            href="https://www.moteldivine.co.in/rooms"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-amber-200 bg-amber-50/95 hover:bg-amber-100/90 px-3 py-2.5 shadow-sm transition-all active:scale-[0.97]"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 border border-amber-300/80 text-amber-700">
+              <BedDouble className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 w-full">
+              <div className="text-[13px] font-extrabold text-amber-900 truncate">Room Offer</div>
+              <div className="text-[10px] font-semibold text-amber-700/80 truncate">Tariff &amp; Stay</div>
+            </div>
+          </a>
+
+          {/* 6. Party Offer */}
+          <a
+            href="https://www.moteldivine.co.in/party"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex flex-col items-center justify-center text-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50/95 hover:bg-rose-100/90 px-3 py-2.5 shadow-sm transition-all active:scale-[0.97]"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 border border-rose-300/80 text-rose-700">
+              <PartyPopper className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 w-full">
+              <div className="text-[13px] font-extrabold text-rose-900 truncate">Party Offer</div>
+              <div className="text-[10px] font-semibold text-rose-700/80 truncate">Banquet Plans</div>
+            </div>
+          </a>
         </div>
 
-        {/* Bottom Voice & Type Dock */}
-        <div className="shrink-0 space-y-2.5">
+        {/* Bottom Dock: EMI Plans + Exact WhatsApp Message Bar */}
+        <div className="relative z-10 shrink-0 space-y-2.5">
           {(sentNotice || errorMsg) && (
             <div
               className={`flex items-center justify-center gap-1.5 text-[11px] font-semibold rounded-xl py-1.5 px-3 border ${
@@ -418,51 +531,37 @@ export default function PublicRoomAssistantPage() {
             </div>
           )}
 
-          {/* Tap & Speak */}
-          <button
-            type="button"
-            onClick={handleVoiceToggle}
-            disabled={submitting}
-            className={`w-full rounded-2xl border px-3.5 py-2.5 transition-all active:scale-[0.99] shadow-sm ${
-              listening
-                ? 'bg-[#DCFCE7] border-[#16A34A] ring-2 ring-[#16A34A]/30'
-                : 'bg-white border-[#DCE6DF] hover:border-[#1B7B47]'
-            }`}
+          {/* EMI Plans Button (in the old Mic button slot) */}
+          <a
+            href={emiLink.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full rounded-2xl border border-sky-200 bg-sky-50/95 hover:bg-sky-100/90 px-4 py-2.5 shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 text-center"
           >
-            <div className="flex items-center justify-center gap-2.5">
-              <div
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                  listening ? 'bg-[#FEE2E2] text-[#DC2626]' : 'bg-[#ECFDF3] text-[#1B7B47]'
-                }`}
-              >
-                {listening ? (
-                  <MicOff className="w-4 h-4 animate-pulse" />
-                ) : (
-                  <Mic className="w-4 h-4" />
-                )}
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 border border-sky-300/80 text-sky-700">
+              <BadgePercent className="w-5 h-5" />
+            </div>
+            <div className="text-center">
+              <div className="text-[13px] font-extrabold text-sky-900 leading-tight">
+                {emiLink.label}
               </div>
-              <div className="text-left min-w-0">
-                <div className="text-xs font-extrabold text-[#111827]">
-                  {listening ? 'Listening... Tap to stop' : 'Tap & Speak Your Request'}
-                </div>
-                <div className="text-[10px] text-[#6B7280] truncate">
-                  e.g. Please send two bottles of water
-                </div>
+              <div className="text-[10px] font-semibold text-sky-700/80 leading-tight">
+                {emiLink.sub}
               </div>
             </div>
-          </button>
+          </a>
 
-          {/* Type & Send */}
+          {/* Exact WhatsApp Message Send Bar (Pill input + Circular green icon-only Send button) */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void sendQuery(message, 'typed');
             }}
-            className="rounded-2xl bg-white border border-[#DCE6DF] p-2.5 shadow-sm"
+            className="flex items-end gap-2"
           >
-            <div className="flex items-end gap-2">
+            <div className="flex-1 rounded-full bg-white shadow-sm border border-[#d9d3c9] px-4 py-2 flex items-center">
               <textarea
-                rows={2}
+                rows={1}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 onKeyDown={(e) => {
@@ -473,25 +572,22 @@ export default function PublicRoomAssistantPage() {
                     }
                   }
                 }}
-                placeholder="Or type your order / query here..."
-                className="flex-1 resize-none bg-transparent text-xs text-[#111827] placeholder-[#9CA3AF] px-1.5 py-1 focus:outline-none"
+                placeholder="Type a message..."
+                className="w-full resize-none bg-transparent text-[14px] leading-6 text-[#111B21] placeholder-[#667781] focus:outline-none max-h-24"
               />
-              <button
-                type="submit"
-                disabled={submitting || !message.trim()}
-                className="h-9 px-3.5 rounded-xl bg-[#1B7B47] text-white flex items-center justify-center gap-1.5 text-xs font-bold disabled:opacity-40 hover:bg-[#156339] transition-colors shrink-0 shadow-sm cursor-pointer"
-                aria-label="Send request"
-              >
-                {submitting ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <>
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Send</span>
-                  </>
-                )}
-              </button>
             </div>
+            <button
+              type="submit"
+              disabled={submitting || !message.trim()}
+              className="h-11 w-11 rounded-full bg-[#00A884] text-white flex items-center justify-center disabled:opacity-50 hover:bg-[#008f70] active:scale-95 transition-all shrink-0 shadow-md cursor-pointer"
+              aria-label="Send message"
+            >
+              {submitting ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <Send className="w-5 h-5 -ml-0.5" />
+              )}
+            </button>
           </form>
         </div>
       </div>

@@ -37,8 +37,7 @@ export default function RoomQrPage() {
   const getQrImg = (token: string, size = 220) =>
     `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(getRoomUrl(token))}`;
 
-  const printQrSticker = (room: RoomQrRow) => {
-    const qrSrc = getQrImg(room.qrToken, 600);
+  const buildPrintDocument = (roomsToPrint: RoomQrRow[]) => {
     const origin = window.location.origin;
     const crestSrc = `${origin}/motel-divine-crest.png`;
     const wordmarkSrc = `${origin}/motel-divine-wordmark.png`;
@@ -46,7 +45,43 @@ export default function RoomQrPage() {
     const escapeHtml = (s: string) =>
       s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-    const html = `<!doctype html>
+    const sheetsHtml = roomsToPrint
+      .map((room, idx) => {
+        const qrSrc = getQrImg(room.qrToken, 600);
+        const breakClass = idx < roomsToPrint.length - 1 ? 'page-wrap page-break' : 'page-wrap';
+        return `<div class="${breakClass}">
+  <div class="sheet">
+    <div class="qr-section">
+      <div class="qr-inner">
+        <div style="width:100%;">
+          <div class="hotel-brand-row">
+            <img class="hotel-crest" src="${escapeHtml(crestSrc)}" alt="Motel Divine Crest" />
+            <img class="hotel-wordmark" src="${escapeHtml(wordmarkSrc)}" alt="Motel Divine International" />
+          </div>
+          <div class="divider"></div>
+          <div class="room-title">Room ${escapeHtml(room.roomNumber)}</div>
+        </div>
+        <div class="qr-box">
+          <img src="${escapeHtml(qrSrc)}" alt="Room ${escapeHtml(room.roomNumber)} QR" />
+        </div>
+        <div>
+          <div class="scan-line">Scan for Room Service, Dining Menu &amp; Quick Help</div>
+          <div class="sub-line">Protected by last 4 digits of checked-in phone number</div>
+        </div>
+      </div>
+      <div class="credit-bar">
+        <div class="credit-line">Hotel Management System developed by Abhishek Singh Sahil &bull; +91 6204635073</div>
+      </div>
+    </div>
+    <div class="branding-strip">
+      <img class="hotmag-full-logo" src="${escapeHtml(hotmagSrc)}" alt="HotMag Hospitality Automation" />
+    </div>
+  </div>
+</div>`;
+      })
+      .join('\n');
+
+    return `<!doctype html>
 <html>
 <head>
   <meta charset="utf-8" />
@@ -62,13 +97,11 @@ export default function RoomQrPage() {
         margin: 0mm !important;
       }
       html, body {
-        width: 4in !important;
-        height: 5.75in !important;
         margin: 0 !important;
         padding: 0 !important;
-        overflow: hidden !important;
         background: #ffffff !important;
       }
+      .loading-bar { display: none !important; }
     }
     * {
       box-sizing: border-box;
@@ -76,16 +109,24 @@ export default function RoomQrPage() {
       print-color-adjust: exact !important;
     }
     html, body {
-      width: 4in;
-      height: 5.75in;
       margin: 0;
       padding: 0;
-      background: #ffffff;
+      background: #f3f0ea;
       font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    }
+    .page-wrap {
+      width: 4in;
+      height: 5.75in;
+      margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: center;
+      background: #ffffff;
       overflow: hidden;
+    }
+    .page-break {
+      page-break-after: always;
+      break-after: page;
     }
     .sheet {
       width: 3.92in;
@@ -219,93 +260,93 @@ export default function RoomQrPage() {
       object-fit: contain;
       display: block;
     }
+    .loading-bar {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: #090a0c;
+      color: #f3e6cb;
+      border: 1px solid #c9a96e;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 999;
+    }
   </style>
 </head>
 <body>
-  <div class="sheet">
-    <div class="qr-section">
-      <div class="qr-inner">
-        <div style="width:100%;">
-          <div class="hotel-brand-row">
-            <img class="hotel-crest" src="${escapeHtml(crestSrc)}" alt="Motel Divine Crest" />
-            <img class="hotel-wordmark" src="${escapeHtml(wordmarkSrc)}" alt="Motel Divine International" />
-          </div>
-          <div class="divider"></div>
-          <div class="room-title">Room ${escapeHtml(room.roomNumber)}</div>
-        </div>
-        <div class="qr-box">
-          <img id="qrImg" src="${escapeHtml(qrSrc)}" alt="Room ${escapeHtml(room.roomNumber)} QR" />
-        </div>
-        <div>
-          <div class="scan-line">Scan for Room Service, Dining Menu &amp; Quick Help</div>
-          <div class="sub-line">Protected by last 4 digits of checked-in phone number</div>
-        </div>
-      </div>
-      <div class="credit-bar">
-        <div class="credit-line">Hotel Management System developed by Abhishek Singh Sahil &bull; +91 6204635073</div>
-      </div>
-    </div>
-    <div class="branding-strip">
-      <img class="hotmag-full-logo" src="${escapeHtml(hotmagSrc)}" alt="HotMag Hospitality Automation" />
-    </div>
-  </div>
+  <div id="loadingBar" class="loading-bar">Preparing ${roomsToPrint.length} QR sticker(s)...</div>
+  ${sheetsHtml}
 </body>
 </html>`;
+  };
 
-    // Temporarily clear parent title so Chrome never prints hotel title in fallback headers
+  const openPrintStickers = (roomsToPrint: RoomQrRow[]) => {
+    if (!roomsToPrint.length) return;
+    const html = buildPrintDocument(roomsToPrint);
     const originalTitle = document.title;
-    const printWin = window.open('', '_blank', 'width=440,height=640');
+    const printWin = window.open('', '_blank', 'width=480,height=700');
+
+    const attachAndFire = (win: Window, doc: Document, isPopup: boolean) => {
+      let fired = false;
+      const fire = () => {
+        if (fired) return;
+        fired = true;
+        const bar = doc.getElementById('loadingBar');
+        if (bar) bar.remove();
+        try {
+          doc.title = '';
+          if (!isPopup) document.title = '';
+          win.focus();
+          win.print();
+        } finally {
+          if (!isPopup) document.title = originalTitle;
+          if (isPopup) {
+            window.setTimeout(() => {
+              if (!win.closed && roomsToPrint.length === 1) win.close();
+            }, 1500);
+          }
+        }
+      };
+
+      const imgs = Array.from(doc.querySelectorAll('img'));
+      let pending = imgs.length;
+      if (pending === 0) {
+        window.setTimeout(fire, 180);
+        return;
+      }
+      const done = () => {
+        pending -= 1;
+        const bar = doc.getElementById('loadingBar');
+        if (bar && pending > 0) {
+          bar.textContent = `Loading QR images (${imgs.length - pending}/${imgs.length})...`;
+        }
+        if (pending <= 0) {
+          window.setTimeout(fire, 250);
+        }
+      };
+      imgs.forEach((img) => {
+        if (img.complete) done();
+        else {
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+        }
+      });
+      // Safety fallback timeout (longer for multi-room batches)
+      window.setTimeout(fire, Math.max(4000, roomsToPrint.length * 350));
+    };
+
     if (printWin) {
       printWin.document.open();
       printWin.document.write(html);
       printWin.document.close();
-
-      const firePopupPrint = () => {
-        try {
-          printWin.document.title = '';
-          printWin.focus();
-          printWin.print();
-        } finally {
-          window.setTimeout(() => {
-            if (!printWin.closed) printWin.close();
-          }, 1200);
-        }
-      };
-
-      const imgs = Array.from(printWin.document.querySelectorAll('img'));
-      let pending = imgs.length;
-      let fired = false;
-      const done = () => {
-        pending -= 1;
-        if (pending <= 0 && !fired) {
-          fired = true;
-          window.setTimeout(firePopupPrint, 180);
-        }
-      };
-      if (pending === 0) {
-        window.setTimeout(firePopupPrint, 180);
-      } else {
-        imgs.forEach((img) => {
-          if (img.complete) done();
-          else {
-            img.addEventListener('load', done, { once: true });
-            img.addEventListener('error', done, { once: true });
-          }
-        });
-        window.setTimeout(() => {
-          if (!fired) {
-            fired = true;
-            firePopupPrint();
-          }
-        }, 3500);
-      }
+      attachAndFire(printWin, printWin.document, true);
       return;
     }
 
-    // Fallback hidden iframe if browser blocks popups
     const existing = document.getElementById('qr-print-iframe');
     if (existing) existing.remove();
-
     const iframe = document.createElement('iframe');
     iframe.id = 'qr-print-iframe';
     iframe.style.position = 'fixed';
@@ -316,53 +357,16 @@ export default function RoomQrPage() {
     iframe.style.border = '0';
     iframe.setAttribute('aria-hidden', 'true');
     document.body.appendChild(iframe);
-
     const doc = iframe.contentWindow?.document;
     if (!doc || !iframe.contentWindow) return;
-
-    document.title = '';
     doc.open();
     doc.write(html);
     doc.close();
-
-    const triggerPrint = () => {
-      try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-      } finally {
-        document.title = originalTitle;
-        window.setTimeout(() => iframe.remove(), 1500);
-      }
-    };
-
-    const imgs = Array.from(doc.querySelectorAll('img'));
-    let pending = imgs.length;
-    if (pending === 0) {
-      window.setTimeout(triggerPrint, 120);
-      return;
-    }
-    let fired = false;
-    const done = () => {
-      pending -= 1;
-      if (pending <= 0 && !fired) {
-        fired = true;
-        window.setTimeout(triggerPrint, 150);
-      }
-    };
-    imgs.forEach((img) => {
-      if (img.complete) done();
-      else {
-        img.addEventListener('load', done, { once: true });
-        img.addEventListener('error', done, { once: true });
-      }
-    });
-    window.setTimeout(() => {
-      if (!fired) {
-        fired = true;
-        triggerPrint();
-      }
-    }, 3500);
+    attachAndFire(iframe.contentWindow, doc, false);
   };
+
+  const printQrSticker = (room: RoomQrRow) => openPrintStickers([room]);
+  const printAllQrStickers = () => openPrintStickers(data?.rooms ?? []);
 
   const copyUrl = async (room: RoomQrRow) => {
     try {
@@ -431,6 +435,15 @@ export default function RoomQrPage() {
               className="pl-8 pr-3 py-1.5 rounded-lg bg-[#f7f3ec] text-[#302720] border border-[#d4c0a5] text-xs focus:outline-none"
             />
           </div>
+          <button
+            type="button"
+            onClick={printAllQrStickers}
+            disabled={!data?.rooms?.length}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#c9a96e] hover:bg-[#b89555] disabled:opacity-50 text-[#151412] font-extrabold cursor-pointer shadow-xs"
+            title="Print all rooms QR stickers together in one PDF (1 sticker per page)"
+          >
+            <Printer className="w-3.5 h-3.5" /> Print All QRs ({data?.rooms?.length ?? 0})
+          </button>
           <a
             href={`${window.location.origin}/motelmenu`}
             target="_blank"
