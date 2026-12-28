@@ -39,7 +39,10 @@ export default function RoomQrPage() {
 
   const printQrSticker = (room: RoomQrRow) => {
     const qrSrc = getQrImg(room.qrToken, 600);
-    const logoSrc = `${window.location.origin}/hotmag-logo.png`;
+    const origin = window.location.origin;
+    const crestSrc = `${origin}/motel-divine-crest.png`;
+    const wordmarkSrc = `${origin}/motel-divine-wordmark.png`;
+    const hotmagSrc = `${origin}/hotmag-brand-dark.png`;
     const escapeHtml = (s: string) =>
       s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -72,52 +75,75 @@ export default function RoomQrPage() {
       height: 5.75in;
       display: flex;
       flex-direction: column;
-      border: 2px solid #49352a;
+      border: 2px solid #090a0c;
       background: #ffffff;
       overflow: hidden;
     }
     .qr-section {
       flex: 1;
-      height: 4.75in;
-      padding: 0.22in 0.24in 0.16in;
+      padding: 0.18in 0.18in 0.08in;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
       text-align: center;
       background: #ffffff;
     }
     .qr-inner {
       width: 100%;
-      height: 100%;
-      border: 2px solid #49352a;
-      border-radius: 14px;
-      padding: 0.2in 0.18in;
+      flex: 1;
+      border: 1.5px solid #c9a96e;
+      outline: 1px solid #1e1b18;
+      outline-offset: -5px;
+      border-radius: 12px;
+      padding: 0.18in 0.14in 0.14in;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
+      background: #ffffff;
     }
-    .hotel-name {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: #826d5d;
+    .hotel-brand-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 4px;
+    }
+    .hotel-crest {
+      height: 30px;
+      width: 30px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .hotel-wordmark {
+      height: 22px;
+      max-width: 2.85in;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 1;
+    }
+    .divider {
+      width: 65%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #c9a96e, transparent);
+      margin: 5px auto 2px;
     }
     .room-title {
-      font-size: 30px;
+      font-size: 28px;
       font-weight: 900;
+      letter-spacing: 0.02em;
       line-height: 1.05;
-      color: #34251e;
-      margin-top: 2px;
+      color: #151412;
+      margin: 0;
     }
     .qr-box {
-      width: 2.75in;
-      height: 2.75in;
-      padding: 6px;
-      border: 1.5px solid #d4c0a5;
-      border-radius: 12px;
+      width: 2.65in;
+      height: 2.65in;
+      padding: 7px;
+      border: 1.5px solid #c9a96e;
+      border-radius: 10px;
       background: #ffffff;
       display: flex;
       align-items: center;
@@ -130,58 +156,50 @@ export default function RoomQrPage() {
       object-fit: contain;
     }
     .scan-line {
-      font-size: 12.5px;
+      font-size: 9.8px;
       font-weight: 700;
-      color: #49352a;
-      line-height: 1.3;
+      color: #26201a;
+      line-height: 1.25;
+      white-space: nowrap;
+      letter-spacing: 0.005em;
     }
     .sub-line {
-      font-size: 9.5px;
-      color: #826d5d;
+      font-size: 8.6px;
+      color: #776654;
       margin-top: 2px;
+      white-space: nowrap;
+    }
+    .credit-bar {
+      width: 100%;
+      padding: 7px 6px 4px;
+      text-align: center;
+      background: #ffffff;
+    }
+    .credit-line {
+      font-size: 8.6px;
+      font-weight: 700;
+      color: #2c241d;
+      letter-spacing: 0.012em;
+      line-height: 1.25;
+      white-space: nowrap;
     }
     .branding-strip {
       height: 1in;
       width: 100%;
-      background: linear-gradient(135deg, #f3e6cb 0%, #e4ca95 52%, #d3b170 100%);
-      border-top: 2px solid #49352a;
-      padding: 0.1in 0.18in 0.09in;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      text-align: center;
-    }
-    .brand-row {
+      background: #090a0c;
+      border-top: 2.5px solid #c9a96e;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      margin-top: 6px;
+      padding: 0.1in 0.28in;
     }
-    .brand-logo {
-      width: 28px;
-      height: 28px;
+    .hotmag-full-logo {
+      max-width: 100%;
+      max-height: 0.72in;
+      width: auto;
+      height: auto;
       object-fit: contain;
-      border-radius: 6px;
-      background: #fff8eb;
-      border: 1px solid #8a6d3b;
-      padding: 2px;
-    }
-    .brand-name {
-      font-size: 24px;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      color: #34251e;
-      line-height: 1;
-    }
-    .credit-line {
-      font-size: 7.4px;
-      font-weight: 700;
-      color: #49352a;
-      letter-spacing: 0.015em;
-      line-height: 1.25;
-      white-space: nowrap;
+      display: block;
     }
   </style>
 </head>
@@ -189,8 +207,12 @@ export default function RoomQrPage() {
   <div class="sheet">
     <div class="qr-section">
       <div class="qr-inner">
-        <div>
-          <div class="hotel-name">Motel Divine International</div>
+        <div style="width:100%;">
+          <div class="hotel-brand-row">
+            <img class="hotel-crest" src="${escapeHtml(crestSrc)}" alt="Motel Divine Crest" />
+            <img class="hotel-wordmark" src="${escapeHtml(wordmarkSrc)}" alt="Motel Divine International" />
+          </div>
+          <div class="divider"></div>
           <div class="room-title">Room ${escapeHtml(room.roomNumber)}</div>
         </div>
         <div class="qr-box">
@@ -201,13 +223,12 @@ export default function RoomQrPage() {
           <div class="sub-line">Protected by last 4 digits of checked-in phone number</div>
         </div>
       </div>
+      <div class="credit-bar">
+        <div class="credit-line">Hotel Management System developed by Abhishek Singh Sahil &bull; +91 6204635073</div>
+      </div>
     </div>
     <div class="branding-strip">
-      <div class="brand-row">
-        <img class="brand-logo" src="${escapeHtml(logoSrc)}" alt="HotMag" onerror="this.style.display='none'" />
-        <span class="brand-name">HotMag</span>
-      </div>
-      <div class="credit-line">Hotel Management System developed by Abhishek Singh Sahil &bull; +91 6204635073</div>
+      <img class="hotmag-full-logo" src="${escapeHtml(hotmagSrc)}" alt="HotMag Hospitality Automation" />
     </div>
   </div>
 </body>
@@ -431,51 +452,53 @@ export default function RoomQrPage() {
               </button>
             </div>
 
-            <div className="bg-white rounded-xl border-2 border-[#49352a] overflow-hidden shadow-sm">
-              <div className="p-3">
-                <div className="rounded-xl border-2 border-[#49352a] px-3 py-3.5 text-center space-y-2">
-                  <div className="text-[10px] font-bold uppercase tracking-widest text-[#826d5d]">
-                    Motel Divine International
+            <div className="bg-white rounded-xl border-2 border-[#090a0c] overflow-hidden shadow-md">
+              <div className="p-2.5 pb-1.5">
+                <div className="rounded-xl border border-[#c9a96e] ring-1 ring-[#1e1b18] ring-inset px-3 py-3 text-center space-y-1.5">
+                  <div className="flex items-center justify-center gap-1.5">
+                    <img
+                      src="/motel-divine-crest.png"
+                      alt="Motel Divine Crest"
+                      className="w-7 h-7 object-contain shrink-0"
+                    />
+                    <img
+                      src="/motel-divine-wordmark.png"
+                      alt="Motel Divine International"
+                      className="h-5 max-w-[235px] w-auto object-contain"
+                    />
                   </div>
-                  <div className="text-2xl font-black text-[#34251e] leading-tight">
+                  <div
+                    className="h-px w-2/3 mx-auto"
+                    style={{ background: 'linear-gradient(90deg, transparent, #c9a96e, transparent)' }}
+                  />
+                  <div className="text-2xl font-black text-[#151412] leading-tight">
                     Room {modalRoom.roomNumber}
                   </div>
                   <img
                     src={getQrImg(modalRoom.qrToken, 360)}
                     alt={`QR Room ${modalRoom.roomNumber}`}
-                    className="w-56 h-56 mx-auto rounded-lg border border-[#d4c0a5] p-1.5 bg-white"
+                    className="w-52 h-52 mx-auto rounded-lg border border-[#c9a96e] p-1.5 bg-white"
                   />
-                  <div className="text-[11px] font-bold text-[#49352a]">
+                  <div className="text-[9.5px] font-bold text-[#26201a] whitespace-nowrap">
                     Scan for Room Service, Dining Menu &amp; Quick Help
                   </div>
-                  <div className="text-[9px] text-[#826d5d]">
+                  <div className="text-[8.5px] text-[#776654] whitespace-nowrap">
                     Protected by last 4 digits of checked-in phone number
                   </div>
                 </div>
-              </div>
-              <div
-                className="border-t-2 border-[#49352a] px-3 py-2 flex flex-col items-center justify-between text-center"
-                style={{
-                  minHeight: '72px',
-                  background: 'linear-gradient(135deg, #f3e6cb 0%, #e4ca95 52%, #d3b170 100%)',
-                }}
-              >
-                <div className="flex items-center justify-center gap-2 mt-1">
-                  <img
-                    src="/hotmag-logo.png"
-                    alt="HotMag"
-                    className="w-6 h-6 rounded bg-[#fff8eb] border border-[#8a6d3b] p-0.5 object-contain"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = 'none';
-                    }}
-                  />
-                  <span className="text-xl font-black tracking-wider text-[#34251e] leading-none">
-                    HotMag
-                  </span>
-                </div>
-                <div className="text-[7px] font-bold text-[#49352a] leading-tight whitespace-nowrap mt-1.5">
+                <div className="pt-1.5 text-center text-[8px] font-bold text-[#2c241d] whitespace-nowrap">
                   Hotel Management System developed by Abhishek Singh Sahil &bull; +91 6204635073
                 </div>
+              </div>
+              <div
+                className="border-t-2 border-[#c9a96e] px-5 py-2.5 flex items-center justify-center"
+                style={{ minHeight: '72px', background: '#090a0c' }}
+              >
+                <img
+                  src="/hotmag-brand-dark.png"
+                  alt="HotMag Hospitality Automation"
+                  className="max-h-14 w-auto max-w-full object-contain"
+                />
               </div>
             </div>
 
