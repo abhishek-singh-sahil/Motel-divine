@@ -439,8 +439,8 @@ export default function GuestVoucherPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
                     {property.distances.map((d) => (
-                      <div key={d.label} className="flex justify-between gap-1">
-                        <span className="text-[#6A5F55] truncate">{d.label}</span>
+                      <div key={d.label} className="flex justify-between gap-1.5">
+                        <span className="text-[#6A5F55]">{d.label}</span>
                         <span className="font-semibold text-[#1E1915] shrink-0">{d.dist}</span>
                       </div>
                     ))}

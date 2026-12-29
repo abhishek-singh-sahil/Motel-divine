@@ -360,14 +360,13 @@ function LiveBillDetail({ voucher, onBack }: { voucher: GuestVoucher; onBack?: (
                 {voucher.extraPaid > 0 ? 'Extra Advance Paid' : 'Balance Payable'}
               </span>
               <span
-                className={`text-lg font-extrabold ${
+                className={`text-lg font-extrabold tabular-nums ${
                   voucher.balancePayable > 0.01
                     ? 'text-[#8C2D2D]'
                     : voucher.extraPaid > 0.01
                       ? 'text-[#1F4D36]'
                       : 'text-[#1E1915]'
                 }`}
-                style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
               >
                 ₹{fmtInr(voucher.extraPaid > 0 ? voucher.extraPaid : voucher.balancePayable)}
               </span>
@@ -670,7 +669,6 @@ export default function GuestPortalPage() {
                   className={`shrink-0 text-lg font-extrabold tabular-nums ${
                     bal < 0 ? 'text-[#8C2D2D]' : bal > 0 ? 'text-[#1F4D36]' : 'text-[#1E1915]'
                   }`}
-                  style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
                 >
                   {bal > 0 ? '+' : bal < 0 ? '−' : ''}₹{fmtInr(Math.abs(bal))}
                 </div>

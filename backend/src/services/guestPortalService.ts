@@ -414,7 +414,7 @@ export async function getHotelPropertyEssentials() {
       { label: 'Hospital', dist: '500 m' },
       { label: 'Railway Station', dist: '2 km' },
       { label: 'Nearest Mall', dist: '2 km' },
-      { label: 'Piran Kaliyar (Dargah Sharif)', dist: '5 km' },
+      { label: 'Dargah Sharif', dist: '5 km' },
       { label: 'Jolly Grant Airport', dist: '65 km' },
     ],
   };
