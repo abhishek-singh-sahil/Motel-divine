@@ -1003,6 +1003,16 @@ async function printCouponSlip(rawSlip) {
     }
 
     printer.alignCenter();
+    if (slip.hotelLogoDataUrl && String(slip.hotelLogoDataUrl).startsWith('data:image/')) {
+      try {
+        const logoB64 = String(slip.hotelLogoDataUrl).split(',')[1];
+        if (logoB64) {
+          await printer.printImageBuffer(Buffer.from(logoB64, 'base64'));
+        }
+      } catch (logoErr) {
+        logJob('IMAGE', `Logo print skipped: ${logoErr?.message || logoErr}`, 'error');
+      }
+    }
     printer.setTextDoubleHeight();
     printer.setTextDoubleWidth();
     printer.bold(true);

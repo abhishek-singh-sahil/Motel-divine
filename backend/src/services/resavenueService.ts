@@ -396,7 +396,15 @@ export async function processResAvenueWebhook(
     });
     const occupiedIds = new Set(occupied.map((o) => o.roomId));
 
-    const availableAll = allActiveRooms.filter((r) => !occupiedIds.has(r.id));
+    const availableAll = allActiveRooms
+      .filter((r) => !occupiedIds.has(r.id))
+      // Ensure strictly sequential room allocation (ONLINE first, then priority asc, then natural numeric roomNumber asc)
+      .sort((a, b) => {
+        const onlineDiff = (b.onlineStatus === 'ONLINE' ? 1 : 0) - (a.onlineStatus === 'ONLINE' ? 1 : 0);
+        if (onlineDiff !== 0) return onlineDiff;
+        if (a.priority !== b.priority) return a.priority - b.priority;
+        return a.roomNumber.localeCompare(b.roomNumber, undefined, { numeric: true, sensitivity: 'base' });
+      });
     const roomTypeLower = parsed.roomType.toLowerCase();
 
     const categoryMatches = availableAll.filter((r) => {

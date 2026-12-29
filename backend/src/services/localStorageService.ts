@@ -116,3 +116,60 @@ export async function saveCompressedUpload(options: {
     format: 'webp',
   };
 }
+
+const pngDataUrlCache = new Map<string, { mtimeMs: number; dataUrl: string }>();
+
+/**
+ * Resolves a stored `/uploads/...` path or image data URL into a crisp PNG data URL.
+ * Needed because Electron's nativeImage & Windows GDI+/ESC-POS printers reliably decode PNG
+ * (whereas WebP buffers often decode empty on Windows).
+ */
+export async function resolveUploadToPngDataUrl(
+  src: string | null | undefined,
+): Promise<string | null> {
+  if (!src) return null;
+  const trimmed = String(src).trim();
+  if (!trimmed) return null;
+
+  if (/^data:image\/png;base64,/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  if (/^data:image\//i.test(trimmed)) {
+    try {
+      const buf = parseInputToBuffer(trimmed);
+      const png = await sharp(buf).flatten({ background: '#ffffff' }).png().toBuffer();
+      return `data:image/png;base64,${png.toString('base64')}`;
+    } catch {
+      return trimmed;
+    }
+  }
+
+  if (trimmed.startsWith('/uploads/')) {
+    try {
+      const rootDir = getUploadsRootDir();
+      const rel = trimmed.replace(/^\/uploads\//, '');
+      const fullPath = path.resolve(rootDir, rel);
+      // Prevent path traversal outside UPLOADS_DIR
+      if (!fullPath.startsWith(rootDir + path.sep)) return null;
+      const stat = await fs.stat(fullPath);
+      const cached = pngDataUrlCache.get(fullPath);
+      if (cached && cached.mtimeMs === stat.mtimeMs) {
+        return cached.dataUrl;
+      }
+      const rawBuf = await fs.readFile(fullPath);
+      const png = await sharp(rawBuf).flatten({ background: '#ffffff' }).png().toBuffer();
+      const dataUrl = `data:image/png;base64,${png.toString('base64')}`;
+      if (pngDataUrlCache.size > 32) {
+        const firstKey = pngDataUrlCache.keys().next().value;
+        if (firstKey) pngDataUrlCache.delete(firstKey);
+      }
+      pngDataUrlCache.set(fullPath, { mtimeMs: stat.mtimeMs, dataUrl });
+      return dataUrl;
+    } catch {
+      return null;
+    }
+  }
+
+  return trimmed;
+}

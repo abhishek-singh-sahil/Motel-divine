@@ -112,6 +112,7 @@ export default function DailyOffersPage() {
     'Valid on dine-in or stay during active hours. One coupon per check-in.',
   );
   const [isActive, setIsActive] = useState(true);
+  const [applyMediaToAllDays, setApplyMediaToAllDays] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -161,7 +162,7 @@ export default function DailyOffersPage() {
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setNotice({ type: 'success', text: 'Uploading image to Cloudinary...' });
+    setNotice({ type: 'success', text: 'Uploading image...' });
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
@@ -185,11 +186,16 @@ export default function DailyOffersPage() {
               body: fd,
             });
             setter(res.url);
-            setNotice({ type: 'success', text: 'Image uploaded to Cloudinary. Click Save to apply.' });
+            setNotice({
+              type: 'success',
+              text: applyMediaToAllDays
+                ? 'Image uploaded. Click Save to apply to all days (Mon–Sun + Default).'
+                : 'Image uploaded. Click Save to apply.',
+            });
           } catch (err) {
             setNotice({
               type: 'error',
-              text: err instanceof Error ? err.message : 'Failed to upload image to Cloudinary.',
+              text: err instanceof Error ? err.message : 'Failed to upload image.',
             });
           }
         }, 'image/png');
@@ -220,9 +226,15 @@ export default function DailyOffersPage() {
           menuHighlights,
           termsAndConditions,
           isActive,
+          applyMediaToAllDays,
         }),
       });
-      setNotice({ type: 'success', text: `Saved ${DAY_LABELS[selectedDay]} offer.` });
+      setNotice({
+        type: 'success',
+        text: applyMediaToAllDays
+          ? `Saved ${DAY_LABELS[selectedDay]} offer (Logo & QR applied to all days).`
+          : `Saved ${DAY_LABELS[selectedDay]} offer.`,
+      });
       await refetch();
     } catch (err) {
       setNotice({
@@ -482,6 +494,15 @@ export default function DailyOffersPage() {
                 className="w-24 h-24 rounded border border-[#d4c0a5] bg-white p-1"
               />
             )}
+            <label className="flex items-center gap-2 pt-2 border-t border-[#d4c0a5]/70 text-[11px] font-bold text-[#34251e] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={applyMediaToAllDays}
+                onChange={(e) => setApplyMediaToAllDays(e.target.checked)}
+                className="accent-[#34251e]"
+              />
+              Apply Hotel Logo &amp; Payment QR to ALL days (Mon–Sun + Default) when saving
+            </label>
           </div>
 
           <div className="space-y-1">

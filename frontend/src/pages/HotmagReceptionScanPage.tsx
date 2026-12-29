@@ -5,6 +5,7 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  Download,
   ListTodo,
   Loader2,
   LogOut,
@@ -117,6 +118,61 @@ export default function HotmagReceptionScanPage() {
   const [activeTab, setActiveTab] = useState<'jobs' | 'settings'>(() =>
     localStorage.getItem(STORAGE_BIZ_ID) ? 'jobs' : 'settings',
   );
+
+  // PWA install prompt for Chrome "Install app"
+  const [installPrompt, setInstallPrompt] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  } | null>(null);
+  const [isInstalled, setIsInstalled] = useState<boolean>(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(display-mode: standalone)').matches,
+  );
+
+  useEffect(() => {
+    const manifestLink = document.getElementById('app-manifest') as HTMLLinkElement | null;
+    const prevManifest = manifestLink?.getAttribute('href') || '/manifest.webmanifest';
+    const prevTitle = document.title;
+    if (manifestLink) manifestLink.setAttribute('href', '/manifest-scan.webmanifest');
+    document.title = 'HotMag Reception Scan';
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(
+        e as unknown as {
+          prompt: () => Promise<void>;
+          userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+        },
+      );
+    };
+    const onInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+
+    return () => {
+      if (manifestLink) manifestLink.setAttribute('href', prevManifest);
+      document.title = prevTitle;
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setIsInstalled(true);
+        setInstallPrompt(null);
+      }
+    } catch {
+      // ignore cancelled prompt
+    }
+  };
 
   // Settings form
   const [bizInput, setBizInput] = useState<string>(
@@ -683,6 +739,25 @@ export default function HotmagReceptionScanPage() {
       )}
 
       <main className="flex-1 w-full max-w-lg mx-auto p-3 space-y-3">
+        {!isInstalled && installPrompt && (
+          <div className="bg-[#5c3d28] text-[#fbf6ef] rounded-2xl border border-[#8b6240] p-3 flex items-center justify-between gap-3 shadow-sm">
+            <div className="min-w-0">
+              <div className="text-xs font-extrabold">Install HotMag Scan App</div>
+              <div className="text-[11px] text-[#ebd9c2]">
+                Add to your phone home screen for one-tap full-screen scanning.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleInstallApp()}
+              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#efe2cf] hover:bg-[#e5d2b7] text-[#3e281a] text-xs font-extrabold cursor-pointer active:scale-95 transition"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Install
+            </button>
+          </div>
+        )}
+
         {activeTab === 'settings' ? (
           <div className="bg-[#fbf6ef] rounded-2xl border border-[#d8c3a8] shadow-sm p-4 space-y-4">
             <div>

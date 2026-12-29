@@ -8,6 +8,7 @@ import { prisma } from '../config/prisma.js';
 import { requireAuth, requireAuthOrDesktopKey, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
+import { resolveUploadToPngDataUrl } from '../services/localStorageService.js';
 import {
   processResAvenueWebhook,
   syncResAvenueInventory,
@@ -199,14 +200,45 @@ function serializeCustomerLog(c: {
 async function resolveActiveOffer() {
   const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
   const todayDay = dayNames[new Date().getDay()];
-  return (
-    (await prisma.dailyOffer.findFirst({ where: { dayOfWeek: todayDay, isActive: true } })) ??
-    (await prisma.dailyOffer.findFirst({ where: { dayOfWeek: 'DEFAULT', isActive: true } }))
-  );
+  const [todayOffer, defaultOffer] = await Promise.all([
+    prisma.dailyOffer.findFirst({ where: { dayOfWeek: todayDay, isActive: true } }),
+    prisma.dailyOffer.findFirst({ where: { dayOfWeek: 'DEFAULT', isActive: true } }),
+  ]);
+  const base = todayOffer ?? defaultOffer;
+  if (!base) return null;
+
+  let logoRaw = base.hotelLogoDataUrl || defaultOffer?.hotelLogoDataUrl || '';
+  let qrRaw = base.paymentQrDataUrl || defaultOffer?.paymentQrDataUrl || '';
+  if (!logoRaw) {
+    const anyLogo = await prisma.dailyOffer.findFirst({
+      where: { hotelLogoDataUrl: { not: '' } },
+      orderBy: { dayOfWeek: 'asc' },
+      select: { hotelLogoDataUrl: true },
+    });
+    logoRaw = anyLogo?.hotelLogoDataUrl || '';
+  }
+  if (!qrRaw) {
+    const anyQr = await prisma.dailyOffer.findFirst({
+      where: { paymentQrDataUrl: { not: '' } },
+      orderBy: { dayOfWeek: 'asc' },
+      select: { paymentQrDataUrl: true },
+    });
+    qrRaw = anyQr?.paymentQrDataUrl || '';
+  }
+
+  return {
+    ...base,
+    hotelLogoDataUrl: logoRaw,
+    paymentQrDataUrl: qrRaw,
+  };
 }
 
 async function buildLiveWelcomeSlip(log: ReturnType<typeof serializeCustomerLog>) {
   const offer = await resolveActiveOffer();
+  const [paymentQrDataUrl, hotelLogoDataUrl] = await Promise.all([
+    resolveUploadToPngDataUrl(offer?.paymentQrDataUrl),
+    resolveUploadToPngDataUrl(offer?.hotelLogoDataUrl),
+  ]);
   return {
     logId: log.id,
     name: log.customerName,
@@ -216,8 +248,8 @@ async function buildLiveWelcomeSlip(log: ReturnType<typeof serializeCustomerLog>
     discountText: offer?.discountText || log.discountText || '',
     termsAndConditions: offer?.termsAndConditions || log.termsAndConditions || '',
     validHours: offer?.validHours || 'Valid Today',
-    paymentQrDataUrl: offer?.paymentQrDataUrl || null,
-    hotelLogoDataUrl: offer?.hotelLogoDataUrl || null,
+    paymentQrDataUrl,
+    hotelLogoDataUrl,
     importantContacts: offer?.importantContacts || '',
     menuHighlights: offer?.menuHighlights || '',
     timestamp: log.checkInTime,
@@ -850,6 +882,10 @@ router.post(
       message: query.message,
     });
     const activeOfferForSlip = await resolveActiveOffer();
+    const [slipLogoPng, slipQrPng] = await Promise.all([
+      resolveUploadToPngDataUrl(activeOfferForSlip?.hotelLogoDataUrl),
+      resolveUploadToPngDataUrl(activeOfferForSlip?.paymentQrDataUrl),
+    ]);
     emitHotelEvent('room:query-print', {
       slipType: 'room-query',
       queryId: query.id,
@@ -858,9 +894,9 @@ router.post(
       message: query.message,
       name: query.guestName || 'Guest',
       phone: query.guestPhone || '-',
-      hotelLogoDataUrl: activeOfferForSlip?.hotelLogoDataUrl || null,
+      hotelLogoDataUrl: slipLogoPng,
       importantContacts: activeOfferForSlip?.importantContacts || '',
-      paymentQrDataUrl: activeOfferForSlip?.paymentQrDataUrl || null,
+      paymentQrDataUrl: slipQrPng,
       timestamp: query.createdAt.toISOString(),
     });
     res.status(201).json({ query });
@@ -1222,7 +1258,22 @@ router.get(
   requireAuthOrDesktopKey,
   asyncHandler(async (_req, res) => {
     const offer = await resolveActiveOffer();
-    res.json({ offer });
+    if (!offer) {
+      res.json({ offer: null });
+      return;
+    }
+    const [hotelLogoDataUrl, paymentQrDataUrl] = await Promise.all([
+      resolveUploadToPngDataUrl(offer.hotelLogoDataUrl),
+      resolveUploadToPngDataUrl(offer.paymentQrDataUrl),
+    ]);
+    res.json({
+      offer: {
+        ...offer,
+        offerTitle: offer.title,
+        hotelLogoDataUrl,
+        paymentQrDataUrl,
+      },
+    });
   }),
 );
 
@@ -1252,6 +1303,10 @@ router.post(
     const q = await prisma.roomQueryLog.findUnique({ where: { id: String(req.params.id) } });
     if (!q) throw Errors.notFound('Room query not found');
     const offer = await resolveActiveOffer();
+    const [slipLogoPng, slipQrPng] = await Promise.all([
+      resolveUploadToPngDataUrl(offer?.hotelLogoDataUrl),
+      resolveUploadToPngDataUrl(offer?.paymentQrDataUrl),
+    ]);
     emitHotelEvent('room:query-print', {
       slipType: 'room-query',
       queryId: q.id,
@@ -1260,9 +1315,9 @@ router.post(
       message: q.message,
       name: q.guestName || 'Guest',
       phone: q.guestPhone || '-',
-      hotelLogoDataUrl: offer?.hotelLogoDataUrl || null,
+      hotelLogoDataUrl: slipLogoPng,
       importantContacts: offer?.importantContacts || '',
-      paymentQrDataUrl: offer?.paymentQrDataUrl || null,
+      paymentQrDataUrl: slipQrPng,
       timestamp: q.createdAt.toISOString(),
       reprint: true,
     });
@@ -1624,10 +1679,11 @@ router.post(
       offerPrice: z.coerce.number().min(0).default(0),
       activeDate: z.string().default(todayIsoDate()),
       isActive: z.boolean().default(true),
+      applyMediaToAllDays: z.boolean().optional(),
     }),
   }),
   asyncHandler(async (req, res) => {
-    const data = req.body as {
+    const raw = req.body as {
       dayOfWeek: string;
       title: string;
       description: string;
@@ -1645,12 +1701,52 @@ router.post(
       offerPrice: number;
       activeDate: string;
       isActive: boolean;
+      applyMediaToAllDays?: boolean;
     };
+    const { applyMediaToAllDays, ...data } = raw;
     const offer = await prisma.dailyOffer.upsert({
       where: { dayOfWeek: data.dayOfWeek },
       create: data,
       update: data,
     });
+    if (applyMediaToAllDays) {
+      const allDays = [
+        'MONDAY',
+        'TUESDAY',
+        'WEDNESDAY',
+        'THURSDAY',
+        'FRIDAY',
+        'SATURDAY',
+        'SUNDAY',
+        'DEFAULT',
+      ];
+      await Promise.all(
+        allDays
+          .filter((d) => d !== data.dayOfWeek)
+          .map((day) =>
+            prisma.dailyOffer.upsert({
+              where: { dayOfWeek: day },
+              create: {
+                dayOfWeek: day,
+                activeDate: data.activeDate || todayIsoDate(),
+                title: data.title,
+                discountText: data.discountText,
+                couponPrefix: data.couponPrefix,
+                validHours: data.validHours,
+                hotelLogoDataUrl: data.hotelLogoDataUrl,
+                paymentQrDataUrl: data.paymentQrDataUrl,
+                importantContacts: data.importantContacts,
+                termsAndConditions: data.termsAndConditions,
+                isActive: true,
+              },
+              update: {
+                hotelLogoDataUrl: data.hotelLogoDataUrl,
+                paymentQrDataUrl: data.paymentQrDataUrl,
+              },
+            }),
+          ),
+      );
+    }
     res.status(201).json({ offer });
   }),
 );

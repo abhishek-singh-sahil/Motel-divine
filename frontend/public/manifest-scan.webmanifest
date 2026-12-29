@@ -1,0 +1,32 @@
+{
+  "id": "/hotmag-reception-scan",
+  "name": "HotMag Reception Scan",
+  "short_name": "HotMag Scan",
+  "description": "Live guest ID capture & instant check-in upload for Motel Divine International",
+  "start_url": "/hotmag-reception-scan",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f3ec",
+  "theme_color": "#49352a",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

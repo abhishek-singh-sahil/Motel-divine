@@ -211,7 +211,10 @@ export default function HomeDashboardPage() {
   };
 
   const remainingAvailableRooms = useMemo(
-    () => (data?.rooms ?? []).filter((r) => r.availability === 'AVAILABLE'),
+    () =>
+      (data?.rooms ?? []).filter(
+        (r) => r.availability === 'AVAILABLE' || r.availability === 'DIRTY',
+      ),
     [data?.rooms],
   );
 
@@ -220,7 +223,7 @@ export default function HomeDashboardPage() {
       setSelectionError({
         kind: 'room',
         title: 'No Available Rooms',
-        message: 'All rooms are already booked, checked in, or marked dirty for this date.',
+        message: 'All rooms are already booked or checked in for this date.',
       });
       return;
     }
@@ -324,7 +327,6 @@ export default function HomeDashboardPage() {
         role="button"
         tabIndex={0}
         onClick={() => {
-          if (isDirty) return;
           if (room.bookingId) {
             navigate(`/folio/${room.bookingId}`);
           } else {
@@ -334,7 +336,6 @@ export default function HomeDashboardPage() {
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            if (isDirty) return;
             if (room.bookingId) navigate(`/folio/${room.bookingId}`);
             else toggleRoom(room.id);
           }
@@ -426,18 +427,28 @@ export default function HomeDashboardPage() {
                 👤
               </button>
             )}
-            {isAvailable ? (
-              <input
-                type="checkbox"
-                checked={isChecked}
-                onClick={(e) => e.stopPropagation()}
-                onChange={() => toggleRoom(room.id)}
-                className="w-3.5 h-3.5 accent-emerald-800 cursor-pointer shrink-0"
-              />
-            ) : isDirty ? (
-              <span className="text-[8px] font-bold px-1 py-0.5 leading-none rounded bg-purple-700 text-white shrink-0">
-                DIRTY
-              </span>
+            {isAvailable || isDirty ? (
+              <>
+                {isDirty && (
+                  <span className="text-[8px] font-bold px-1 py-0.5 leading-none rounded bg-purple-700 text-white shrink-0">
+                    DIRTY
+                  </span>
+                )}
+                <input
+                  type="checkbox"
+                  checked={isChecked}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={() => toggleRoom(room.id)}
+                  title={
+                    isDirty
+                      ? `Room ${room.roomNumber} is Available (Needs Cleaning) — click to select`
+                      : `Select Room ${room.roomNumber}`
+                  }
+                  className={`w-3.5 h-3.5 cursor-pointer shrink-0 ${
+                    isDirty ? 'accent-purple-800' : 'accent-emerald-800'
+                  }`}
+                />
+              </>
             ) : (
               <span
                 className={`text-[9px] font-bold px-1 py-0.5 leading-none rounded shrink-0 ${

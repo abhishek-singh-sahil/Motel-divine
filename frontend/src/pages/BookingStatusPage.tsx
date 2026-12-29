@@ -276,23 +276,25 @@ export default function BookingStatusPage() {
                     const isBooked = status === 'BOOKED';
                     const isCheckedIn = status === 'CHECKED_IN';
                     const isDirty = status === 'DIRTY';
+                    // Dirty rooms remain fully selectable & bookable (only a visual cleaning reminder)
+                    const isSelectable = isAvailable || isDirty;
                     const cellKey = `${room.id}__${dateStr}`;
                     const isSelected = selectedCells.includes(cellKey);
 
                     const pillStyle = isAvailable
                       ? 'bg-gradient-to-b from-[#66a816] to-[#4b8509] border-[#3d6c07] text-white hover:brightness-105'
-                      : isCheckedIn
-                        ? 'bg-gradient-to-b from-[#f472b6] to-[#ec4899] border-[#db2777] text-white hover:brightness-105'
-                        : isBooked
-                          ? 'bg-gradient-to-b from-[#fbbf24] to-[#d97706] border-[#b45309] text-white hover:brightness-105'
-                          : 'bg-gradient-to-b from-[#dc2626] to-[#b91c1c] border-[#991b1b] text-white';
+                      : isDirty
+                        ? 'bg-gradient-to-b from-[#9333ea] to-[#7e22ce] border-[#581c87] text-white hover:brightness-105'
+                        : isCheckedIn
+                          ? 'bg-gradient-to-b from-[#f472b6] to-[#ec4899] border-[#db2777] text-white hover:brightness-105'
+                          : 'bg-gradient-to-b from-[#fbbf24] to-[#d97706] border-[#b45309] text-white hover:brightness-105';
 
                     return (
                       <div key={cellKey} className="flex items-center gap-1 min-w-0">
                         <button
                           type="button"
                           onClick={() => {
-                            if (isAvailable) {
+                            if (isSelectable) {
                               toggleCell(room.id, dateStr);
                             } else if (cell?.bookingId) {
                               navigate(`/folio/${cell.bookingId}`);
@@ -301,7 +303,9 @@ export default function BookingStatusPage() {
                           title={
                             isAvailable
                               ? `Room ${room.roomNumber} (${room.roomType}) — Available on ${formatDateDDMMMYYYY(dateStr)} (click to select)`
-                              : `${room.roomNumber}: ${cell?.guestName || status} (click to open folio)`
+                              : isDirty
+                                ? `Room ${room.roomNumber} (${room.roomType}) — Available (Needs Cleaning) on ${formatDateDDMMMYYYY(dateStr)} (click to select)`
+                                : `${room.roomNumber}: ${cell?.guestName || status} (click to open folio)`
                           }
                           className={`flex-1 min-w-0 h-8 px-1.5 rounded-md border font-bold text-xs shadow-2xs flex items-center justify-center gap-1 transition cursor-pointer ${pillStyle} ${
                             isSelected ? 'ring-2 ring-[#0d3b32] ring-offset-1 scale-[0.98]' : ''
@@ -313,17 +317,22 @@ export default function BookingStatusPage() {
                               {room.roomType}
                             </span>
                           )}
+                          {isDirty && (
+                            <span className="text-[8px] font-extrabold opacity-95 leading-none">
+                              •
+                            </span>
+                          )}
                         </button>
                         <input
                           type="checkbox"
-                          disabled={!isAvailable}
+                          disabled={!isSelectable}
                           checked={isSelected}
-                          onChange={() => isAvailable && toggleCell(room.id, dateStr)}
+                          onChange={() => isSelectable && toggleCell(room.id, dateStr)}
                           title={
                             isAvailable
                               ? `Select Room ${room.roomNumber} for ${formatDateDDMMMYYYY(dateStr)}`
                               : isDirty
-                                ? 'Room is Dirty'
+                                ? `Select Room ${room.roomNumber} (Available · Needs Cleaning)`
                                 : 'Room not available'
                           }
                           className="w-3.5 h-3.5 shrink-0 accent-[#0d3b32] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"

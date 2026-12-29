@@ -204,7 +204,8 @@ router.get(
     const occupiedCount = roomGrid.filter((r) => r.availability === 'CHECKED_IN').length;
     const bookedCount = roomGrid.filter((r) => r.availability === 'BOOKED').length;
     const dirtyCount = roomGrid.filter((r) => r.availability === 'DIRTY').length;
-    const availableCount = roomGrid.length - occupiedCount - bookedCount - dirtyCount;
+    // Dirty rooms are still bookable/available — purple DIRTY badge is purely a housekeeping reminder
+    const availableCount = roomGrid.length - occupiedCount - bookedCount;
 
     res.json({
       date,
