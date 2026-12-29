@@ -6,6 +6,10 @@ export function apiUrl(path: string): string {
   return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
+export function getSocketUrl(): string {
+  return API_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : '');
+}
+
 let mutationListener: (() => void) | null = null;
 
 export function setMutationListener(fn: (() => void) | null): void {

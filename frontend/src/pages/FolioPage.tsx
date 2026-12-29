@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch } from '../services/apiClient';
+import GuestPortalShareButton from '../components/GuestPortalShareButton';
 import { formatDateDDMMMYYYY } from '../utils/dates';
 import { PAYMENT_MODES } from '../types';
 
@@ -1701,6 +1702,7 @@ export default function FolioPage() {
               <CheckCircle2 className="w-3.5 h-3.5" /> Checkout Room
             </button>
           )}
+          <GuestPortalShareButton kind="booking" targetId={b.id} label="Guest & Voucher" />
         </div>
       </div>
 

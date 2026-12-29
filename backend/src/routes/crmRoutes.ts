@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../config/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
+import { generatePortalCode } from '../services/guestPortalService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { todayIsoDate } from '../utils/dates.js';
 
@@ -129,7 +130,9 @@ router.post(
     }),
   }),
   asyncHandler(async (req, res) => {
-    const customer = await prisma.customer.create({ data: req.body });
+    const customer = await prisma.customer.create({
+      data: { ...req.body, portalCode: generatePortalCode() },
+    });
     res.status(201).json({ customer });
   }),
 );

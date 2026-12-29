@@ -4,6 +4,11 @@ import { prisma } from '../config/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
+import {
+  assignNextVoucherNumber,
+  ensureCustomerPortalCode,
+  generatePortalCode,
+} from '../services/guestPortalService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { Errors } from '../utils/errors.js';
 
@@ -164,10 +169,34 @@ router.post(
         });
       }
 
+      if (!customerId && data.customerName.trim()) {
+        const createdCust = await tx.customer.create({
+          data: {
+            portalCode: generatePortalCode(),
+            fullName: data.customerName.trim(),
+            mobileNumber: data.customerMobile || '',
+            email: data.customerEmail || '',
+            company: data.company || '',
+            address: data.address || '',
+            source: 'HALL',
+          },
+          select: { id: true },
+        });
+        customerId = createdCust.id;
+      }
+
+      if (customerId) {
+        await ensureCustomerPortalCode(tx, customerId);
+      }
+      const nextVoucherNumber = customerId
+        ? await assignNextVoucherNumber(tx, customerId)
+        : null;
+
       return tx.hallBooking.create({
         data: {
           hallId: data.hallId,
           customerId,
+          voucherNumber: nextVoucherNumber,
           functionDate: data.functionDate,
           shift: data.shift,
           typeOfFunction: data.typeOfFunction,

@@ -11,6 +11,7 @@ import { logger } from './config/logger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { emitHotelEvent } from './realtime/socketServer.js';
 import { getUploadsRootDir } from './services/localStorageService.js';
+import { notifyGuestPortalFromApiPath } from './services/guestPortalService.js';
 import adminRoutes from './routes/adminRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import bookingRoutes from './routes/bookingRoutes.js';
@@ -18,6 +19,7 @@ import channelsRoutes from './routes/channelsRoutes.js';
 import crmRoutes from './routes/crmRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import financeRoutes from './routes/financeRoutes.js';
+import guestPortalRoutes from './routes/guestPortalRoutes.js';
 import hallRoutes from './routes/hallRoutes.js';
 import posRoutes from './routes/posRoutes.js';
 import receptionScanRoutes from './routes/receptionScanRoutes.js';
@@ -117,6 +119,16 @@ export function createApp() {
     }),
   );
   app.use(
+    '/api/guest-portal',
+    rateLimit({
+      windowMs: 60 * 1000,
+      max: 60,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: { error: { code: 'RATE_LIMITED', message: 'Too many requests, please wait a moment.' } },
+    }),
+  );
+  app.use(
     '/api/uploads',
     rateLimit({
       windowMs: 15 * 60 * 1000,
@@ -162,6 +174,7 @@ export function createApp() {
             method: req.method,
             at: Date.now(),
           });
+          void notifyGuestPortalFromApiPath(req.originalUrl);
         }
       });
     }
@@ -176,6 +189,7 @@ export function createApp() {
   app.use('/api/finance', financeRoutes);
   app.use('/api/crm', crmRoutes);
   app.use('/api/channels', channelsRoutes);
+  app.use('/api/guest-portal', guestPortalRoutes);
   app.use('/api/reception-scan', receptionScanRoutes);
   app.use('/api/uploads', uploadRoutes);
   app.use('/api/admin', adminRoutes);

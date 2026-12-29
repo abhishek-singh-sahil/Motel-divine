@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, IdCard, User, Users, X } from 'lucide-react';
 import { formatBalanceLabel } from '../hooks/useCustomerBalance';
+import GuestPortalShareButton from '../components/GuestPortalShareButton';
 import { apiFetch } from '../services/apiClient';
 import { DATA_WELL_SEGMENTS, ID_TYPES } from '../types';
 
@@ -156,6 +157,7 @@ export default function CustomersPage() {
               <th className="p-2.5 text-left">ID Type / No</th>
               <th className="p-2.5 text-left">Balance (Adv + / Udhar -)</th>
               <th className="p-2.5 text-left">Address</th>
+              <th className="p-2.5 text-right">Portal</th>
             </tr>
           </thead>
           <tbody>
@@ -301,6 +303,14 @@ export default function CustomersPage() {
                     )}
                   </td>
                   <td className="p-2.5">{c.address}</td>
+                  <td className="p-2.5 text-right whitespace-nowrap">
+                    <GuestPortalShareButton
+                      kind="customer"
+                      targetId={c.id}
+                      label="Portal"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#d4c0a5] bg-[#f7f3ec] hover:bg-[#e8dcc8] text-[#34251e] text-[10px] font-bold cursor-pointer"
+                    />
+                  </td>
                 </tr>
               );
             })}

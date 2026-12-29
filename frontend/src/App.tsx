@@ -41,6 +41,8 @@ const PublicRoomAssistantPage = lazy(() => import('./pages/PublicRoomAssistantPa
 const PublicWhatsAppPage = lazy(() => import('./pages/PublicWhatsAppPage'));
 const MotelMenuPage = lazy(() => import('./pages/MotelMenuPage'));
 const HotmagReceptionScanPage = lazy(() => import('./pages/HotmagReceptionScanPage'));
+const GuestPortalPage = lazy(() => import('./pages/GuestPortalPage'));
+const GuestVoucherPage = lazy(() => import('./pages/GuestVoucherPage'));
 
 // Socket.IO handles real-time invalidation, so keep browser memory cache hot
 // for 5 min (staleTime) / 30 min (gcTime) to dramatically cut DB load!
@@ -112,6 +114,8 @@ export default function App() {
               <Route path="/wa/:slug" element={<PublicWhatsAppPage />} />
               <Route path="/motelmenu" element={<MotelMenuPage />} />
               <Route path="/hotmag-reception-scan" element={<HotmagReceptionScanPage />} />
+              <Route path="/guest/:portalCode" element={<GuestPortalPage />} />
+              <Route path="/guest/:portalCode/:bvSlug" element={<GuestVoucherPage />} />
 
               <Route path="/login" element={<LoginPage />} />
               <Route

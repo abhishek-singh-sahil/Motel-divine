@@ -4,6 +4,11 @@ import { prisma } from '../config/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
+import {
+  assignNextVoucherNumber,
+  ensureCustomerPortalCode,
+  generatePortalCode,
+} from '../services/guestPortalService.js';
 import { triggerResAvenueInventorySync } from '../services/resavenueService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { enumerateStayDates, todayIsoDate } from '../utils/dates.js';
@@ -299,6 +304,7 @@ router.post(
         } else {
           const newCust = await tx.customer.create({
             data: {
+              portalCode: generatePortalCode(),
               fullName: data.bookedByName,
               mobileNumber: data.bookedByMobile || data.arrivalCustomerMobile,
               email: data.bookedByEmail,
@@ -349,10 +355,17 @@ router.post(
       }
 
       const arrivalCode = `MD-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 90 + 10)}`;
+      if (customerId) {
+        await ensureCustomerPortalCode(tx, customerId);
+      }
+      const nextVoucherNumber = customerId
+        ? await assignNextVoucherNumber(tx, customerId)
+        : null;
 
       const booking = await tx.booking.create({
         data: {
           arrivalCode,
+          voucherNumber: nextVoucherNumber,
           source: data.source,
           customerId,
           bookedByName: data.bookedByName,
@@ -593,9 +606,19 @@ router.post(
             await tx.customer.update({ where: { id: foundCust.id }, data: kycData });
             customerId = foundCust.id;
           } else {
-            const createdCust = await tx.customer.create({ data: kycData });
+            const createdCust = await tx.customer.create({
+              data: { ...kycData, portalCode: generatePortalCode() },
+            });
             customerId = createdCust.id;
           }
+        }
+      }
+
+      if (customerId) {
+        await ensureCustomerPortalCode(tx, customerId);
+        if (!existing.voucherNumber) {
+          const nextV = await assignNextVoucherNumber(tx, customerId);
+          await tx.booking.update({ where: { id }, data: { voucherNumber: nextV } });
         }
       }
 
@@ -1001,6 +1024,7 @@ router.post(
             } else {
               const createdCust = await tx.customer.create({
                 data: {
+                  portalCode: generatePortalCode(),
                   fullName: booking.arrivalCustomerName || booking.bookedByName,
                   mobileNumber: booking.arrivalCustomerMobile || booking.bookedByMobile,
                   address: booking.address,
@@ -1284,6 +1308,7 @@ router.patch(
       } else {
         const created = await prisma.customer.create({
           data: {
+            portalCode: generatePortalCode(),
             fullName: booking.arrivalCustomerName || booking.bookedByName,
             mobileNumber: mobile,
             phoneNumber: mobile,

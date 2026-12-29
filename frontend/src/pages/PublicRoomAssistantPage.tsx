@@ -639,7 +639,7 @@ export default function PublicRoomAssistantPage() {
             }}
             className="flex items-center gap-2"
           >
-            <div className="flex-1 rounded-full bg-[#202C33] shadow-md px-5 py-2.5 flex items-center min-h-[48px]">
+            <div className="flex-1 rounded-full bg-[#202C33] shadow-md px-5 py-2.5 flex items-center min-h-[48px] transition-shadow focus-within:ring-1 focus-within:ring-[#25D366]/45">
               <textarea
                 rows={1}
                 value={message}
@@ -653,7 +653,7 @@ export default function PublicRoomAssistantPage() {
                   }
                 }}
                 placeholder="Type a message..."
-                className="w-full resize-none bg-transparent text-[15px] leading-6 text-[#E9EDEF] placeholder-[#8696A0] focus:outline-none max-h-24"
+                className="wa-no-outline w-full resize-none bg-transparent border-0 text-[15px] leading-6 text-[#E9EDEF] placeholder-[#8696A0] focus:outline-none focus:ring-0 max-h-24"
               />
             </div>
             <button

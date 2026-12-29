@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { PartyPopper, Search, X } from 'lucide-react';
 import { formatBalanceLabel, useCustomerBalance } from '../hooks/useCustomerBalance';
+import GuestPortalShareButton from '../components/GuestPortalShareButton';
 import { apiFetch } from '../services/apiClient';
 import { formatDateDDMMMYYYY } from '../utils/dates';
 import { PAYMENT_MODES } from '../types';
@@ -743,7 +744,13 @@ export default function HallsPage() {
                       {b.status}
                     </span>
                   </td>
-                  <td className="p-2.5 text-right space-x-2">
+                  <td className="p-2.5 text-right space-x-2 whitespace-nowrap">
+                    <GuestPortalShareButton
+                      kind="hall"
+                      targetId={b.id}
+                      label="Voucher"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#d4c0a5] bg-[#f7f3ec] hover:bg-[#e8dcc8] text-[#34251e] text-[11px] font-bold cursor-pointer"
+                    />
                     {b.status === 'BOOKED' && (
                       <>
                         <button

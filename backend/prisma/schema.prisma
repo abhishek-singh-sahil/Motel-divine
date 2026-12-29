@@ -140,6 +140,7 @@ model Room {
 
 model Customer {
   id                String        @id @default(cuid())
+  portalCode        String?       @unique
   fullName          String
   company           String        @default("")
   mobileNumber      String        @default("")
@@ -176,6 +177,7 @@ model Customer {
 model Booking {
   id                    String              @id @default(cuid())
   bookingNumber         Int                 @unique @default(autoincrement())
+  voucherNumber         Int?
   arrivalCode           String              @unique
   source                String              @default("SELF")
   customerId            String?
@@ -227,6 +229,7 @@ model Booking {
   @@index([checkInDate, checkOutDate])
   @@index([status])
   @@index([resavenueRef])
+  @@index([customerId, voucherNumber])
 }
 
 model BookingRoom {
@@ -327,6 +330,7 @@ model Hall {
 
 model HallBooking {
   id                  String    @id @default(cuid())
+  voucherNumber       Int?
   hallId              String
   hall                Hall      @relation(fields: [hallId], references: [id], onDelete: Restrict)
   customerId          String?
@@ -354,6 +358,7 @@ model HallBooking {
   invoices            Invoice[]
 
   @@index([functionDate, hallId])
+  @@index([customerId, voucherNumber])
 }
 
 model PartyPlan {
