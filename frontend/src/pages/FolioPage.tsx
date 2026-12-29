@@ -430,6 +430,9 @@ export default function FolioPage() {
   const foodTotal = b.services
     .filter((s) => s.serviceType === 'FOOD')
     .reduce((sum, s) => sum + s.totalAmount, 0);
+  const foodBaseExGst = foodTotal / 1.05;
+  const foodCgst = foodBaseExGst * 0.025;
+  const foodSgst = foodBaseExGst * 0.025;
   const miscTotal = b.services
     .filter((s) => s.serviceType !== 'FOOD')
     .reduce((sum, s) => sum + s.totalAmount, 0);
@@ -451,9 +454,10 @@ export default function FolioPage() {
           discount: b.discountAmount,
           settlementAmount: checkoutPayAmt,
           txnType: checkoutPayMode,
-          markUnpaid: remainingAfterSettle > 0,
+          markUnpaid: remainingAfterSettle > 0.01,
           markUdhaar: b.isUdhaar,
           gstRatePercent: 5,
+          gstInclusive: true,
         }),
       });
       setModal(null);
@@ -1160,7 +1164,7 @@ export default function FolioPage() {
                     <td className="p-1.5">
                       {s.createdAt ? formatDateDDMMMYYYY(s.createdAt) : formatDateDDMMMYYYY(b.checkInDate)} — {s.quantity}x {s.description}
                     </td>
-                    <td className="p-1.5 text-right font-semibold">{s.totalAmount.toFixed(2)}</td>
+                    <td className="p-1.5 text-right font-semibold">{(s.totalAmount / 1.05).toFixed(2)}</td>
                   </tr>
                 ))
               ) : (
@@ -1170,6 +1174,17 @@ export default function FolioPage() {
               )}
             </tbody>
           </table>
+          {foodTotal > 0 && (
+            <div className="border-t border-slate-300 bg-slate-50/70 p-2 space-y-0.5">
+              <div className="flex justify-between"><span>Total (Base Amount)</span><strong>Rs {foodBaseExGst.toFixed(2)}</strong></div>
+              <div className="flex justify-between"><span>Total Centre Goods &amp; Service Tax (CGST 2.5%)</span><span>{foodCgst.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span>Total State Goods &amp; Service Tax (SGST 2.5%)</span><span>{foodSgst.toFixed(2)}</span></div>
+              <div className="flex justify-between border-t border-slate-300 pt-1 font-bold text-emerald-900">
+                <span>Total Payable Food Bill</span>
+                <span>Rs {foodTotal.toFixed(2)}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Date Wise Misc Bill */}
@@ -1178,7 +1193,7 @@ export default function FolioPage() {
             <thead className="bg-emerald-50 text-emerald-950 border-b border-slate-200">
               <tr>
                 <th className="p-1.5 text-center w-12">S No</th>
-                <th className="p-1.5 text-left">Date Wise Misc Bill</th>
+                <th className="p-1.5 text-left">Date Wise Misc Bill (No GST)</th>
                 <th className="p-1.5 text-right">Amount</th>
               </tr>
             </thead>
@@ -1200,6 +1215,12 @@ export default function FolioPage() {
               )}
             </tbody>
           </table>
+          {miscTotal > 0 && (
+            <div className="border-t border-slate-300 bg-slate-50/70 p-2 flex justify-between font-bold text-slate-800">
+              <span>Total Misc Bill (No GST)</span>
+              <span>Rs {miscTotal.toFixed(2)}</span>
+            </div>
+          )}
         </div>
 
         {/* Grand Total, Discounts, Advances & Net Payable */}
@@ -2130,7 +2151,7 @@ export default function FolioPage() {
                 </h2>
 
                 <div className="rounded-lg bg-sky-50 border border-sky-200 p-3 space-y-1.5">
-                  <div className="font-bold text-sky-900">OTA Booking Cost / Room Cost</div>
+                  <div className="font-bold text-sky-900">OTA Booking Cost / Room Cost (Incl. 5% GST)</div>
                   <div className="flex justify-between">
                     <span>{b.checkInDate} ({b.source})</span>
                     <strong>₹{roomGross.toFixed(2)}</strong>
@@ -2139,8 +2160,12 @@ export default function FolioPage() {
 
                 <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 flex justify-between items-center">
                   <div>
-                    <div className="font-bold text-amber-950">Food Bills</div>
-                    <div className="text-[11px] text-amber-800">{b.checkInDate}</div>
+                    <div className="font-bold text-amber-950">Food Bills (Incl. 5% GST)</div>
+                    <div className="text-[11px] text-amber-800">
+                      {foodTotal > 0
+                        ? `Base ₹${foodBaseExGst.toFixed(2)} + GST ₹${(foodCgst + foodSgst).toFixed(2)}`
+                        : b.checkInDate}
+                    </div>
                   </div>
                   <div className="text-sm font-bold text-amber-950">₹{foodTotal.toFixed(2)}</div>
                 </div>

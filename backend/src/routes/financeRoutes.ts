@@ -37,7 +37,8 @@ router.post(
       customerGstin: z.string().default(''),
       address: z.string().default(''),
       subtotal: z.coerce.number().min(0),
-      gstPercent: z.coerce.number().min(0).max(28).default(12),
+      gstPercent: z.coerce.number().min(0).max(28).default(5),
+      gstInclusive: z.boolean().default(true),
       discount: z.coerce.number().min(0).default(0),
       paidAmount: z.coerce.number().min(0).default(0),
       isUnpaid: z.boolean().default(false),
@@ -52,14 +53,34 @@ router.post(
       address: string;
       subtotal: number;
       gstPercent: number;
+      gstInclusive: boolean;
       discount: number;
       paidAmount: number;
       isUnpaid: boolean;
       isUdhaar: boolean;
     };
-    const net = Math.max(0, b.subtotal - b.discount);
-    const halfGst = (net * (b.gstPercent / 2)) / 100;
-    const grandTotal = net + halfGst * 2;
+    const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+    const net = round2(Math.max(0, b.subtotal - b.discount));
+    // MISC invoices never carry GST; Room/Food are GST-inclusive by default
+    const effectiveRate = b.invoiceType === 'MISC' ? 0 : b.gstPercent;
+    let invSubtotal = net;
+    let cgst = 0;
+    let sgst = 0;
+    let grandTotal = net;
+    if (effectiveRate > 0) {
+      if (b.gstInclusive) {
+        invSubtotal = round2(net / (1 + effectiveRate / 100));
+        const totalGst = round2(net - invSubtotal);
+        cgst = round2(totalGst / 2);
+        sgst = round2(totalGst - cgst);
+        grandTotal = net;
+      } else {
+        const totalGst = round2((net * effectiveRate) / 100);
+        cgst = round2(totalGst / 2);
+        sgst = round2(totalGst - cgst);
+        grandTotal = round2(net + totalGst);
+      }
+    }
     const invoiceNumber = `INV-${b.invoiceType}-${Date.now().toString().slice(-6)}`;
 
     const invoice = await prisma.invoice.create({
@@ -69,13 +90,13 @@ router.post(
         customerName: b.customerName,
         customerGstin: b.customerGstin,
         address: b.address,
-        subtotal: b.subtotal,
-        cgst: halfGst,
-        sgst: halfGst,
+        subtotal: invSubtotal,
+        cgst,
+        sgst,
         discount: b.discount,
         grandTotal,
         paidAmount: b.paidAmount,
-        isUnpaid: b.isUnpaid || b.paidAmount < grandTotal,
+        isUnpaid: b.isUnpaid || b.paidAmount < grandTotal - 0.01,
         isUdhaar: b.isUdhaar,
         issuedDate: todayIsoDate(),
       },

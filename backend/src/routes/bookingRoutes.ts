@@ -843,7 +843,8 @@ router.post(
       txnType: z.string().trim().default('Cash'),
       markUnpaid: z.boolean().default(false),
       markUdhaar: z.boolean().default(false),
-      gstRatePercent: z.coerce.number().min(0).max(28).default(12),
+      gstRatePercent: z.coerce.number().min(0).max(28).default(5),
+      gstInclusive: z.boolean().default(true),
     }),
   }),
   asyncHandler(async (req, res) => {
@@ -855,6 +856,7 @@ router.post(
       markUnpaid: boolean;
       markUdhaar: boolean;
       gstRatePercent: number;
+      gstInclusive: boolean;
     };
 
     const booking = await prisma.booking.findUnique({
@@ -863,11 +865,66 @@ router.post(
     });
     if (!booking) throw Errors.notFound('Booking not found');
 
-    const servicesTotal = booking.services.reduce((s, item) => s + item.totalAmount, 0);
-    const subtotal = Math.max(0, booking.totalRoomAmount + booking.extraBedRate + servicesTotal - body.discount);
-    const halfGst = (subtotal * (body.gstRatePercent / 2)) / 100;
-    const grandTotal = subtotal + halfGst * 2;
-    const totalPaid = booking.paidAmount + body.settlementAmount;
+    const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+    // Business rule:
+    // - Room Rent (+ Extra Bed) and Food Bills are GST-INCLUSIVE (default 5% = 2.5% CGST + 2.5% SGST).
+    // - Miscellaneous Bills carry NO GST (0%).
+    const roomGross = booking.totalRoomAmount + booking.extraBedRate;
+    const foodTotal = booking.services
+      .filter((item) => item.serviceType === 'FOOD')
+      .reduce((s, item) => s + item.totalAmount, 0);
+    const miscTotal = booking.services
+      .filter((item) => item.serviceType !== 'FOOD')
+      .reduce((s, item) => s + item.totalAmount, 0);
+
+    const effectiveDiscount = body.discount;
+    const allocatedRoomDisc = Math.min(roomGross, booking.roomDiscount || 0);
+    const allocatedFoodDisc = Math.min(foodTotal, booking.foodDiscount || 0);
+    const allocatedMiscDisc = Math.min(miscTotal, booking.otherDiscount || 0);
+    const allocatedSum = allocatedRoomDisc + allocatedFoodDisc + allocatedMiscDisc;
+
+    let roomNet = Math.max(0, roomGross - allocatedRoomDisc);
+    let foodNet = Math.max(0, foodTotal - allocatedFoodDisc);
+    let miscNet = Math.max(0, miscTotal - allocatedMiscDisc);
+
+    // Apply any difference between body.discount and stored per-bucket discounts
+    const extraDisc = Math.max(0, effectiveDiscount - allocatedSum);
+    if (extraDisc > 0) {
+      let rem = extraDisc;
+      const takeRoom = Math.min(roomNet, rem);
+      roomNet -= takeRoom;
+      rem -= takeRoom;
+      const takeFood = Math.min(foodNet, rem);
+      foodNet -= takeFood;
+      rem -= takeFood;
+      miscNet = Math.max(0, miscNet - rem);
+    }
+
+    const taxableGross = round2(roomNet + foodNet);
+    const rate = body.gstRatePercent;
+    let subtotal: number;
+    let cgst: number;
+    let sgst: number;
+    let grandTotal: number;
+
+    if (body.gstInclusive) {
+      const taxableBase = rate > 0 ? round2(taxableGross / (1 + rate / 100)) : taxableGross;
+      const totalGst = round2(taxableGross - taxableBase);
+      cgst = round2(totalGst / 2);
+      sgst = round2(totalGst - cgst);
+      subtotal = round2(taxableBase + miscNet);
+      grandTotal = round2(taxableGross + miscNet);
+    } else {
+      const totalGst = round2((taxableGross * rate) / 100);
+      cgst = round2(totalGst / 2);
+      sgst = round2(totalGst - cgst);
+      subtotal = round2(taxableGross + miscNet);
+      grandTotal = round2(taxableGross + totalGst + miscNet);
+    }
+
+    const totalPaid = round2(booking.paidAmount + body.settlementAmount);
+    const isShortPaid = totalPaid < grandTotal - 0.01;
 
     const result = await prisma.$transaction(async (tx) => {
       if (body.settlementAmount > 0) {
@@ -893,12 +950,12 @@ router.post(
           customerGstin: booking.customer?.gstinNo ?? '',
           address: booking.address,
           subtotal,
-          cgst: halfGst,
-          sgst: halfGst,
-          discount: body.discount,
+          cgst,
+          sgst,
+          discount: effectiveDiscount,
           grandTotal,
           paidAmount: totalPaid,
-          isUnpaid: body.markUnpaid || totalPaid < grandTotal,
+          isUnpaid: body.markUnpaid || isShortPaid,
           isUdhaar: body.markUdhaar,
           issuedDate: todayIsoDate(),
         },
@@ -908,9 +965,9 @@ router.post(
         where: { id },
         data: {
           status: 'CHECKED_OUT',
-          discountAmount: body.discount,
+          discountAmount: effectiveDiscount,
           paidAmount: totalPaid,
-          isUnpaid: body.markUnpaid || totalPaid < grandTotal,
+          isUnpaid: body.markUnpaid || isShortPaid,
           isUdhaar: body.markUdhaar,
         },
       });
