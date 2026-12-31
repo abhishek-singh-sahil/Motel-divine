@@ -4,7 +4,7 @@ import { prisma } from '../config/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
-import { getIstDateString } from '../services/dailyFlowService.js';
+import { formatIstTime, getIstDateString } from '../services/dailyFlowService.js';
 import {
   assignNextVoucherNumber,
   ensureCustomerPortalCode,
@@ -72,7 +72,7 @@ const createBookingSchema = z.object({
   printoutRemarks: z.string().trim().default(''),
   checkInDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   checkOutDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  checkInTime: z.string().trim().default('12:00 PM'),
+  checkInTime: z.string().trim().optional(),
   checkOutTime: z.string().trim().default('12:00 PM'),
   mealPlan: z.enum(['EP', 'CP', 'MAP', 'AP']).default('EP'),
   rateOverrides: z.record(z.string(), z.coerce.number().min(0)).optional(),
@@ -387,7 +387,12 @@ router.post(
           printoutRemarks: data.printoutRemarks,
           checkInDate: effectiveCheckInDate,
           checkOutDate: effectiveCheckOutDate,
-          checkInTime: data.checkInTime,
+          checkInTime:
+            data.checkInTime && data.checkInTime.length > 0
+              ? data.checkInTime
+              : data.directCheckIn
+                ? formatIstTime(new Date())
+                : '12:00 PM',
           checkOutTime: data.checkOutTime,
           mealPlan: data.mealPlan,
           purposeOfVisit: data.purposeOfVisit,
@@ -521,6 +526,7 @@ router.post(
       vehicleType?: string;
       vehicleNumber?: string;
       numberOfPersons?: number;
+      checkInTime?: string;
       customerKyc?: {
         company?: string;
         email?: string;
@@ -700,6 +706,7 @@ router.post(
         data: {
           status: 'CHECKED_IN',
           customerId,
+          checkInTime: body.checkInTime?.trim() || formatIstTime(new Date()),
           arrivalCustomerName: body.arrivalCustomerName || existing.arrivalCustomerName,
           arrivalCustomerMobile: body.arrivalCustomerMobile || existing.arrivalCustomerMobile,
           address: body.address ?? existing.address,

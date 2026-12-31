@@ -150,6 +150,8 @@ export interface HotelPropertyInfo {
   email: string;
   ownerEmail: string;
   checkInOutTime: string;
+  hotelImageUrl?: string;
+  lobbyImageUrl?: string;
   paymentQrUrl: string | null;
   mapsUrl: string;
   onlineBookingUrl: string;
@@ -299,4 +301,172 @@ export function numberToWordsIndian(num: number): string {
   }
   if (rem) parts.push(threeDigits(rem));
   return parts.join(' ').trim();
+}
+
+export function fmtDateParts(iso: string | undefined): {
+  day: string;
+  monthYear: string;
+  weekday: string;
+} {
+  if (!iso) return { day: '--', monthYear: '', weekday: '' };
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return { day: iso, monthYear: '', weekday: '' };
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  return {
+    day: String(d).padStart(2, '0'),
+    monthYear: `${months[m - 1] ?? ''} ${y}`,
+    weekday: weekdays[dt.getUTCDay()] ?? '',
+  };
+}
+
+export function getNightsCount(checkInIso: string, checkOutIso: string): number {
+  const [y1, m1, d1] = checkInIso.slice(0, 10).split('-').map(Number);
+  const [y2, m2, d2] = checkOutIso.slice(0, 10).split('-').map(Number);
+  if (!y1 || !m1 || !d1 || !y2 || !m2 || !d2) return 1;
+  const diff = Math.round(
+    (Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / (1000 * 60 * 60 * 24),
+  );
+  return Math.max(1, diff);
+}
+
+export function getStayCountdown(
+  checkInIso: string,
+  checkOutIso: string,
+  status: string,
+): { label: string; tone: 'active' | 'upcoming' | 'past' | 'cancelled' } {
+  if (status === 'CANCELLED') return { label: 'Cancelled', tone: 'cancelled' };
+  if (status === 'CHECKED_IN') return { label: 'Currently Checked In', tone: 'active' };
+  if (status === 'CHECKED_OUT') return { label: 'Stay Completed', tone: 'past' };
+  const nowIst = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const [y0, m0, d0] = nowIst.split('-').map(Number);
+  const [y1, m1, d1] = checkInIso.slice(0, 10).split('-').map(Number);
+  if (!y1 || !m1 || !d1) return { label: 'Confirmed', tone: 'upcoming' };
+  const days = Math.round((Date.UTC(y1, m1 - 1, d1) - Date.UTC(y0, m0 - 1, d0)) / 86400000);
+  if (days === 0) return { label: 'Check-In Today', tone: 'active' };
+  if (days === 1) return { label: 'Check-In Tomorrow', tone: 'upcoming' };
+  if (days > 1) return { label: `Check-In in ${days} days`, tone: 'upcoming' };
+  if (checkOutIso >= nowIst) return { label: 'Arrival Scheduled', tone: 'upcoming' };
+  return { label: 'Scheduled Stay', tone: 'past' };
+}
+
+function parseTime12Or24(raw: string | undefined, fallbackHour: number): { hour: number; minute: number } {
+  const s = (raw || '').trim().toUpperCase();
+  const m12 = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+  if (m12) {
+    let h = Number(m12[1]);
+    const min = Number(m12[2]);
+    const ap = m12[3];
+    if (ap === 'PM' && h < 12) h += 12;
+    if (ap === 'AM' && h === 12) h = 0;
+    return { hour: Math.min(23, Math.max(0, h)), minute: Math.min(59, Math.max(0, min)) };
+  }
+  const m24 = s.match(/^(\d{1,2}):(\d{2})/);
+  if (m24) {
+    return {
+      hour: Math.min(23, Math.max(0, Number(m24[1]))),
+      minute: Math.min(59, Math.max(0, Number(m24[2]))),
+    };
+  }
+  return { hour: fallbackHour, minute: 0 };
+}
+
+/** Converts an IST wall-clock date + time string to Google/ICS UTC stamp `YYYYMMDDTHHMMSSZ` */
+function istToUtcCompact(isoDate: string, timeStr: string | undefined, fallbackHour: number): string {
+  const [y, m, d] = isoDate.slice(0, 10).split('-').map(Number);
+  const { hour, minute } = parseTime12Or24(timeStr, fallbackHour);
+  const utcMs = Date.UTC(y || 2027, (m || 1) - 1, d || 1, hour, minute, 0) - 5.5 * 60 * 60 * 1000;
+  return new Date(utcMs).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function buildCalendarEventMeta(voucher: GuestVoucher, property: HotelPropertyInfo) {
+  const isRoom = voucher.kind === 'ROOM';
+  const startUtc = istToUtcCompact(voucher.checkInDate, voucher.checkInTime, isRoom ? 12 : 10);
+  const endDate = isRoom && voucher.checkOutDate >= voucher.checkInDate
+    ? voucher.checkOutDate
+    : voucher.checkInDate;
+  let endUtc = istToUtcCompact(endDate, voucher.checkOutTime, isRoom ? 12 : 22);
+  if (endUtc <= startUtc) {
+    endUtc = istToUtcCompact(addOneDayIso(endDate), voucher.checkOutTime, isRoom ? 12 : 12);
+  }
+  const roomDesc = isRoom
+    ? voucher.rooms && voucher.rooms.length > 0
+      ? `Room ${voucher.rooms.map((r) => r.roomNumber).join(', ')}`
+      : 'Room Stay'
+    : `${voucher.hallName || 'Banquet Hall'} (${voucher.typeOfFunction || 'Event'})`;
+  const title = isRoom
+    ? `Stay at ${property.hotelName} — ${roomDesc}`
+    : `${voucher.typeOfFunction || 'Event'} at ${property.hotelName}`;
+  const voucherUrl =
+    typeof window !== 'undefined' && voucher.bvSlug
+      ? `${window.location.origin}${window.location.pathname.split('/bv')[0]}/${voucher.bvSlug}`
+      : '';
+  const detailsLines = [
+    `Confirmation Ref: ${voucher.referenceNo}${voucher.bvSlug ? ` (${voucher.bvSlug.toUpperCase()})` : ''}`,
+    `Guest: ${voucher.guestName}`,
+    isRoom
+      ? `Check-In: ${fmtDate(voucher.checkInDate)} (${voucher.checkInTime || '12:00 PM'})`
+      : `Event Date: ${fmtDate(voucher.checkInDate)} (${getShiftLabel(voucher.shift)})`,
+    isRoom
+      ? `Check-Out: ${fmtDate(voucher.checkOutDate)} (${voucher.checkOutTime || '12:00 PM'})`
+      : `Timing: ${voucher.checkInTime} – ${voucher.checkOutTime}`,
+    `Total: ₹${fmtInr(voucher.totalAmount)} | Paid: ₹${fmtInr(voucher.paidAmount)}`,
+    `Reception: ${property.phones.join(' / ')}`,
+    voucherUrl ? `Voucher: ${voucherUrl}` : '',
+  ].filter(Boolean);
+  return {
+    title,
+    startUtc,
+    endUtc,
+    location: `${property.hotelName}, ${property.shortAddress}`,
+    details: detailsLines.join('\n'),
+  };
+}
+
+export function buildGoogleCalendarUrl(voucher: GuestVoucher, property: HotelPropertyInfo): string {
+  const ev = buildCalendarEventMeta(voucher, property);
+  const q = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: ev.title,
+    dates: `${ev.startUtc}/${ev.endUtc}`,
+    details: ev.details,
+    location: ev.location,
+  });
+  return `https://calendar.google.com/calendar/render?${q.toString()}`;
+}
+
+export function downloadVoucherIcs(voucher: GuestVoucher, property: HotelPropertyInfo): void {
+  const ev = buildCalendarEventMeta(voucher, property);
+  const esc = (s: string) =>
+    s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const uid = `${voucher.referenceNo}-${voucher.kind}@moteldivine.in`;
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Motel Divine International//Guest Portal//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${ev.startUtc}`,
+    `DTEND:${ev.endUtc}`,
+    `SUMMARY:${esc(ev.title)}`,
+    `LOCATION:${esc(ev.location)}`,
+    `DESCRIPTION:${esc(ev.details)}`,
+    'STATUS:CONFIRMED',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `MotelDivine-${voucher.referenceNo}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

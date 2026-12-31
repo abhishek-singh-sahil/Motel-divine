@@ -163,9 +163,29 @@ body.modal-open {
   overscroll-behavior: none !important;
 }
 
+/* Defer off-screen heavy card rendering on long guest voucher/bill feeds */
+.guest-lazy-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 190px;
+}
+
 @media print {
+  @page {
+    margin: 10mm;
+  }
+
   .no-print {
     display: none !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .guest-lazy-card {
+    content-visibility: visible !important;
+    contain-intrinsic-size: auto !important;
   }
 
   html,
@@ -175,6 +195,8 @@ body.modal-open {
     background-color: #ffffff !important;
     overflow: visible !important;
     height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   * {

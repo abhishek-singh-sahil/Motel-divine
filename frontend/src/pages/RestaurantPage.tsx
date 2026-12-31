@@ -37,6 +37,8 @@ export default function RestaurantPage() {
   const [mealHeader, setMealHeader] = useState('Main Course');
   const [mealName, setMealName] = useState('');
   const [mealCost, setMealCost] = useState(0);
+  const [mealSearch, setMealSearch] = useState('');
+  const [mealCategoryFilter, setMealCategoryFilter] = useState('ALL');
 
   // Admin Kitchen Menu edit/delete state
   const [editingMealId, setEditingMealId] = useState<string | null>(null);
@@ -375,6 +377,30 @@ export default function RestaurantPage() {
             </div>
           )}
 
+          {/* Fast Search & Category Filter for large kitchen menu */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <input
+              placeholder="Search dish name or category..."
+              value={mealSearch}
+              onChange={(e) => setMealSearch(e.target.value)}
+              className="flex-1 min-w-[180px] px-3 py-1.5 border border-slate-300 rounded-lg bg-white"
+            />
+            <select
+              value={mealCategoryFilter}
+              onChange={(e) => setMealCategoryFilter(e.target.value)}
+              className="px-3 py-1.5 border border-slate-300 rounded-lg bg-white font-semibold"
+            >
+              <option value="ALL">All Categories ({mealsData?.items.length ?? 0})</option>
+              {Array.from(new Set((mealsData?.items ?? []).map((x) => x.header)))
+                .sort()
+                .map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+            </select>
+          </div>
+
           <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-slate-100">
@@ -387,7 +413,16 @@ export default function RestaurantPage() {
                 </tr>
               </thead>
               <tbody>
-                {(mealsData?.items ?? []).map((m) => {
+                {(mealsData?.items ?? [])
+                  .filter((m) => {
+                    if (mealCategoryFilter !== 'ALL' && m.header !== mealCategoryFilter) return false;
+                    const q = mealSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      m.name.toLowerCase().includes(q) || m.header.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((m) => {
                   const isEditing = isAdmin && editingMealId === m.id;
                   const isBusy = mealBusyId === m.id;
                   return (

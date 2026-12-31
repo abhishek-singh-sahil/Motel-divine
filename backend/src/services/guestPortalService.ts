@@ -392,6 +392,8 @@ export async function getHotelPropertyEssentials() {
     email: settings?.email || 'moteldivine@gmail.com',
     ownerEmail: 'amitashg@hotmail.com',
     checkInOutTime: '12:00 Noon',
+    hotelImageUrl: '/motel-divine-exterior.webp',
+    lobbyImageUrl: '/motel-divine-lobby.webp',
     paymentQrUrl: qr || null,
     mapsUrl: 'https://goo.gl/maps/1k2khCSy8zoQMF368',
     onlineBookingUrl: 'https://www.moteldivine.in/',

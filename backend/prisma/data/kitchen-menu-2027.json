@@ -1,0 +1,1630 @@
+[
+  {
+    "header": "BEVERAGES",
+    "name": "COFFEE"
+  },
+  {
+    "header": "BEVERAGES",
+    "name": "COLD COFFEE"
+  },
+  {
+    "header": "BEVERAGES",
+    "name": "COLD COFFEE WITH ICE-CREAM"
+  },
+  {
+    "header": "BEVERAGES",
+    "name": "COLDRINK (MEDIUM)"
+  },
+  {
+    "header": "BEVERAGES",
+    "name": "COLDRINK (SMALL)"
+  },
+  {
+    "header": "BEVERAGES",
+    "name": "ICE-CUBE"
+  },
+  {
+    "header": "BEVERAGES",
+    "name": "LASSI (SWEET)"
+  },
+  {
+    "header": "BEVERAGES",
+    "name": "MILK"
+  },
+  {
+    "header": "BEVERAGES",
+    "name": "MINERAL WATER 1 LITER"
+  },
+  {
+    "header": "BEVERAGES",
+    "name": "SODA"
+  },
+  {
+    "header": "BEVERAGES",
+    "name": "TEA"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "1 MAGGIE + 2 PIECE VEG SANDWICH"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "1 OMLETTE WITH 2 SLICE + 1 STUFF PARANTHA + BUTTER + PAPER BOAT JUICE"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "1 OMLETTE WITH SLICE + CORN FLEX WITH MILK"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "1 STUFF PARANTHA + BUTTER + OMLETTE WITH 2 SLICE + 1 JUICE"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "1 STUFF PARANTHA + BUTTER + PICKLE + 1 CORN FLEX WITH MILK"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "1 STUFF PARANTHA + BUTTER + PICKLE + 2 PIECE BREAD JAM"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE BHATUREY CHOLLY COMBO"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE BREAD PAKORA + 1 STUFF PARANTHA + CURD"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE BROWN BREAD SANDWICH + CORNFLEX WITH MILK + 1 FRUIT"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE BUTTER TOAST + 1 STUFF PARANTHA + CURD + 1 JUICE"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE VEG CUTLET + 1 STUFF PARANTHA + CURD + BUTTER + PICKLE + 1 JUICE"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE VEG CUTLET + CORN FLEX WITH MILK"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE VEG SANDWICH + 1 STUFF PARANTHA + CURD"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 STUFF PARANTHA + ALOO SUBZI + PICKLE"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "CORN FLEX WITH MILK + 1 FRUIT (SEASONAL)"
+  },
+  {
+    "header": "BREAKFAST COMBO'S",
+    "name": "CORN FLEX WITH MILK + 2 PIECE VEG SANDWICH"
+  },
+  {
+    "header": "CHAAP",
+    "name": "AFHGHANI CHAAP"
+  },
+  {
+    "header": "CHAAP",
+    "name": "MALAI CHAAP"
+  },
+  {
+    "header": "CHAAP",
+    "name": "MASALA CHAAP"
+  },
+  {
+    "header": "CHAAP",
+    "name": "MASALA CHAAP GRAVY"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "BANARSI ALOO CHAAT ( 20 PIECE )"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "CORN SAMOSA ( 10 PIECE )"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "EGG CHAAT ( 8 PIECE )"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "FINGER CHIPS"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "FISH CHILLY ( 12 PIECE )"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "HARA BHARA KEBAB"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "HONEY CHILLY POTATO"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "MALAI CHAAP ( 10 PIECE )"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "MIX PAKORA ( 15 PIECE )"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "MUSHROOM CHILLY ( 20 PIECE )"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "MUSHROOM TIKKA ( 20 PIECE )"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "MUTTER POTALI ( 10 PIECE )"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "PANEER PAKORA ( 12 PIECE )"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "PANEER TIKKA"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "POTATO ROLLS"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "VEG BULLETS"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "VEG CRISPY"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "VEG MANCHURIAN"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "VEG SPRING ROLL"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "1 HALF CHEESE TOMATO WITH 3 ROTI"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "1 HALF DAL FRY WITH 3 ROTI"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "1 HALF DAL MAKHAN + 3 ROTI"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "1 HALF MUSHROOM MASALA WITH 3 ROTI"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "1 HALF SHAHI PANEER WITH 3 ROTI"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "2 PIECE BUTTER CHICKEN + RICE + 2 ROTI"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "2 PIECE BUTTER CHICKEN WITH 3 ROTI"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "2 PIECE CHICKEN CURRY + RICE + 2 ROTI"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "CHANA MASALA + 2 STUFF PARANTHA + SALAD"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "CHEESE TOMATO + MIX VEG + 2 ROTI + SALAD"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "DAL MAKHANI + 2 STUFF PARNATHA + SALAD"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "GHAR KI THALI"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "MIX VEG + 2 STUFF PARANTHA + SALAD"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "SHAHI PANEER + DAL MAKHANI + 2 ROTI + SALAD"
+  },
+  {
+    "header": "COMBO'S & THALI",
+    "name": "VEG THALI"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "BUTTER NAAN"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "BUTTER ROTI"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "CHAPATI"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "CHEESE NAAN"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "FAMILY NAAN"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "GARLIC NAAN"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "LACHHA PARANTHA"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "MASALA PAPAD"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "MISSI ROTI"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "PAPD DRY"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "PESHAWANI NAAN"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "PLAIN NAAN"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "STUFF KULCHA"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "STUFF PARANTHA"
+  },
+  {
+    "header": "EARTHEN POT",
+    "name": "STUFFED NAAN"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "BUTTER NAAN"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "BUTTER ROTI"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "CHAPATI"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "CHEESE NAAN"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "FAMILY NAAN"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "KULCHA"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "LACHHA PARANTHA"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "MASALA PAPAD"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "MISSI ROTI"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "PAPAD DRY"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "PESHAWARI NAAN"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "PLAIN NAAN"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "STUFF KULCHA"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "STUFF PARANTHA"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "STUFFED NAAN"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "BUTTER CHICKEN"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "BUTTER CHICKEN BONELESS"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN BHARTA"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN CURRY"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN DO PIAZZA"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN JALFREIZI"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN KABALI"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN MASALA"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN MUGHLAI"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN RAHRA MASALA"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN SAAGWALA"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN SHAI KORMA MASALA"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN SPECIAL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "KADHAI CHICKEN"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "BUTTER CHICKEN BONELESS FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "BUTTER CHICKEN BONELESS HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "BUTTER CHICKEN BONELESS QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "BUTTER CHICKEN FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "BUTTER CHICKEN HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "BUTTER CHICKEN QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN BHARTA FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN BHARTA HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN BHARTA QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN CURRY FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN CURRY HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN CURRY QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN DO PIAZZA FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN DO PIAZZA HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN DO PIAZZA QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN JALFREZI FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN JALFREZI HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN JALFREZI QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN KABALI FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN KABALI HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN KABALI QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN MASALA FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN MASALA HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN MASALA QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN MUGHLAI FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN MUGHLAI HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN MUGHLAI QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN RAHARA MASALA FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN RAHRA MASALA HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN RAHRA MASALA QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SAAGWALA FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SAAGWALA HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SAAGWALA QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SHAHI KORMA FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SHAHI KORMA HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SHAHI KORMA QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SPECIAL FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SPECIAL HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SPECIAL QUARTER"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "EGG CURRY"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "KADHAI CHICKEN FULL"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "KADHAI CHICKEN HALF"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "KADHAI CHICKEN QUARTER"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "ALOO PAKORA FULL"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "BREAD PAKORA ( 4 PIECE )"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "CHEESE CUTLET ( 3 PIECE )"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "CHICKEN CUTLET ( 2 PIECE )"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "CHICKEN PAKORA"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "CHICKEN SANDWICH"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "EGG PAKORA"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "FINGER CHIPS"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "FREEDOM FRIES"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "HARA BHARA KEBAB"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "MIX PAKORA"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "ONION PAKORA"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "POTATO ROLLS"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "VEG CUTLET"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "VEG SPRING ROLL"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "ALOO PAKORA"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "BREAD OMLETTE"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "BREAD PAKORA ( 4 PC )"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "CHCIKEN CUTLET ( 2 PIECE )"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "CHEESE CUTLET ( 3 PIECE )"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "CHEESE PAKORA"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "CHICKEN PAKORA"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "CHICKEN SANDWICH"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "EGG PAKORA"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "FINGER CHIPS"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "FREEDOM FRIES"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "HARA BHARA KABAB"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "MIX PAKORA"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "ONION PAKORA"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "PLAIN MAGGIE"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "PLAIN OMLETTE"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "POTATO ROLLS"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "VEG CUTLET"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "VEG SANDWICH"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "VEG SPRING ROLL ( 2 PIECE )"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "VEGETABLE MAGGIE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CHEESE PULAO FULL"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CHEESE PULAO HALF"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CHEESE SHAHAJAHNI BIRYANI"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CHICKEN BIRYANI HYDERABADI"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CHICKEN FRIED RICE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CURD RICE FULL"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CURD RICE HALF"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "EGG FRIED RICE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "JEERA RICE FULL"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "JEERA RICE HALF"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "MUTTER PULAO FULL"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "MUTTER PULAO HALF"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "PLAIN RICE FULL"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "PLAIN RICE HALF"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "SPECIAL NON VEG BIRYANI"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "SPECIAL VEG BIRYANI"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "VEG BIRYANI HALF"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "VGE BIRYANI FULL"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "CHEESE PULAO"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "CHEESE SHAHAJHANI BIRYANI"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "CHICKEN BIRYANI HYDERABADI"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "CHICKEN FRIED RICE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "CURD RICE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "EGG FRIED RICE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "JEERA RICE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "MUTTER PULAO"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "PLAIN RICE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "SPECIAL BIRYANI NON VEG"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "SPECIAL VEG BIRYANI"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "VEG BIRYANI"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "VEG FRIED RICE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "VEG PULAO"
+  },
+  {
+    "header": "RICE MEAL BOXES",
+    "name": "AMRITSARI CHOLLEY CHAWAL MEAL BOX"
+  },
+  {
+    "header": "RICE MEAL BOXES",
+    "name": "BUTTER CHICKEN WITH RICE MEAL BOX"
+  },
+  {
+    "header": "RICE MEAL BOXES",
+    "name": "CHEESE CHILLY WITH RICE MEAL BOX"
+  },
+  {
+    "header": "RICE MEAL BOXES",
+    "name": "CHEESE TOMATO WITH RICE MEAL BOX"
+  },
+  {
+    "header": "RICE MEAL BOXES",
+    "name": "CHICKEN CURRY WITH RICE MEAL BOX"
+  },
+  {
+    "header": "RICE MEAL BOXES",
+    "name": "DAL DRY WITH RICE MEAL BOX"
+  },
+  {
+    "header": "RICE MEAL BOXES",
+    "name": "DAL MAKHANI WITH RICE MEAL BOX"
+  },
+  {
+    "header": "RICE MEAL BOXES",
+    "name": "EGG CURRY WITH RICE MEAL BOX"
+  },
+  {
+    "header": "RICE MEAL BOXES",
+    "name": "FRIED RICE MEAL BOX"
+  },
+  {
+    "header": "RICE MEAL BOXES",
+    "name": "RAJMA CHAWAL MEAL BOX"
+  },
+  {
+    "header": "RICE MEAL BOXES",
+    "name": "SHAHI PANEER RICE MEAL BOX"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "ALOO CHAAT"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "ALOO RAITA"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "BOONDI RAITA"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "CHANA CHAAT"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "CHEESE CHAAT"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "CORN CHAAT"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "GREEN SALAD"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "KACHUMBAR SALAD"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "MIX RAITA"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "ONION SALAD"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "PEANUT CHAAT"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "PINEAPPLE RAITA"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "PLAIN CURD"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "RUSSIAN SALAD ( ON DEMAND )"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "SPECIAL RAITA"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "TOMATO SALAD"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "VEG SPRING ROLL"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "ALOO CHAAT"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "ALOO RAITA"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "BOONDI RAITA"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "CHANA CHAAT"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "CHEESE CHAAT"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "CORN CHAAT"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "GREEN SALAD"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "KACHUMBAR SALAD"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "MIX RAITA"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "ONION SALAD"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "PEANUT CHAAT"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "PINEAPPLE RAITA"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "PLAIN CURD"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "RUSSIAN SALAD ( ON DEMAND )"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "SPECIAL RAITA"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "TOMATO SALAD"
+  },
+  {
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "VEG SPRING ROLL"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "CHEESE SIZZLER"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "CHICKEN CLEAR SOUP"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "CHICKEN HOT & SOUR SOUP"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "CHICKEN MUSHROOM SOUP"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "CHICKEN SIZZLER"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "CREAM OF TOMATO"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "FRENCH ONION SOUP"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "MUSHROOM SOUP"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "STUFFED CAPSICUM"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "SWEET CORN CHICKEN SOUP"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "TALUMEIN SOUP"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "VEG HOT & SOUR"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "VEG MANCHOW"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "VEG NOODALS SOUP"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "VEG SIZZLER"
+  },
+  {
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "VEG SWEET CORN SOUP"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "CHICKEN MANCHURIAN"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "CHICKEN SEEKH KEBAB"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "CHICKEN TIKKA"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "CHILLY CHICKEN"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "GARLIC CHIKEN"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "GHOBHI MANCHURIAN"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "GINGER CHICKEN"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "HONEY CHILLY POTATO"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "LEMON CHICKEN"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "PANEER TIKKA"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "TANDOORI CHICKEN"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "VEG CHOWMEIN"
+  },
+  {
+    "header": "SPECIAL SNACKS (IIT)",
+    "name": "VEG MANCHURIAN"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN MANCHURIAN FULL"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN MANCHURIAN HALF"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN MANCHURIAN QUARTER"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN SEEKH KABAB FULL"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN SEEKH KABAB HALF"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN SEEKH KABAB QUARTER"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN TIKKA FULL"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN TIKKA HALF"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN TIKKA QUARTER"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHILLY CHICKEN FULL"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHILLY CHICKEN HALF"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHILLY CHICKEN QUARTER"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GARLIC CHICKEN HALF"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GARLIC CHICKEN QUARTER"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GHOBHI MANCHURIAN FULL"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GHOBHI MANCHURIAN HALF"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GINGER CHICKEN FULL"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GINGER CHICKEN HALF"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GINGER CHICKEN QUARTER"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "HONEY CHILLY POTAO"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "LEMON CHICKEN FULL"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "LEMON CHICKEN HALF"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "LEMON CHICKEN QUARTER"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "PANEER TIKKA FULL"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "PANEER TIKKA HALF"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "TANDOORI CHICKEN FULL"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "TANDOORI CHICKEN HALF"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "TANDOORI CHICKEN QUARTER"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "VEG CHOWEMIN"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "VEG MANCHURIAN FULL"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "VEG MANCHURIAN HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHANA MASALA FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHANA MASALA HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE BHUJIYA FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE BHUJIYA HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE BUTTER MASALA FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE BUTTER MASALA HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE CHILLI FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE CHILLI HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE KOFTA FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE KOFTA HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE PASANDA FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE PASANDA HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE TOMATO FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE TOMATO HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "DAL FRY FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "DAL FRY HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "DAL MAKHANI FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "DAL MAKHANI HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "DUM ALOO FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "DUM ALOO HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KADHAI MUSHROOM FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KADHAI MUSHROOM HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KADHAI PANEER FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KADHAI PANEER HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KHOYA PANEER FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KHOYA PANEER HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MALAI KOFTA FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MALAI KOFTA HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MIX VEG FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MIX VEG HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUSHROOM CHILLI FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUSHROOM CHILLI HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUSHROOM MASALA FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUSHROOM MASALA HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUSHROOM ONION FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUSHROOM ONION HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUTTER ALOO FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUTTER ALOO HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUTTER PANEER FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUTTER PANEER HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "NAVRATNA KORMA FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "NAVRATNA KORMA HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "PALAK PANEER FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "PALAK PANEER HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "PANEER SHAHI ANDAAZ FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "PANEER SHAHI ANDAAZ HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "SHAHI KOFTA FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "SHAHI KOFTA HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "SHAHI PANEER FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "SHAHI PANEER HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "STUFFED TOMATO FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "STUFFED TOMATO HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "VEG JALFREZI FULL"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "VEG JALFREZI HALF"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHANA MASALA"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHEESE BHUJIYA"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHEESE BUTTER MASALA"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHEESE CHILLY (DRY/GRAVY)"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHEESE KOFTA"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHEESE PASANDA"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHEESE TOMATO"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "DAL FRY"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "DAL MAKHANI"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "DUM ALOO"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "KADHAI MUSHROOM"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "KADHAI PANEER"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "KHOYA PANEER"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MALAI KOFTA"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MIX VEG"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MUSHROOM CHILLY ( DRY / GRAVY )"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MUSHROOM MASALA"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MUSHROOM ONION"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MUTTER ALOO"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MUTTER PANEER"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "NAVRANTA KORMA"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "PALAK KOFTA"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "PALAK PANEER"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "PANEER SHAHI ANDAAZ"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "SHAHI KOFTA"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "SHAHI PANEER"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "STUFFED TOMATO"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "VEG JALFREZI"
+  }
+]

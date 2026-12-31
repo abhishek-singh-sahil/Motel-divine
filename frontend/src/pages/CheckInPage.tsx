@@ -17,6 +17,17 @@ function addDays(dateStr: string, days: number) {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
+function getCurrentIstTimeStr(): string {
+  return new Date()
+    .toLocaleTimeString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    })
+    .toUpperCase();
+}
+
 interface PendingBooking {
   id: string;
   arrivalCode: string;
@@ -298,6 +309,7 @@ export default function CheckInPage() {
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [numberOfPersons, setNumberOfPersons] = useState(1);
   const [checkOutDate, setCheckOutDate] = useState(addDays(dateParam, 1));
+  const [checkInTime, setCheckInTime] = useState(() => getCurrentIstTimeStr());
   const [advanceAmount, setAdvanceAmount] = useState(0);
   const [paymentTxnType, setPaymentTxnType] = useState('Cash');
   const [usePreviousBalance, setUsePreviousBalance] = useState(false);
@@ -353,6 +365,7 @@ export default function CheckInPage() {
   }, [bookingIdParam]);
 
   useEffect(() => {
+    setCheckInTime(getCurrentIstTimeStr());
     if (!selectedBooking) return;
     setSource(selectedBooking.source || 'SELF');
     setFullName(selectedBooking.arrivalCustomerName || selectedBooking.bookedByName || '');
@@ -387,6 +400,7 @@ export default function CheckInPage() {
             arrivalCustomerName: fullName,
             arrivalCustomerMobile: mobileNumber,
             address,
+            checkInTime: checkInTime.trim() || getCurrentIstTimeStr(),
             advanceAmount,
             paymentTxnType,
             usePreviousBalance,
@@ -451,6 +465,7 @@ export default function CheckInPage() {
             address,
             checkInDate: dateParam,
             checkOutDate,
+            checkInTime: checkInTime.trim() || getCurrentIstTimeStr(),
             directCheckIn: true,
             advanceAmount,
             paymentTxnType,
@@ -1432,6 +1447,27 @@ export default function CheckInPage() {
                   onChange={(e) => setNumberOfPersons(Number(e.target.value))}
                   className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
                 />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Check-In Time (Auto IST)
+                </label>
+                <div className="flex gap-1.5">
+                  <input
+                    value={checkInTime}
+                    onChange={(e) => setCheckInTime(e.target.value)}
+                    placeholder="e.g. 12:30 PM"
+                    className="w-full px-2.5 py-1.5 border border-emerald-400 bg-emerald-50/40 rounded-lg font-semibold text-slate-800"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCheckInTime(getCurrentIstTimeStr())}
+                    title="Refresh to current IST time"
+                    className="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-800 font-bold shrink-0 cursor-pointer"
+                  >
+                    Now
+                  </button>
+                </div>
               </div>
               {mode === 'DIRECT' && (
                 <div>
