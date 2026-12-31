@@ -225,6 +225,7 @@ model Booking {
   payments              Payment[]
   services              RoomServiceCharge[]
   invoices              Invoice[]
+  priceEditLogs         OtaPriceEditLog[]
 
   @@index([checkInDate, checkOutDate])
   @@index([status])
@@ -232,16 +233,39 @@ model Booking {
   @@index([customerId, voucherNumber])
 }
 
+model OtaPriceEditLog {
+  id             String   @id @default(cuid())
+  bookingId      String
+  booking        Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  invoiceNumber  String   @default("")
+  roomNo         String   @default("")
+  customerName   String   @default("")
+  previousAmount Float
+  updatedAmount  Float
+  deltaAmount    Float    @default(0)
+  gstAmount      Float    @default(0)
+  reason         String   @default("Room/OTA cost edited from Services page")
+  editedByUserId String   @default("")
+  editedByName   String   @default("")
+  editDate       String
+  createdAt      DateTime @default(now())
+
+  @@index([editDate])
+  @@index([bookingId])
+}
+
 model BookingRoom {
-  id          String   @id @default(cuid())
-  bookingId   String
-  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  roomId      String
-  room        Room     @relation(fields: [roomId], references: [id], onDelete: Restrict)
-  actualRate  Float    @default(0)
-  rateCharged Float    @default(0)
-  stayDate    String
-  createdAt   DateTime @default(now())
+  id               String   @id @default(cuid())
+  bookingId        String
+  booking          Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  roomId           String
+  room             Room     @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  roomNumberSnap   String   @default("")
+  categoryNameSnap String   @default("")
+  actualRate       Float    @default(0)
+  rateCharged      Float    @default(0)
+  stayDate         String
+  createdAt        DateTime @default(now())
 
   @@unique([roomId, stayDate, bookingId])
   @@index([stayDate])
@@ -313,6 +337,7 @@ model Invoice {
   isAdjusted    Boolean      @default(false)
   adjustedMonth Int?
   adjustedYear  Int?
+  snapshot      Json         @default("{}")
   issuedDate    String
   createdAt     DateTime     @default(now())
 }
@@ -762,4 +787,36 @@ model MarketingCampaign {
   roomRateLabel  String   @default("")
   roomRateOffer  Float    @default(0)
   createdAt      DateTime @default(now())
+}
+
+model BookingEmail {
+  id          String                   @id @default(cuid())
+  messageId   String                   @unique
+  uid         Int?
+  fromName    String                   @default("")
+  fromEmail   String                   @default("")
+  toEmail     String                   @default("")
+  subject     String                   @default("")
+  snippet     String                   @default("")
+  bodyText    String                   @default("")
+  bodyHtml    String                   @default("")
+  bookingRef  String                   @default("")
+  receivedAt  DateTime                 @default(now())
+  hasPdf      Boolean                  @default(false)
+  createdAt   DateTime                 @default(now())
+  attachments BookingEmailAttachment[]
+
+  @@index([receivedAt])
+  @@index([bookingRef])
+}
+
+model BookingEmailAttachment {
+  id          String       @id @default(cuid())
+  emailId     String
+  email       BookingEmail @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  filename    String
+  contentType String       @default("application/pdf")
+  sizeBytes   Int          @default(0)
+  storagePath String
+  createdAt   DateTime     @default(now())
 }

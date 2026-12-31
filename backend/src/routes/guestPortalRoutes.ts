@@ -63,6 +63,8 @@ function formatVoucherFromBooking(b: {
     stayDate: string;
     rateCharged: number;
     actualRate: number;
+    roomNumberSnap?: string;
+    categoryNameSnap?: string;
     room: { roomNumber: string; roomType: string; categoryName: string };
   }[];
   services: {
@@ -101,20 +103,21 @@ function formatVoucherFromBooking(b: {
   const bvSlug = bvNum > 0 ? `bv${bvNum}` : '';
   const uniqueRooms = Array.from(
     new Map(
-      b.rooms.map((r) => [
-        r.room.roomNumber,
-        { roomNumber: r.room.roomNumber, roomType: r.room.roomType, categoryName: r.room.categoryName },
-      ]),
+      b.rooms.map((r) => {
+        const rn = r.roomNumberSnap || r.room.roomNumber;
+        const cn = r.categoryNameSnap || r.room.categoryName;
+        return [rn, { roomNumber: rn, roomType: r.room.roomType, categoryName: cn }];
+      }),
     ).values(),
   );
   const hasBill = b.status === 'CHECKED_IN' || b.status === 'CHECKED_OUT';
 
-  // Group per-room stay rows cleanly (for voucher table)
+  // Group per-room stay rows cleanly (using frozen snapshots so room edits never alter past bills/vouchers)
   const roomRows = b.rooms.map((r) => ({
     id: r.id,
-    roomNumber: r.room.roomNumber,
+    roomNumber: r.roomNumberSnap || r.room.roomNumber,
     roomType: r.room.roomType,
-    categoryName: r.room.categoryName,
+    categoryName: r.categoryNameSnap || r.room.categoryName,
     stayDate: r.stayDate,
     rateCharged: round2(r.rateCharged),
     baseRateExGst: round2(r.rateCharged / 1.05),

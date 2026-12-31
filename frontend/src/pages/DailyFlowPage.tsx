@@ -39,8 +39,12 @@ interface DailyFlowResponse {
     invoiceNumber: string;
     roomNo: string;
     customerName: string;
+    previousAmount: number;
     updatedAmount: number;
+    deltaAmount: number;
     gst: number;
+    editedByName?: string;
+    time?: string;
   }[];
   unpaidItems: { id: string; type: string; time: string; description: string; amount: number }[];
   udhaarItems: { id: string; type: string; time: string; description: string; amount: number }[];
@@ -234,27 +238,53 @@ export default function DailyFlowPage() {
                 <th className="p-2.5 text-left">Invoice No</th>
                 <th className="p-2.5 text-left">Room No</th>
                 <th className="p-2.5 text-left">Customer Name</th>
+                <th className="p-2.5 text-left">Edited By / Time</th>
+                <th className="p-2.5 text-right">Previous Amount</th>
                 <th className="p-2.5 text-right">Updated Amount</th>
+                <th className="p-2.5 text-right">Difference</th>
                 <th className="p-2.5 text-right">GST</th>
               </tr>
             </thead>
             <tbody>
               {(data?.editedOtaInvoices ?? []).length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-3 text-slate-700 font-medium">
+                  <td colSpan={8} className="p-3 text-slate-700 font-medium">
                     No Edited ota invoice for Specified Date
                   </td>
                 </tr>
               ) : (
-                data!.editedOtaInvoices.map((inv) => (
-                  <tr key={inv.id} className="border-t border-amber-200 font-semibold">
-                    <td className="p-2.5 font-mono">{inv.invoiceNumber}</td>
-                    <td className="p-2.5">{inv.roomNo}</td>
-                    <td className="p-2.5">{inv.customerName}</td>
-                    <td className="p-2.5 text-right font-bold">₹{inv.updatedAmount.toFixed(2)}</td>
-                    <td className="p-2.5 text-right">₹{inv.gst.toFixed(2)}</td>
-                  </tr>
-                ))
+                data!.editedOtaInvoices.map((inv) => {
+                  const diff = inv.deltaAmount ?? inv.updatedAmount - inv.previousAmount;
+                  return (
+                    <tr key={inv.id} className="border-t border-amber-200 font-semibold">
+                      <td className="p-2.5 font-mono">{inv.invoiceNumber}</td>
+                      <td className="p-2.5">{inv.roomNo}</td>
+                      <td className="p-2.5">{inv.customerName}</td>
+                      <td className="p-2.5 text-xs text-slate-700">
+                        {inv.editedByName || 'Staff'}
+                        {inv.time ? <span className="ml-1.5 text-slate-500">· {inv.time}</span> : null}
+                      </td>
+                      <td className="p-2.5 text-right text-slate-700 tabular-nums">
+                        ₹{inv.previousAmount.toFixed(2)}
+                      </td>
+                      <td className="p-2.5 text-right font-extrabold text-slate-900 tabular-nums">
+                        ₹{inv.updatedAmount.toFixed(2)}
+                      </td>
+                      <td
+                        className={`p-2.5 text-right font-bold tabular-nums ${
+                          diff > 0
+                            ? 'text-emerald-700'
+                            : diff < 0
+                              ? 'text-rose-700'
+                              : 'text-slate-500'
+                        }`}
+                      >
+                        {diff > 0 ? `+₹${diff.toFixed(2)}` : diff < 0 ? `-₹${Math.abs(diff).toFixed(2)}` : '₹0.00'}
+                      </td>
+                      <td className="p-2.5 text-right tabular-nums">₹{inv.gst.toFixed(2)}</td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

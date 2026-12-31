@@ -8,11 +8,17 @@ import { prisma } from '../config/prisma.js';
 import { requireAuth, requireAuthOrDesktopKey, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
+import {
+  getImapStatus,
+  resolveEmailAttachmentPath,
+  syncBookingEmailsNow,
+} from '../services/bookingEmailService.js';
 import { resolveUploadToPngDataUrl } from '../services/localStorageService.js';
 import {
   processResAvenueWebhook,
   syncResAvenueInventory,
   triggerResAvenueInventorySync,
+  triggerResAvenueRateSync,
 } from '../services/resavenueService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { addDaysIso, todayIsoDate } from '../utils/dates.js';
@@ -1781,7 +1787,92 @@ router.post(
       endDate: rate.endDate,
       categoryCodes: [rate.category],
     });
+    triggerResAvenueRateSync({
+      trigger: 'OTA_RATE_UPDATED',
+      startDate: rate.startDate,
+      endDate: rate.endDate,
+      categoryCode: rate.category,
+      rateOverride: rate.rate,
+      mealPlan: rate.mealPlan,
+    });
     res.status(201).json({ rate });
+  }),
+);
+
+// --- Free Hotmail/Outlook/Gmail IMAP Booking Email Details & Attached PDFs ---
+router.get(
+  '/booking-emails',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const emails = await prisma.bookingEmail.findMany({
+      where: search
+        ? {
+            OR: [
+              { subject: { contains: search, mode: 'insensitive' } },
+              { fromName: { contains: search, mode: 'insensitive' } },
+              { fromEmail: { contains: search, mode: 'insensitive' } },
+              { bookingRef: { contains: search, mode: 'insensitive' } },
+              { bodyText: { contains: search, mode: 'insensitive' } },
+            ],
+          }
+        : undefined,
+      include: {
+        attachments: {
+          select: { id: true, filename: true, contentType: true, sizeBytes: true },
+        },
+      },
+      orderBy: { receivedAt: 'desc' },
+      take: 150,
+    });
+    res.json({ status: getImapStatus(), emails });
+  }),
+);
+
+router.get(
+  '/booking-emails/:id',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const email = await prisma.bookingEmail.findUnique({
+      where: { id: String(req.params.id) },
+      include: {
+        attachments: {
+          select: { id: true, filename: true, contentType: true, sizeBytes: true },
+        },
+      },
+    });
+    if (!email) throw Errors.notFound('Booking email not found');
+    res.json({ email });
+  }),
+);
+
+router.get(
+  '/booking-emails/:id/attachments/:attId',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const att = await prisma.bookingEmailAttachment.findFirst({
+      where: { id: String(req.params.attId), emailId: String(req.params.id) },
+    });
+    if (!att) throw Errors.notFound('Attachment not found');
+    const fullPath = resolveEmailAttachmentPath(att.storagePath);
+    if (!fullPath) throw Errors.badRequest('Invalid attachment path');
+    const safeName = att.filename.replace(/["\r\n]/g, '_');
+    res.setHeader('Content-Type', att.contentType || 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+    res.sendFile(fullPath, (err) => {
+      if (err && !res.headersSent) {
+        res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Attachment file missing' } });
+      }
+    });
+  }),
+);
+
+router.post(
+  '/booking-emails/sync',
+  requireAuth,
+  asyncHandler(async (_req, res) => {
+    const result = await syncBookingEmailsNow();
+    res.json({ ...result, status: getImapStatus() });
   }),
 );
 

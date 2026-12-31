@@ -4,10 +4,12 @@ import { prisma } from '../config/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
+import { getIstDateString } from '../services/dailyFlowService.js';
 import {
   assignNextVoucherNumber,
   ensureCustomerPortalCode,
   generatePortalCode,
+  round2,
 } from '../services/guestPortalService.js';
 import { triggerResAvenueInventorySync } from '../services/resavenueService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -320,6 +322,8 @@ router.post(
 
       const bookingRoomRows: {
         roomId: string;
+        roomNumberSnap: string;
+        categoryNameSnap: string;
         actualRate: number;
         rateCharged: number;
         stayDate: string;
@@ -333,6 +337,8 @@ router.post(
             slot.rateCharged ?? data.rateOverrides?.[room.id] ?? room.baseRate;
           bookingRoomRows.push({
             roomId: room.id,
+            roomNumberSnap: room.roomNumber,
+            categoryNameSnap: room.categoryName,
             actualRate: room.baseRate,
             rateCharged,
             stayDate: slot.stayDate,
@@ -345,6 +351,8 @@ router.post(
           for (const stayDate of stayDates) {
             bookingRoomRows.push({
               roomId: room.id,
+              roomNumberSnap: room.roomNumber,
+              categoryNameSnap: room.categoryName,
               actualRate: room.baseRate,
               rateCharged,
               stayDate,
@@ -488,7 +496,10 @@ router.post(
     const id = String(req.params.id);
     const existing = await prisma.booking.findUnique({
       where: { id },
-      include: { rooms: true },
+      include: {
+        rooms: { include: { room: true } },
+        invoices: { orderBy: { createdAt: 'desc' }, take: 1 },
+      },
     });
     if (!existing) throw Errors.notFound('Booking not found');
     if (existing.status !== 'BOOKED') {
@@ -884,7 +895,12 @@ router.post(
 
     const booking = await prisma.booking.findUnique({
       where: { id },
-      include: { services: true, payments: true, customer: true, rooms: true },
+      include: {
+        services: true,
+        payments: true,
+        customer: true,
+        rooms: { include: { room: true }, orderBy: { stayDate: 'asc' } },
+      },
     });
     if (!booking) throw Errors.notFound('Booking not found');
 
@@ -964,6 +980,55 @@ router.post(
       }
 
       const invoiceNumber = `INV-${new Date().getFullYear()}-${String(booking.bookingNumber).padStart(5, '0')}-${Date.now().toString().slice(-4)}`;
+      const frozenSnapshot = {
+        capturedAt: new Date().toISOString(),
+        booking: {
+          arrivalCode: booking.arrivalCode,
+          source: booking.source,
+          checkInDate: booking.checkInDate,
+          checkOutDate: booking.checkOutDate,
+          checkInTime: booking.checkInTime,
+          checkOutTime: booking.checkOutTime,
+          mealPlan: booking.mealPlan,
+          extraBedRate: booking.extraBedRate,
+        },
+        roomStays: booking.rooms.map((r) => ({
+          roomNumber: r.roomNumberSnap || r.room.roomNumber,
+          roomType: r.room.roomType,
+          categoryName: r.categoryNameSnap || r.room.categoryName,
+          stayDate: r.stayDate,
+          actualRate: r.actualRate,
+          rateCharged: r.rateCharged,
+        })),
+        services: booking.services.map((s) => ({
+          serviceType: s.serviceType,
+          description: s.description,
+          quantity: s.quantity,
+          unitPrice: s.unitPrice,
+          totalAmount: s.totalAmount,
+          createdAt: s.createdAt.toISOString(),
+        })),
+        payments: booking.payments.map((p) => ({
+          amount: p.amount,
+          txnType: p.txnType,
+          isAdvance: p.isAdvance,
+          notes: p.notes,
+          paidAt: p.paidAt.toISOString(),
+        })),
+        gst: {
+          roomGross,
+          foodTotal,
+          miscTotal,
+          subtotal,
+          cgst,
+          sgst,
+          discount: effectiveDiscount,
+          grandTotal,
+          totalPaid,
+          gstRatePercent: body.gstRatePercent,
+          gstInclusive: body.gstInclusive,
+        },
+      };
       const invoice = await tx.invoice.create({
         data: {
           invoiceNumber,
@@ -980,6 +1045,7 @@ router.post(
           paidAmount: totalPaid,
           isUnpaid: body.markUnpaid || isShortPaid,
           isUdhaar: body.markUdhaar,
+          snapshot: frozenSnapshot,
           issuedDate: todayIsoDate(),
         },
       });
@@ -1065,7 +1131,10 @@ router.post(
     const id = String(req.params.id);
     const existing = await prisma.booking.findUnique({
       where: { id },
-      include: { rooms: true },
+      include: {
+        rooms: { include: { room: true } },
+        invoices: { orderBy: { createdAt: 'desc' }, take: 1 },
+      },
     });
     if (!existing) throw Errors.notFound('Booking not found');
 
@@ -1090,7 +1159,10 @@ router.patch(
     const id = String(req.params.id);
     const existing = await prisma.booking.findUnique({
       where: { id },
-      include: { rooms: true },
+      include: {
+        rooms: { include: { room: true } },
+        invoices: { orderBy: { createdAt: 'desc' }, take: 1 },
+      },
     });
     if (!existing) throw Errors.notFound('Booking not found');
 
@@ -1149,19 +1221,60 @@ router.patch(
       },
     });
 
+    // Immutable audit trail: record every Room/OTA price edit (increase OR decrease, multiple edits = multiple rows)
+    const prevRoomTotal = round2(existing.totalRoomAmount);
+    const nextRoomTotal = round2(nextTotalRoomAmount);
+    const deltaRoomTotal = round2(nextRoomTotal - prevRoomTotal);
+    if (Math.abs(deltaRoomTotal) >= 0.01) {
+      const roomNoLabel = Array.from(
+        new Set(existing.rooms.map((r) => r.roomNumberSnap || r.room.roomNumber)),
+      ).join(', ');
+      const refInvoice = existing.invoices[0]?.invoiceNumber || existing.arrivalCode;
+      const gstPart = round2(nextRoomTotal - nextRoomTotal / 1.05);
+      await prisma.otaPriceEditLog.create({
+        data: {
+          bookingId: id,
+          invoiceNumber: refInvoice,
+          roomNo: roomNoLabel || '-',
+          customerName: existing.arrivalCustomerName || existing.bookedByName,
+          previousAmount: prevRoomTotal,
+          updatedAmount: nextRoomTotal,
+          deltaAmount: deltaRoomTotal,
+          gstAmount: gstPart,
+          reason:
+            deltaRoomTotal > 0
+              ? 'Room/OTA cost increased from Services page'
+              : 'Room/OTA cost decreased from Services page',
+          editedByUserId: req.auth?.userId || '',
+          editedByName: req.auth?.fullName || '',
+          editDate: getIstDateString(),
+        },
+      });
+      emitHotelEvent('finance:updated', { bookingId: id, kind: 'ota-price-edit' });
+    }
+
     if (body.checkOutDate && body.checkOutDate > existing.checkOutDate && existing.rooms.length > 0) {
       const allDates = enumerateStayDates(existing.checkInDate, body.checkOutDate);
       const existingPairs = new Set(existing.rooms.map((r) => `${r.roomId}_${r.stayDate}`));
       const uniqueRooms = Array.from(
         new Map(existing.rooms.map((r) => [r.roomId, r])).values(),
       );
-      const toCreate: { roomId: string; actualRate: number; rateCharged: number; stayDate: string }[] = [];
+      const toCreate: {
+        roomId: string;
+        roomNumberSnap: string;
+        categoryNameSnap: string;
+        actualRate: number;
+        rateCharged: number;
+        stayDate: string;
+      }[] = [];
       let extraTotal = 0;
       for (const ur of uniqueRooms) {
         for (const d of allDates) {
           if (!existingPairs.has(`${ur.roomId}_${d}`)) {
             toCreate.push({
               roomId: ur.roomId,
+              roomNumberSnap: ur.roomNumberSnap || ur.room.roomNumber,
+              categoryNameSnap: ur.categoryNameSnap || ur.room.categoryName,
               actualRate: ur.actualRate,
               rateCharged: ur.rateCharged,
               stayDate: d,
@@ -1246,7 +1359,10 @@ router.post(
     };
     const existing = await prisma.booking.findUnique({
       where: { id },
-      include: { rooms: true },
+      include: {
+        rooms: { include: { room: true } },
+        invoices: { orderBy: { createdAt: 'desc' }, take: 1 },
+      },
     });
     if (!existing) throw Errors.notFound('Booking not found');
 

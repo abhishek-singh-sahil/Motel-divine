@@ -25,6 +25,33 @@ const envSchema = z.object({
   WHATSAPP_VERIFY_TOKEN: z.string().default('hotmag_wa_verify_2026'),
   BUSINESS_ID: z.string().default(''),
   UPLOADS_DIR: z.string().default(''),
+  // ResAvenue Channel Manager (env-driven; takes precedence over DB config when set)
+  RESAVENUE_HOTEL_CODE: z.string().default(''),
+  RESAVENUE_USERNAME: z.string().default(''),
+  RESAVENUE_PASSWORD: z.string().default(''),
+  RESAVENUE_ARI_PUSH_URL: z.string().default(''),
+  RESAVENUE_RATE_PUSH_URL: z.string().default(''),
+  RESAVENUE_OUTBOUND_AUTH_HEADER: z.string().default(''),
+  // Free Hotmail/Outlook/Gmail IMAP Booking Email Reader
+  IMAP_HOST: z.string().default('outlook.office365.com'),
+  IMAP_PORT: z.coerce.number().int().positive().default(993),
+  IMAP_SECURE: z
+    .string()
+    .default('true')
+    .transform((v) => v.toLowerCase() !== 'false'),
+  IMAP_USER: z.string().default(''),
+  IMAP_PASS: z.string().default(''),
+  IMAP_OAUTH_CLIENT_ID: z.string().default(''),
+  IMAP_OAUTH_CLIENT_SECRET: z.string().default(''),
+  IMAP_OAUTH_REFRESH_TOKEN: z.string().default(''),
+  IMAP_OAUTH_TOKEN_URL: z
+    .string()
+    .default('https://login.microsoftonline.com/consumers/oauth2/v2.0/token'),
+  IMAP_MAILBOX: z.string().default('INBOX'),
+  IMAP_FILTER_KEYWORDS: z
+    .string()
+    .default('booking,reservation,resavenue,voucher,simplotel,makemytrip,goibibo,agoda,booking.com,oyo,airbnb,confirmation'),
+  IMAP_POLL_INTERVAL_MS: z.coerce.number().int().min(30_000).default(120_000),
 });
 
 const parsed = envSchema.parse(process.env);

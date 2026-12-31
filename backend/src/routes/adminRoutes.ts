@@ -5,7 +5,10 @@ import { prisma } from '../config/prisma.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
-import { triggerResAvenueInventorySync } from '../services/resavenueService.js';
+import {
+  triggerResAvenueInventorySync,
+  triggerResAvenueRateSync,
+} from '../services/resavenueService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { addDaysIso, todayIsoDate } from '../utils/dates.js';
 import { Errors } from '../utils/errors.js';
@@ -78,6 +81,15 @@ router.patch(
       endDate: addDaysIso(todayIsoDate(), 14),
       categoryCodes: [category.code],
     });
+    if (data.defaultRate !== undefined) {
+      triggerResAvenueRateSync({
+        trigger: 'CATEGORY_RATE_UPDATED',
+        startDate: todayIsoDate(),
+        endDate: addDaysIso(todayIsoDate(), 30),
+        categoryCode: category.code,
+        rateOverride: category.defaultRate,
+      });
+    }
     res.json({ category });
   }),
 );
@@ -167,6 +179,15 @@ router.patch(
       endDate: addDaysIso(todayIsoDate(), 30),
       categoryCodes: Array.from(new Set([existing.roomType, room.roomType])),
     });
+    if (req.body.baseRate !== undefined && Number(req.body.baseRate) !== existing.baseRate) {
+      triggerResAvenueRateSync({
+        trigger: 'ROOM_RATE_UPDATED',
+        startDate: todayIsoDate(),
+        endDate: addDaysIso(todayIsoDate(), 30),
+        categoryCode: room.roomType,
+        rateOverride: room.baseRate,
+      });
+    }
     res.json({ room });
   }),
 );

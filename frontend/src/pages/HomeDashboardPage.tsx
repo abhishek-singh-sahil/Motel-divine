@@ -360,7 +360,7 @@ export default function HomeDashboardPage() {
           }
           setHoveredRoom(null);
         }}
-        className={`group relative room-card-btn rounded-lg border-2 px-2 py-1.5 select-none flex flex-col justify-between cursor-pointer overflow-hidden min-w-0 ${borderClass} ${
+        className={`group relative room-card-btn rounded-lg border-2 px-2 py-2 select-none flex flex-col items-center justify-center text-center cursor-pointer overflow-hidden min-w-0 min-h-[58px] ${borderClass} ${
           isChecked ? 'ring-2 ring-blue-600 from-emerald-200/95 to-teal-100/95' : ''
         }`}
       >
@@ -404,29 +404,30 @@ export default function HomeDashboardPage() {
           </div>
         )}
 
-        <div className="relative z-10 flex items-center justify-between gap-1 min-w-0">
-          <span className="text-[12px] font-bold leading-tight text-left flex items-baseline gap-0.5 min-w-0">
+        {/* Top-right compact corner controls (checkbox / badge / departing guest) */}
+        <div className="relative z-10 flex w-full items-center justify-center gap-1 min-w-0">
+          {room.departingGuest && (
+            <button
+              type="button"
+              title={`Departing guest: ${room.departingGuest.guestName} (Checkout ${room.departingGuest.checkOutDate}) — Click to open Check-In Details, Services & Check-Out`}
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(`/folio/${room.departingGuest!.bookingId}`);
+              }}
+              className={`px-1 py-0.5 rounded-full text-[10px] leading-none border shadow-xs cursor-pointer transition-transform hover:scale-110 ${
+                room.departingGuest.isOverdue
+                  ? 'bg-rose-600 text-white border-rose-800 animate-pulse'
+                  : 'bg-pink-100 text-pink-900 border-pink-500 hover:bg-pink-200'
+              }`}
+            >
+              👤
+            </button>
+          )}
+          <span className="text-[13px] font-bold leading-tight text-center flex items-baseline justify-center gap-1 min-w-0">
             <span className="shrink-0">{room.roomNumber}</span>
             <span className="font-semibold text-[10px] opacity-80 truncate">{room.roomType}</span>
           </span>
           <div className="flex items-center gap-1 shrink-0">
-            {room.departingGuest && (
-              <button
-                type="button"
-                title={`Departing guest: ${room.departingGuest.guestName} (Checkout ${room.departingGuest.checkOutDate}) — Click to open Check-In Details, Services & Check-Out`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate(`/folio/${room.departingGuest!.bookingId}`);
-                }}
-                className={`px-1 py-0.5 rounded-full text-[10px] leading-none border shadow-xs cursor-pointer transition-transform hover:scale-110 ${
-                  room.departingGuest.isOverdue
-                    ? 'bg-rose-600 text-white border-rose-800 animate-pulse'
-                    : 'bg-pink-100 text-pink-900 border-pink-500 hover:bg-pink-200'
-                }`}
-              >
-                👤
-              </button>
-            )}
             {isAvailable || isDirty ? (
               <>
                 {isDirty && (
@@ -462,7 +463,7 @@ export default function HomeDashboardPage() {
         </div>
 
         {isDirty ? (
-          <div className="relative z-10 mt-1 h-6">
+          <div className="relative z-10 mt-1 h-5 w-full">
             <button
               type="button"
               onClick={(e) => {
@@ -474,11 +475,11 @@ export default function HomeDashboardPage() {
               Mark as Clean
             </button>
           </div>
-        ) : (
-          <div className="relative z-10 mt-1 text-xs font-medium opacity-85 truncate leading-tight">
-            {room.guestName || `₹${room.baseRate}`}
+        ) : room.guestName ? (
+          <div className="relative z-10 mt-0.5 text-[11px] font-medium opacity-85 truncate leading-tight text-center max-w-full">
+            {room.guestName}
           </div>
-        )}
+        ) : null}
       </div>
     );
   };

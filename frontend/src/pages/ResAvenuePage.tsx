@@ -1,38 +1,31 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   CheckCircle2,
   Code2,
-  Copy,
+  Download,
+  FileText,
   Globe,
-  Plus,
+  Loader2,
+  Mail,
+  Paperclip,
   RefreshCw,
-  Save,
-  Trash2,
+  Search,
   X,
 } from 'lucide-react';
-import { API_BASE_URL, apiFetch } from '../services/apiClient';
+import { useAuth } from '../hooks/useAuth';
+import { apiFetch, apiUrl, getAccessToken } from '../services/apiClient';
 
 interface ResAvenueData {
   config: {
     enabled: boolean;
     hotelCode: string;
     hotelName: string;
-    username: string;
-    passwordConfigured: boolean;
-    verifyInboundAuth: boolean;
     autoSyncInventory: boolean;
-    ariPushUrl: string;
-    ratePushUrl: string;
-    outboundAuthHeaderConfigured: boolean;
-    outboundUsername: string;
-    outboundPasswordConfigured: boolean;
     lastSyncAt: string | null;
     lastSyncStatus: string;
-    lastSyncError: string;
   };
-  endpoints: { webhookEndpoint: string; legacyEndpoint: string };
   logs: {
     id: string;
     bookingRef: string;
@@ -58,279 +51,199 @@ interface ResAvenueData {
     bookingId: string | null;
     receivedAt: string;
   }[];
-  syncLogs: {
-    id: string;
-    trigger: string;
-    syncType: string;
-    targetUrl: string;
-    startDate: string;
-    endDate: string;
-    roomCategoryCode: string;
-    availableUnits: number;
-    requestXml: string;
-    responseStatus: number | null;
-    responseBody: string;
-    status: string;
-    errorMessage: string;
-    createdAt: string;
-  }[];
-  ratePlans: {
-    id: string;
-    ratePlanCode: string;
-    ratePlanName: string;
-    mealPlan: 'EP' | 'CP' | 'MAP' | 'AP';
-    isActive: boolean;
-  }[];
-  categories: {
-    id: string;
-    code: string;
-    name: string;
-    resavenueRoomTypeCode: string;
-    resavenueRoomName: string;
-    defaultRate: number;
-  }[];
+}
+
+interface EmailAttachment {
+  id: string;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+}
+
+interface BookingEmailRow {
+  id: string;
+  fromName: string;
+  fromEmail: string;
+  toEmail: string;
+  subject: string;
+  snippet: string;
+  bodyText: string;
+  bodyHtml: string;
+  bookingRef: string;
+  receivedAt: string;
+  hasPdf: boolean;
+  attachments: EmailAttachment[];
+}
+
+interface BookingEmailsResponse {
+  status: {
+    configured: boolean;
+    host: string;
+    user: string;
+    authMode: string;
+    lastSyncAt: string | null;
+    lastSyncError: string;
+  };
+  emails: BookingEmailRow[];
 }
 
 export default function ResAvenuePage() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<'INBOUND' | 'OUTBOUND' | 'SETTINGS' | 'RATE_PLANS'>('INBOUND');
+  const { socket } = useAuth();
+  const [tab, setTab] = useState<'INBOUND' | 'EMAILS'>('INBOUND');
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [xmlModal, setXmlModal] = useState<{ title: string; content: string } | null>(null);
-  const [syncing, setSyncing] = useState(false);
 
-  // Settings form state
-  const [enabled, setEnabled] = useState(true);
-  const [hotelCode, setHotelCode] = useState('');
-  const [hotelName, setHotelName] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [verifyInboundAuth, setVerifyInboundAuth] = useState(true);
-  const [autoSyncInventory, setAutoSyncInventory] = useState(true);
-  const [ariPushUrl, setAriPushUrl] = useState('');
-  const [ratePushUrl, setRatePushUrl] = useState('');
-  const [outboundUsername, setOutboundUsername] = useState('');
-  const [outboundPassword, setOutboundPassword] = useState('');
-  const [outboundAuthHeader, setOutboundAuthHeader] = useState('');
-
-  // Rate Plan form
-  const [rpCode, setRpCode] = useState('');
-  const [rpName, setRpName] = useState('');
-  const [rpMeal, setRpMeal] = useState<'EP' | 'CP' | 'MAP' | 'AP'>('EP');
+  // Booking Email Details state
+  const [emailSearch, setEmailSearch] = useState('');
+  const [syncingEmails, setSyncingEmails] = useState(false);
+  const [selectedEmail, setSelectedEmail] = useState<BookingEmailRow | null>(null);
+  const [emailViewMode, setEmailViewMode] = useState<'html' | 'text'>('html');
+  const [pdfModal, setPdfModal] = useState<{
+    filename: string;
+    blobUrl: string;
+  } | null>(null);
+  const [loadingPdfId, setLoadingPdfId] = useState<string | null>(null);
 
   const { data, refetch } = useQuery({
     queryKey: ['resavenue-logs'],
     queryFn: () => apiFetch<ResAvenueData>('/api/channels/resavenue/logs'),
   });
 
-  useEffect(() => {
-    const c = data?.config;
-    if (!c) return;
-    setEnabled(c.enabled);
-    setHotelCode(c.hotelCode || '');
-    setHotelName(c.hotelName || '');
-    setUsername(c.username || '');
-    setVerifyInboundAuth(c.verifyInboundAuth);
-    setAutoSyncInventory(c.autoSyncInventory);
-    setAriPushUrl(c.ariPushUrl || '');
-    setRatePushUrl(c.ratePushUrl || '');
-    setOutboundUsername(c.outboundUsername || '');
-  }, [data?.config]);
+  const {
+    data: emailsData,
+    refetch: refetchEmails,
+    isFetching: emailsLoading,
+  } = useQuery({
+    queryKey: ['booking-emails', emailSearch],
+    queryFn: () =>
+      apiFetch<BookingEmailsResponse>(
+        `/api/channels/booking-emails${emailSearch.trim() ? `?search=${encodeURIComponent(emailSearch.trim())}` : ''}`,
+      ),
+    enabled: tab === 'EMAILS',
+  });
 
-  const baseOrigin = API_BASE_URL || window.location.origin;
-  const webhookUrl = `${baseOrigin}/api/channels/webhooks/resavenue`;
-  const legacyUrl = `${baseOrigin}/webapi/bookings-update`;
+  useEffect(() => {
+    if (!socket) return;
+    const onEmailUpdate = () => void refetchEmails();
+    const onResUpdate = () => void refetch();
+    socket.on('booking-emails:updated', onEmailUpdate);
+    socket.on('resavenue:booking', onResUpdate);
+    return () => {
+      socket.off('booking-emails:updated', onEmailUpdate);
+      socket.off('resavenue:booking', onResUpdate);
+    };
+  }, [socket, refetchEmails, refetch]);
+
+  useEffect(() => {
+    return () => {
+      if (pdfModal?.blobUrl) URL.revokeObjectURL(pdfModal.blobUrl);
+    };
+  }, [pdfModal]);
 
   const flash = (type: 'ok' | 'err', text: string) => {
     setStatusMsg({ type, text });
-    window.setTimeout(() => setStatusMsg(null), 4000);
+    window.setTimeout(() => setStatusMsg(null), 4500);
   };
 
-  const copyText = async (label: string, text: string) => {
-    await navigator.clipboard.writeText(text);
-    flash('ok', `${label} copied to clipboard.`);
-  };
-
-  const handleSyncNow = async () => {
-    setSyncing(true);
+  const handleSyncEmails = async () => {
+    setSyncingEmails(true);
     try {
-      const res = await apiFetch<{ status: string; synced: number; startDate: string; endDate: string }>(
-        '/api/channels/resavenue/sync-now',
-        { method: 'POST', body: JSON.stringify({ days: 14 }) },
+      const res = await apiFetch<{ ok: boolean; message: string }>(
+        '/api/channels/booking-emails/sync',
+        { method: 'POST' },
       );
-      await refetch();
-      flash(
-        'ok',
-        res.status === 'QUEUED_NO_URL'
-          ? `Availability XML generated for ${res.startDate} to ${res.endDate} (set Outbound ARI Push URL in Settings to send live).`
-          : `Sync finished with status ${res.status} (${res.synced} category-day entries).`,
-      );
+      flash(res.ok ? 'ok' : 'err', res.message);
+      await refetchEmails();
     } catch (err) {
-      flash('err', err instanceof Error ? err.message : 'Sync failed');
+      flash('err', err instanceof Error ? err.message : 'Email sync failed.');
     } finally {
-      setSyncing(false);
+      setSyncingEmails(false);
     }
   };
 
-  const handleTestInbound = async () => {
+  const openPdfAttachment = async (emailId: string, att: EmailAttachment) => {
+    setLoadingPdfId(att.id);
     try {
-      const res = await apiFetch<{ ok: boolean; bookingRef: string }>(
-        '/api/channels/resavenue/test-inbound',
-        { method: 'POST', body: JSON.stringify({}) },
+      const token = getAccessToken();
+      const resp = await fetch(
+        apiUrl(`/api/channels/booking-emails/${encodeURIComponent(emailId)}/attachments/${encodeURIComponent(att.id)}`),
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          credentials: 'include',
+        },
       );
-      await refetch();
-      flash(
-        res.ok ? 'ok' : 'err',
-        res.ok
-          ? `Test ResAvenue booking ${res.bookingRef} ingested & room auto-assigned.`
-          : 'Test booking could not be assigned — check Inbound Logs.',
-      );
+      if (!resp.ok) throw new Error(`Failed to load PDF (${resp.status})`);
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      setPdfModal({ filename: att.filename, blobUrl });
     } catch (err) {
-      flash('err', err instanceof Error ? err.message : 'Test failed');
+      flash('err', err instanceof Error ? err.message : 'Could not open PDF attachment.');
+    } finally {
+      setLoadingPdfId(null);
     }
   };
 
-  const handleSaveConfig = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await apiFetch('/api/channels/resavenue/config', {
-        method: 'PUT',
-        body: JSON.stringify({
-          enabled,
-          hotelCode,
-          hotelName,
-          username,
-          ...(password.trim() ? { password: password.trim() } : {}),
-          verifyInboundAuth,
-          autoSyncInventory,
-          ariPushUrl,
-          ratePushUrl,
-          outboundUsername,
-          ...(outboundPassword.trim() ? { outboundPassword: outboundPassword.trim() } : {}),
-          ...(outboundAuthHeader.trim() ? { outboundAuthHeader: outboundAuthHeader.trim() } : {}),
-        }),
-      });
-      setPassword('');
-      setOutboundPassword('');
-      setOutboundAuthHeader('');
-      await refetch();
-      flash('ok', 'ResAvenue settings saved.');
-    } catch (err) {
-      flash('err', err instanceof Error ? err.message : 'Save failed');
-    }
+  const closePdfModal = () => {
+    if (pdfModal?.blobUrl) URL.revokeObjectURL(pdfModal.blobUrl);
+    setPdfModal(null);
   };
 
-  const handleAddRatePlan = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await apiFetch('/api/channels/resavenue/rate-plans', {
-        method: 'POST',
-        body: JSON.stringify({
-          ratePlanCode: rpCode.trim(),
-          ratePlanName: rpName.trim(),
-          mealPlan: rpMeal,
-        }),
-      });
-      setRpCode('');
-      setRpName('');
-      await refetch();
-      flash('ok', 'Rate plan mapping added.');
-    } catch (err) {
-      flash('err', err instanceof Error ? err.message : 'Failed to add rate plan');
-    }
-  };
-
-  const handleDeleteRatePlan = async (id: string) => {
-    if (!window.confirm('Delete this rate plan mapping?')) return;
-    await apiFetch(`/api/channels/resavenue/rate-plans/${id}`, { method: 'DELETE' });
-    await refetch();
+  const fmtSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
   return (
     <div className="w-full space-y-4">
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-bold text-slate-800 flex items-center gap-2">
             <Globe className="w-5 h-5 text-indigo-600" />
-            ResAvenue OTA Channel Manager (2-Way Real-Time Sync)
+            ResAvenue OTA &amp; Booking Emails
           </h1>
           <p className="text-xs text-slate-500">
-            Hotel Code: <strong>{data?.config.hotelCode || '—'}</strong> · Auto-Sync:{' '}
-            <strong>{data?.config.autoSyncInventory ? 'ON' : 'OFF'}</strong> · Inbound Auth:{' '}
-            <strong>
-              {data?.config.verifyInboundAuth
-                ? data?.config.passwordConfigured
-                  ? 'ENFORCED'
-                  : 'PASSWORD NOT SET'
-                : 'OFF'}
-            </strong>
+            Hotel Code: <strong>{data?.config.hotelCode || '260'}</strong> · Automatic real-time
+            availability &amp; rate sync runs in the background.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 text-xs">
+        {/* Clean 2-tab switcher (Outbound Logs, API Settings & Rate Plan Mapping removed from UI) */}
+        <div className="flex items-center gap-2 text-xs">
           <button
             type="button"
-            disabled={syncing}
-            onClick={() => void handleSyncNow()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer disabled:opacity-50"
+            onClick={() => setTab('INBOUND')}
+            className={`px-3.5 py-2 rounded-lg font-semibold cursor-pointer ${
+              tab === 'INBOUND'
+                ? 'bg-slate-900 text-white'
+                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+            }`}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-            Sync All Rooms Now (14d)
+            Inbound Bookings ({data?.logs.length ?? 0})
           </button>
           <button
             type="button"
-            onClick={() => void handleTestInbound()}
-            className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer"
+            onClick={() => setTab('EMAILS')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-semibold cursor-pointer ${
+              tab === 'EMAILS'
+                ? 'bg-slate-900 text-white'
+                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+            }`}
           >
-            Test Inbound XML Push
+            <Mail className="w-3.5 h-3.5" />
+            Booking Email Details ({emailsData?.emails.length ?? 0})
           </button>
-        </div>
-      </div>
-
-      {/* Live Endpoint URLs to share with ResAvenue Support */}
-      <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 text-xs space-y-2">
-        <div className="font-bold text-indigo-900">
-          Endpoint URLs to Send to ResAvenue Support (support@resavenue.com)
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-          <div className="bg-white border border-indigo-200 rounded-lg p-2.5 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-[10px] font-bold uppercase text-slate-500">
-                Primary Booking Push Webhook
-              </div>
-              <code className="font-mono text-[11px] break-all">{webhookUrl}</code>
-            </div>
-            <button
-              type="button"
-              onClick={() => void copyText('Primary Webhook URL', webhookUrl)}
-              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-indigo-600 text-white font-semibold cursor-pointer"
-            >
-              <Copy className="w-3 h-3" /> Copy
-            </button>
-          </div>
-          <div className="bg-white border border-indigo-200 rounded-lg p-2.5 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-[10px] font-bold uppercase text-slate-500">
-                Legacy Compatible Path (Same Handler)
-              </div>
-              <code className="font-mono text-[11px] break-all">{legacyUrl}</code>
-            </div>
-            <button
-              type="button"
-              onClick={() => void copyText('Legacy Endpoint URL', legacyUrl)}
-              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-800 text-white font-semibold cursor-pointer"
-            >
-              <Copy className="w-3 h-3" /> Copy
-            </button>
-          </div>
         </div>
       </div>
 
       {statusMsg && (
         <div
-          className={`p-2.5 rounded-lg border text-xs font-semibold flex items-center gap-2 ${
+          className={`px-3.5 py-2.5 rounded-lg border text-xs font-semibold flex items-center gap-2 ${
             statusMsg.type === 'ok'
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-              : 'bg-rose-50 border-rose-300 text-rose-800'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+              : 'bg-rose-50 border-rose-200 text-rose-700'
           }`}
         >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -338,189 +251,101 @@ export default function ResAvenuePage() {
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 text-xs">
-        {[
-          { key: 'INBOUND', label: `Inbound Bookings (${data?.logs.length ?? 0})` },
-          { key: 'OUTBOUND', label: `Outbound Sync Logs (${data?.syncLogs.length ?? 0})` },
-          { key: 'SETTINGS', label: 'API Settings & Auth' },
-          { key: 'RATE_PLANS', label: `Rate Plan Mapping (${data?.ratePlans.length ?? 0})` },
-        ].map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key as typeof tab)}
-            className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer ${
-              tab === t.key
-                ? 'bg-slate-900 text-white'
-                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
+      {/* TAB 1: Inbound ResAvenue Bookings */}
       {tab === 'INBOUND' && (
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="bg-slate-100">
               <tr>
-                <th className="p-2.5 text-left">Booking Ref / Action</th>
-                <th className="p-2.5 text-left">Channel</th>
+                <th className="p-2.5 text-left">Received</th>
+                <th className="p-2.5 text-left">Ref / Channel</th>
                 <th className="p-2.5 text-left">Guest</th>
-                <th className="p-2.5 text-left">Category / Code</th>
-                <th className="p-2.5 text-left">Assigned Room(s)</th>
+                <th className="p-2.5 text-left">Category / Units</th>
                 <th className="p-2.5 text-left">Dates</th>
-                <th className="p-2.5 text-right">Amount / Payable</th>
-                <th className="p-2.5 text-left">Sync Status</th>
-                <th className="p-2.5 text-right">Actions</th>
+                <th className="p-2.5 text-left">Assigned Room</th>
+                <th className="p-2.5 text-right">Amount</th>
+                <th className="p-2.5 text-left">Status</th>
+                <th className="p-2.5 text-right">XML</th>
               </tr>
             </thead>
             <tbody>
               {(data?.logs ?? []).map((log) => (
-                <tr key={log.id} className="border-t border-slate-100">
-                  <td className="p-2.5">
-                    <div className="font-mono font-semibold">{log.bookingRef}</div>
-                    <div className="text-[10px] text-slate-500">{log.resStatus}</div>
-                  </td>
-                  <td className="p-2.5 font-semibold text-indigo-700">{log.channel}</td>
-                  <td className="p-2.5">
-                    <div>{log.guestName}</div>
-                    <div className="text-[10px] font-mono text-slate-500">{log.phone}</div>
+                <tr key={log.id} className="border-t border-slate-100 hover:bg-slate-50/70">
+                  <td className="p-2.5 whitespace-nowrap text-slate-600">
+                    {new Date(log.receivedAt).toLocaleString('en-IN')}
                   </td>
                   <td className="p-2.5">
-                    <div>{log.roomType}</div>
-                    <div className="text-[10px] font-mono text-slate-500">
-                      Code: {log.roomTypeCode || '—'} · Plan: {log.ratePlanCode || '—'} · ×{log.numberOfUnits}
+                    <div className="font-mono font-bold text-slate-900">{log.bookingRef}</div>
+                    <div className="text-[11px] text-slate-500">{log.channel}</div>
+                  </td>
+                  <td className="p-2.5">
+                    <div className="font-semibold text-slate-900">{log.guestName}</div>
+                    <div className="text-[11px] text-slate-500">{log.phone || '—'}</div>
+                  </td>
+                  <td className="p-2.5">
+                    <div className="font-semibold">{log.roomType}</div>
+                    <div className="text-[11px] text-slate-500">
+                      {log.numberOfUnits} unit(s) {log.roomTypeCode ? `· ${log.roomTypeCode}` : ''}
                     </div>
                   </td>
-                  <td className="p-2.5 font-bold">{log.assignedRooms || '—'}</td>
                   <td className="p-2.5 whitespace-nowrap">
                     {log.checkIn} → {log.checkOut}
                   </td>
-                  <td className="p-2.5 text-right">
-                    <div className="font-bold">₹{log.amount}</div>
-                    {log.payableToHotel > 0 && (
-                      <div className="text-[10px] text-emerald-700">Pay: ₹{log.payableToHotel}</div>
+                  <td className="p-2.5">
+                    {log.bookingId ? (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/folio/${log.bookingId}`)}
+                        className="font-bold text-indigo-700 hover:underline cursor-pointer"
+                      >
+                        Room {log.assignedRooms || 'Open'}
+                      </button>
+                    ) : (
+                      <span className="text-slate-400">{log.assignedRooms || '—'}</span>
                     )}
+                  </td>
+                  <td className="p-2.5 text-right font-bold tabular-nums">
+                    ₹{Number(log.amount || 0).toFixed(2)}
                   </td>
                   <td className="p-2.5">
                     <span
-                      className={`px-2 py-0.5 rounded font-bold text-[10px] ${
-                        log.syncStatus === 'SUCCESS' || log.syncStatus === 'DUPLICATE_IGNORED'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-rose-100 text-rose-800'
+                      className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        log.syncStatus === 'SUCCESS'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : log.syncStatus === 'DUPLICATE_IGNORED'
+                            ? 'bg-slate-100 text-slate-600'
+                            : 'bg-rose-100 text-rose-700'
                       }`}
                     >
                       {log.syncStatus}
                     </span>
                     {log.errorMessage && (
-                      <div className="text-[10px] text-rose-600 mt-0.5 max-w-[180px]">{log.errorMessage}</div>
+                      <div className="text-[10px] text-rose-600 mt-0.5 max-w-[180px] truncate">
+                        {log.errorMessage}
+                      </div>
                     )}
-                  </td>
-                  <td className="p-2.5 text-right whitespace-nowrap space-x-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setXmlModal({
-                          title: `XML — ${log.bookingRef}`,
-                          content: `=== INBOUND REQUEST ===\n${log.rawXml}\n\n=== RESPONSE ===\n${log.responseXml}`,
-                        })
-                      }
-                      className="p-1.5 rounded border border-slate-300 hover:bg-slate-100 cursor-pointer"
-                      title="Inspect XML"
-                    >
-                      <Code2 className="w-3.5 h-3.5" />
-                    </button>
-                    {log.bookingId && (
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/folio/${log.bookingId}`)}
-                        className="px-2.5 py-1 rounded bg-slate-900 text-white font-semibold cursor-pointer"
-                      >
-                        Folio
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {(data?.logs ?? []).length === 0 && (
-                <tr>
-                  <td colSpan={9} className="p-6 text-center text-slate-400">
-                    No ResAvenue inbound bookings logged yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {tab === 'OUTBOUND' && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead className="bg-slate-100">
-              <tr>
-                <th className="p-2.5 text-left">Time</th>
-                <th className="p-2.5 text-left">Trigger Event</th>
-                <th className="p-2.5 text-left">Category</th>
-                <th className="p-2.5 text-left">Date Range</th>
-                <th className="p-2.5 text-right">Min Avail</th>
-                <th className="p-2.5 text-left">Status</th>
-                <th className="p-2.5 text-left">Note / Error</th>
-                <th className="p-2.5 text-right">XML</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data?.syncLogs ?? []).map((s) => (
-                <tr key={s.id} className="border-t border-slate-100">
-                  <td className="p-2.5 whitespace-nowrap font-mono text-[11px]">
-                    {new Date(s.createdAt).toLocaleString('en-IN')}
-                  </td>
-                  <td className="p-2.5 font-semibold">{s.trigger}</td>
-                  <td className="p-2.5 font-mono">{s.roomCategoryCode}</td>
-                  <td className="p-2.5 whitespace-nowrap">
-                    {s.startDate} → {s.endDate}
-                  </td>
-                  <td className="p-2.5 text-right font-bold">{s.availableUnits}</td>
-                  <td className="p-2.5">
-                    <span
-                      className={`px-2 py-0.5 rounded font-bold text-[10px] ${
-                        s.status === 'SENT'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : s.status === 'QUEUED_NO_URL'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-rose-100 text-rose-800'
-                      }`}
-                    >
-                      {s.status}
-                      {s.responseStatus ? ` (${s.responseStatus})` : ''}
-                    </span>
-                  </td>
-                  <td className="p-2.5 text-[11px] text-slate-600 max-w-xs truncate">
-                    {s.errorMessage || s.targetUrl || '—'}
                   </td>
                   <td className="p-2.5 text-right">
                     <button
                       type="button"
                       onClick={() =>
                         setXmlModal({
-                          title: `Outbound Sync — ${s.trigger}`,
-                          content: `=== OUTBOUND XML ===\n${s.requestXml}\n\n=== RESPONSE ===\n${s.responseBody || '(none)'}`,
+                          title: `ResAvenue XML — ${log.bookingRef}`,
+                          content: log.rawXml,
                         })
                       }
-                      className="p-1.5 rounded border border-slate-300 hover:bg-slate-100 cursor-pointer"
+                      className="p-1.5 rounded border border-slate-200 hover:bg-slate-100 cursor-pointer"
+                      title="Inspect XML"
                     >
                       <Code2 className="w-3.5 h-3.5" />
                     </button>
                   </td>
                 </tr>
               ))}
-              {(data?.syncLogs ?? []).length === 0 && (
+              {(data?.logs ?? []).length === 0 && (
                 <tr>
-                  <td colSpan={8} className="p-6 text-center text-slate-400">
-                    No outbound availability sync events yet. Create, update, book, or cancel any room to trigger live sync.
+                  <td colSpan={9} className="p-8 text-center text-slate-400">
+                    No inbound ResAvenue bookings received yet.
                   </td>
                 </tr>
               )}
@@ -529,262 +354,318 @@ export default function ResAvenuePage() {
         </div>
       )}
 
-      {tab === 'SETTINGS' && (
-        <form
-          onSubmit={handleSaveConfig}
-          className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 text-xs"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label className="flex items-center justify-between p-3 rounded-lg border border-slate-200 cursor-pointer">
-              <span className="font-bold">ResAvenue Enabled</span>
-              <input
-                type="checkbox"
-                checked={enabled}
-                onChange={(e) => setEnabled(e.target.checked)}
-                className="w-4 h-4 accent-indigo-600"
-              />
-            </label>
-            <label className="flex items-center justify-between p-3 rounded-lg border border-slate-200 cursor-pointer">
-              <span className="font-bold">Verify Inbound XML Auth</span>
-              <input
-                type="checkbox"
-                checked={verifyInboundAuth}
-                onChange={(e) => setVerifyInboundAuth(e.target.checked)}
-                className="w-4 h-4 accent-indigo-600"
-              />
-            </label>
-            <label className="flex items-center justify-between p-3 rounded-lg border border-slate-200 cursor-pointer">
-              <span className="font-bold">Auto-Sync Availability</span>
-              <input
-                type="checkbox"
-                checked={autoSyncInventory}
-                onChange={(e) => setAutoSyncInventory(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600"
-              />
-            </label>
-          </div>
+      {/* TAB 2: Booking Email Details (Free IMAP + Full Mail Popup + In-App PDF Viewer) */}
+      {tab === 'EMAILS' && (
+        <div className="space-y-3">
+          <div className="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-bold text-[11px] ${
+                  emailsData?.status.configured
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    emailsData?.status.configured ? 'bg-emerald-600' : 'bg-amber-600'
+                  }`}
+                />
+                {emailsData?.status.configured
+                  ? `IMAP Connected · ${emailsData.status.user}`
+                  : 'IMAP Setup Pending (add credentials in server .env)'}
+              </span>
+              {emailsData?.status.lastSyncAt && (
+                <span className="text-[11px] text-slate-500">
+                  Last checked: {new Date(emailsData.status.lastSyncAt).toLocaleTimeString('en-IN')}
+                </span>
+              )}
+              {emailsData?.status.lastSyncError && (
+                <span className="text-[11px] font-semibold text-rose-600">
+                  {emailsData.status.lastSyncError}
+                </span>
+              )}
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div>
-              <label className="block font-bold mb-1">Hotel Code</label>
-              <input
-                value={hotelCode}
-                onChange={(e) => setHotelCode(e.target.value)}
-                placeholder="e.g. 260"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
-              />
-            </div>
-            <div>
-              <label className="block font-bold mb-1">Hotel Name</label>
-              <input
-                value={hotelName}
-                onChange={(e) => setHotelName(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block font-bold mb-1">Inbound XML Username</label>
-              <input
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="amitashg@hotmail.com"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block font-bold mb-1">
-                Inbound XML Password{' '}
-                {data?.config.passwordConfigured && (
-                  <span className="text-emerald-700">(Set)</span>
-                )}
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={data?.config.passwordConfigured ? 'Leave blank to keep' : 'Set password'}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-              />
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  value={emailSearch}
+                  onChange={(e) => setEmailSearch(e.target.value)}
+                  placeholder="Search subject, sender, ref…"
+                  className="pl-8 pr-2.5 py-1.5 border border-slate-300 rounded-lg text-xs w-52 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={syncingEmails}
+                onClick={() => void handleSyncEmails()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncingEmails ? 'animate-spin' : ''}`} />
+                {syncingEmails ? 'Syncing…' : 'Sync Now'}
+              </button>
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-200 space-y-3">
-            <div className="font-bold text-slate-800">
-              Outbound Inventory &amp; Rate Push (PMS → ResAvenue)
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              <div>
-                <label className="block font-bold mb-1">
-                  Outbound ARI / Availability Push URL
-                </label>
-                <input
-                  value={ariPushUrl}
-                  onChange={(e) => setAriPushUrl(e.target.value)}
-                  placeholder="Paste ResAvenue OTA_HotelAvailNotifRQ endpoint URL..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
-                />
-              </div>
-              <div>
-                <label className="block font-bold mb-1">Outbound Rate Push URL (Optional)</label>
-                <input
-                  value={ratePushUrl}
-                  onChange={(e) => setRatePushUrl(e.target.value)}
-                  placeholder="Optional separate rate push URL..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block font-bold mb-1">Outbound Username (Optional)</label>
-                <input
-                  value={outboundUsername}
-                  onChange={(e) => setOutboundUsername(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block font-bold mb-1">
-                  Outbound Password{' '}
-                  {data?.config.outboundPasswordConfigured && (
-                    <span className="text-emerald-700">(Set)</span>
-                  )}
-                </label>
-                <input
-                  type="password"
-                  value={outboundPassword}
-                  onChange={(e) => setOutboundPassword(e.target.value)}
-                  placeholder="Leave blank to keep"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block font-bold mb-1">
-                  Authorization Header{' '}
-                  {data?.config.outboundAuthHeaderConfigured && (
-                    <span className="text-emerald-700">(Set)</span>
-                  )}
-                </label>
-                <input
-                  type="password"
-                  value={outboundAuthHeader}
-                  onChange={(e) => setOutboundAuthHeader(e.target.value)}
-                  placeholder="Bearer ... or Basic ..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
-                />
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer"
-          >
-            <Save className="w-4 h-4" /> Save ResAvenue Configuration
-          </button>
-        </form>
-      )}
-
-      {tab === 'RATE_PLANS' && (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3 text-xs">
-          <div className="text-slate-600">
-            Map ResAvenue <code>RatePlanCode</code> values (e.g. <code>1703</code> → EP Plan) to your
-            PMS Meal Plan. Manage Room Category <code>RoomTypeCode</code> mappings (e.g.{' '}
-            <code>822</code> → DLX) inside{' '}
-            <button
-              type="button"
-              onClick={() => navigate('/rooms-setup')}
-              className="text-indigo-700 font-bold underline cursor-pointer"
-            >
-              Room Management
-            </button>
-            .
-          </div>
-
-          <form onSubmit={handleAddRatePlan} className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-            <input
-              required
-              placeholder="RatePlanCode (e.g. 1703)"
-              value={rpCode}
-              onChange={(e) => setRpCode(e.target.value)}
-              className="px-2.5 py-1.5 border border-slate-300 rounded font-mono"
-            />
-            <input
-              required
-              placeholder="RatePlanName (e.g. EP Plan)"
-              value={rpName}
-              onChange={(e) => setRpName(e.target.value)}
-              className="px-2.5 py-1.5 border border-slate-300 rounded"
-            />
-            <select
-              value={rpMeal}
-              onChange={(e) => setRpMeal(e.target.value as 'EP' | 'CP' | 'MAP' | 'AP')}
-              className="px-2.5 py-1.5 border border-slate-300 rounded bg-white"
-            >
-              <option value="EP">EP (Room Only)</option>
-              <option value="CP">CP (Breakfast)</option>
-              <option value="MAP">MAP (Breakfast + Dinner)</option>
-              <option value="AP">AP (All Meals)</option>
-            </select>
-            <button
-              type="submit"
-              className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded bg-indigo-600 text-white font-semibold cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" /> Add Rate Plan
-            </button>
-          </form>
-
-          <table className="w-full">
-            <thead className="bg-slate-100">
-              <tr>
-                <th className="p-2 text-left">ResAvenue RatePlanCode</th>
-                <th className="p-2 text-left">Name</th>
-                <th className="p-2 text-left">PMS Meal Plan</th>
-                <th className="p-2 text-right">Delete</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data?.ratePlans ?? []).map((rp) => (
-                <tr key={rp.id} className="border-t border-slate-100">
-                  <td className="p-2 font-mono font-bold">{rp.ratePlanCode}</td>
-                  <td className="p-2">{rp.ratePlanName}</td>
-                  <td className="p-2 font-bold text-emerald-700">{rp.mealPlan}</td>
-                  <td className="p-2 text-right">
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteRatePlan(rp.id)}
-                      className="p-1.5 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
+          <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="bg-slate-100">
+                <tr>
+                  <th className="p-2.5 text-left">Received</th>
+                  <th className="p-2.5 text-left">From</th>
+                  <th className="p-2.5 text-left">Subject &amp; Preview</th>
+                  <th className="p-2.5 text-left">Booking Ref</th>
+                  <th className="p-2.5 text-center">PDF</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {emailsLoading && !emailsData ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-slate-400">
+                      Loading booking emails…
+                    </td>
+                  </tr>
+                ) : (emailsData?.emails ?? []).length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-slate-400 space-y-1">
+                      <div className="font-semibold text-slate-600">No booking emails saved yet.</div>
+                      <div className="text-[11px]">
+                        {emailsData?.status.configured
+                          ? 'Click "Sync Now" to check your mailbox immediately.'
+                          : 'Once IMAP credentials are added to the server .env, booking emails & PDFs appear here automatically.'}
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  (emailsData?.emails ?? []).map((em) => (
+                    <tr
+                      key={em.id}
+                      onClick={() => {
+                        setSelectedEmail(em);
+                        setEmailViewMode(em.bodyHtml ? 'html' : 'text');
+                      }}
+                      className="border-t border-slate-100 hover:bg-indigo-50/50 cursor-pointer transition-colors"
+                    >
+                      <td className="p-2.5 whitespace-nowrap text-slate-600">
+                        {new Date(em.receivedAt).toLocaleString('en-IN')}
+                      </td>
+                      <td className="p-2.5">
+                        <div className="font-semibold text-slate-900">{em.fromName || em.fromEmail}</div>
+                        {em.fromName && em.fromName !== em.fromEmail && (
+                          <div className="text-[11px] text-slate-500">{em.fromEmail}</div>
+                        )}
+                      </td>
+                      <td className="p-2.5 max-w-md">
+                        <div className="font-bold text-slate-900 truncate">{em.subject}</div>
+                        {em.snippet && (
+                          <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                            {em.snippet}
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-2.5">
+                        {em.bookingRef ? (
+                          <span className="font-mono font-bold text-[11px] bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded">
+                            {em.bookingRef}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="p-2.5 text-center">
+                        {em.attachments.length > 0 ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[10px]">
+                            <Paperclip className="w-3 h-3" /> {em.attachments.length}
+                          </span>
+                        ) : (
+                          <span className="text-slate-300">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {xmlModal && (
+      {/* Full Email Content Popup */}
+      {selectedEmail && (
         <div
-          onClick={() => setXmlModal(null)}
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
+          onClick={() => setSelectedEmail(null)}
         >
           <div
+            className="w-full max-w-4xl max-h-[90vh] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full overflow-hidden"
           >
-            <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
-              <h3 className="text-sm font-bold">{xmlModal.title}</h3>
+            <div className="bg-slate-900 text-white px-5 py-3.5 flex items-start justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold break-words">{selectedEmail.subject}</h2>
+                <div className="text-[11px] text-slate-300 mt-1 space-y-0.5">
+                  <div>
+                    <strong>From:</strong> {selectedEmail.fromName}{' '}
+                    {selectedEmail.fromEmail ? `<${selectedEmail.fromEmail}>` : ''}
+                  </div>
+                  <div>
+                    <strong>Date:</strong> {new Date(selectedEmail.receivedAt).toLocaleString('en-IN')}
+                    {selectedEmail.bookingRef ? (
+                      <span className="ml-2 px-1.5 py-0.5 rounded bg-indigo-500/30 font-mono text-indigo-100">
+                        Ref: {selectedEmail.bookingRef}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedEmail(null)}
+                className="p-1.5 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
+                aria-label="Close email"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Attached PDFs Strip */}
+            {selectedEmail.attachments.length > 0 && (
+              <div className="bg-rose-50/70 border-b border-rose-200 px-5 py-2.5 flex flex-wrap items-center gap-2 shrink-0">
+                <span className="text-[11px] font-bold text-rose-900 flex items-center gap-1 mr-1">
+                  <Paperclip className="w-3.5 h-3.5" /> Attached PDFs:
+                </span>
+                {selectedEmail.attachments.map((att) => (
+                  <button
+                    key={att.id}
+                    type="button"
+                    disabled={loadingPdfId === att.id}
+                    onClick={() => void openPdfAttachment(selectedEmail.id, att)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-rose-300 hover:bg-rose-100 text-rose-800 text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  >
+                    {loadingPdfId === att.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <FileText className="w-3.5 h-3.5" />
+                    )}
+                    <span className="max-w-[220px] truncate">{att.filename}</span>
+                    <span className="text-[10px] text-rose-500">({fmtSize(att.sizeBytes)})</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Toggle HTML vs Plain Text */}
+            {selectedEmail.bodyHtml && selectedEmail.bodyText && (
+              <div className="px-5 py-2 border-b border-slate-200 flex items-center gap-2 text-xs bg-slate-50 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setEmailViewMode('html')}
+                  className={`px-2.5 py-1 rounded font-semibold cursor-pointer ${
+                    emailViewMode === 'html'
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-white border border-slate-300 text-slate-700'
+                  }`}
+                >
+                  Full HTML View
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEmailViewMode('text')}
+                  className={`px-2.5 py-1 rounded font-semibold cursor-pointer ${
+                    emailViewMode === 'text'
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-white border border-slate-300 text-slate-700'
+                  }`}
+                >
+                  Plain Text
+                </button>
+              </div>
+            )}
+
+            {/* Sandboxed Email Body */}
+            <div className="flex-1 overflow-auto bg-white">
+              {emailViewMode === 'html' && selectedEmail.bodyHtml ? (
+                <iframe
+                  title="Email Content"
+                  sandbox=""
+                  srcDoc={selectedEmail.bodyHtml}
+                  className="w-full min-h-[420px] h-[60vh] border-0 bg-white"
+                />
+              ) : (
+                <pre className="p-5 text-xs text-slate-800 whitespace-pre-wrap font-sans leading-relaxed">
+                  {selectedEmail.bodyText || '(Empty email body)'}
+                </pre>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* In-App Attached PDF Viewer Modal */}
+      {pdfModal && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-3 backdrop-blur-xs"
+          onClick={closePdfModal}
+        >
+          <div
+            className="w-full max-w-5xl h-[90vh] flex flex-col bg-slate-900 rounded-2xl overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-2.5 flex items-center justify-between gap-2 text-white border-b border-white/10 shrink-0">
+              <div className="flex items-center gap-2 min-w-0 text-xs font-bold">
+                <FileText className="w-4 h-4 text-rose-400 shrink-0" />
+                <span className="truncate">{pdfModal.filename}</span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={pdfModal.blobUrl}
+                  download={pdfModal.filename}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download
+                </a>
+                <button
+                  type="button"
+                  onClick={closePdfModal}
+                  className="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer"
+                  aria-label="Close PDF"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <iframe
+              title={pdfModal.filename}
+              src={pdfModal.blobUrl}
+              className="flex-1 w-full bg-white border-0"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Inbound XML Inspector Modal */}
+      {xmlModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setXmlModal(null)}
+        >
+          <div
+            className="w-full max-w-3xl max-h-[85vh] bg-white rounded-xl overflow-hidden flex flex-col shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between text-xs font-bold">
+              <span>{xmlModal.title}</span>
               <button
                 type="button"
                 onClick={() => setXmlModal(null)}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#6f2c22] hover:bg-[#562119] text-white text-xs font-bold cursor-pointer"
+                className="p-1 rounded hover:bg-white/10 cursor-pointer"
               >
-                <X className="w-4 h-4" /> Close
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <pre className="p-4 text-[11px] font-mono bg-slate-50 overflow-auto max-h-[70vh] whitespace-pre-wrap break-all">
+            <pre className="p-4 text-[11px] font-mono overflow-auto whitespace-pre-wrap break-all text-slate-800">
               {xmlModal.content}
             </pre>
           </div>

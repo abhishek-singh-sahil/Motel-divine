@@ -1,7 +1,27 @@
 import argon2 from 'argon2';
+import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
 import { enumerateStayDates, todayIsoDate } from '../utils/dates.js';
+
+async function getEffectiveResAvenueConfig() {
+  const dbCfg = await prisma.resAvenueConfig.upsert({
+    where: { id: 'default' },
+    create: { id: 'default', enabled: true },
+    update: {},
+  });
+  return {
+    ...dbCfg,
+    hotelCode: (env.RESAVENUE_HOTEL_CODE || dbCfg.hotelCode || '').trim(),
+    username: (env.RESAVENUE_USERNAME || dbCfg.username || '').trim(),
+    outboundUsername: (env.RESAVENUE_USERNAME || dbCfg.outboundUsername || dbCfg.username || '').trim(),
+    outboundPassword: (env.RESAVENUE_PASSWORD || dbCfg.outboundPassword || '').trim(),
+    inboundPlainPassword: (env.RESAVENUE_PASSWORD || '').trim(),
+    ariPushUrl: (env.RESAVENUE_ARI_PUSH_URL || dbCfg.ariPushUrl || '').trim(),
+    ratePushUrl: (env.RESAVENUE_RATE_PUSH_URL || dbCfg.ratePushUrl || dbCfg.ariPushUrl || '').trim(),
+    outboundAuthHeader: (env.RESAVENUE_OUTBOUND_AUTH_HEADER || dbCfg.outboundAuthHeader || '').trim(),
+  };
+}
 
 function decodeXmlEntities(str: string): string {
   return str
@@ -239,11 +259,7 @@ export async function processResAvenueWebhook(
   statusCode: number;
   xmlResponse: string;
 }> {
-  const config = await prisma.resAvenueConfig.upsert({
-    where: { id: 'default' },
-    create: { id: 'default', enabled: true },
-    update: {},
-  });
+  const config = await getEffectiveResAvenueConfig();
 
   const parsed = parseOtaHotelResNotifXml(rawXml);
   const safeXml = redactXmlPassword(rawXml);
@@ -280,17 +296,21 @@ export async function processResAvenueWebhook(
     return { ok: false, statusCode: 403, xmlResponse: responseXml };
   }
 
-  // Authenticate inbound request against DB ResAvenueConfig when configured
-  if (!options?.skipAuth && config.verifyInboundAuth && config.passwordHash) {
+  // Authenticate inbound request against env password or DB hash when configured
+  if (!options?.skipAuth && config.verifyInboundAuth && (config.passwordHash || config.inboundPlainPassword)) {
     const codeOk = !config.hotelCode || parsed.hotelCode === config.hotelCode;
     const userOk =
       !config.username || parsed.username.toLowerCase() === config.username.toLowerCase();
     let passOk = false;
     if (parsed.password) {
-      try {
-        passOk = await argon2.verify(config.passwordHash, parsed.password);
-      } catch {
-        passOk = false;
+      if (config.inboundPlainPassword && parsed.password === config.inboundPlainPassword) {
+        passOk = true;
+      } else if (config.passwordHash) {
+        try {
+          passOk = await argon2.verify(config.passwordHash, parsed.password);
+        } catch {
+          passOk = false;
+        }
       }
     }
     if (!codeOk || !userOk || !passOk) {
@@ -452,6 +472,8 @@ export async function processResAvenueWebhook(
                 create: chosenRooms.flatMap((room) =>
                   stayDates.map((stayDate) => ({
                     roomId: room.id,
+                    roomNumberSnap: room.roomNumber,
+                    categoryNameSnap: room.categoryName,
                     actualRate: room.baseRate,
                     rateCharged: perRoomNightRate || room.baseRate,
                     stayDate,
@@ -485,6 +507,8 @@ export async function processResAvenueWebhook(
               create: chosenRooms.flatMap((room) =>
                 stayDates.map((stayDate) => ({
                   roomId: room.id,
+                  roomNumberSnap: room.roomNumber,
+                  categoryNameSnap: room.categoryName,
                   actualRate: room.baseRate,
                   rateCharged: perRoomNightRate || room.baseRate,
                   stayDate,
@@ -557,11 +581,7 @@ export async function syncResAvenueInventory(options: {
   categoryCodes?: string[];
   force?: boolean;
 }): Promise<{ synced: number; status: string }> {
-  const config = await prisma.resAvenueConfig.upsert({
-    where: { id: 'default' },
-    create: { id: 'default' },
-    update: {},
-  });
+  const config = await getEffectiveResAvenueConfig();
 
   if (!config.enabled) return { synced: 0, status: 'DISABLED' };
   if (!options.force && !config.autoSyncInventory) return { synced: 0, status: 'AUTO_SYNC_OFF' };
@@ -619,8 +639,9 @@ export async function syncResAvenueInventory(options: {
       const occupiedCount = roomsInCat.filter((r) => occ.has(r.id)).length;
       const available = Math.max(0, roomsInCat.length - occupiedCount);
       if (available < minAvail) minAvail = available;
-
-      availMessagesXml += `<AvailStatusMessage BookingLimit="${available}"><StatusApplicationControl Start="${d}" End="${d}" InvTypeCode="${escapeXml(invTypeCode)}"/></AvailStatusMessage>`;
+      // Stop-sell automatically when 0 rooms left (e.g. after Book Inhouse); re-open when > 0
+      const restriction = available === 0 ? 'Close' : 'Open';
+      availMessagesXml += `<AvailStatusMessage BookingLimit="${available}"><StatusApplicationControl Start="${d}" End="${d}" InvTypeCode="${escapeXml(invTypeCode)}"/><RestrictionStatus Status="${restriction}" Restriction="Master"/></AvailStatusMessage>`;
     }
     summaryCounts.push({ code: cat.code, minAvail });
   }
@@ -743,6 +764,161 @@ export function triggerResAvenueInventorySync(options: {
       categoryCodes: options.categoryCodes,
     }).catch((err) => {
       console.warn('[resavenue-sync]', err instanceof Error ? err.message : err);
+    });
+  });
+}
+
+/**
+ * Push real-time room/category rate changes to ResAvenue using standard OTA_HotelRateAmountNotifRQ XML.
+ */
+export async function syncResAvenueRates(options: {
+  trigger: string;
+  startDate: string;
+  endDate: string;
+  categoryCode?: string;
+  rateOverride?: number;
+  mealPlan?: string;
+}): Promise<{ synced: number; status: string }> {
+  const config = await getEffectiveResAvenueConfig();
+  if (!config.enabled || !config.autoSyncInventory) return { synced: 0, status: 'SKIPPED' };
+
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(options.startDate) ? options.startDate : todayIsoDate();
+  const end =
+    /^\d{4}-\d{2}-\d{2}$/.test(options.endDate) && options.endDate >= start
+      ? options.endDate
+      : start;
+
+  const [categories, ratePlans] = await Promise.all([
+    prisma.roomCategory.findMany({
+      where: {
+        isActive: true,
+        ...(options.categoryCode ? { code: options.categoryCode.toUpperCase() } : {}),
+      },
+    }),
+    prisma.resAvenueRatePlanMap.findMany({ where: { isActive: true } }),
+  ]);
+
+  let messagesXml = '';
+  let count = 0;
+
+  for (const cat of categories) {
+    const invTypeCode = cat.resavenueRoomTypeCode || cat.code;
+    const matchedPlans = options.mealPlan
+      ? ratePlans.filter((rp) => rp.mealPlan === options.mealPlan)
+      : ratePlans;
+    const plansToPush =
+      matchedPlans.length > 0
+        ? matchedPlans
+        : [{ ratePlanCode: 'EP', ratePlanName: 'EP Plan' }];
+    const amount = options.rateOverride !== undefined ? options.rateOverride : cat.defaultRate;
+
+    for (const rp of plansToPush) {
+      messagesXml += `<RateAmountMessage><StatusApplicationControl Start="${start}" End="${end}" InvTypeCode="${escapeXml(invTypeCode)}" RatePlanCode="${escapeXml(rp.ratePlanCode)}"/><Rates><Rate><BaseByGuestAmts><BaseByGuestAmt AmountAfterTax="${amount.toFixed(2)}" CurrencyCode="INR"/></BaseByGuestAmts></Rate></Rates></RateAmountMessage>`;
+      count += 1;
+    }
+  }
+
+  if (count === 0) return { synced: 0, status: 'NO_CATEGORIES' };
+
+  const requestXml = `<?xml version="1.0" encoding="UTF-8"?><OTA_HotelRateAmountNotifRQ xmlns="http://www.opentravel.org/OTA/2003/05" EchoToken="RATE-${Date.now()}" TimeStamp="${new Date().toISOString()}" Version="1.0"><POS><Source><RequestorID ID="Motel Divine PMS"/><Authentication><UserName>${escapeXml(config.outboundUsername || config.username)}</UserName><Password>${escapeXml(config.outboundPassword ? '***REDACTED***' : '')}</Password><hotelcode>${escapeXml(config.hotelCode)}</hotelcode></Authentication></Source></POS><RateAmountMessages HotelCode="${escapeXml(config.hotelCode)}">${messagesXml}</RateAmountMessages></OTA_HotelRateAmountNotifRQ>`;
+
+  const liveXml = config.outboundPassword
+    ? requestXml.replace('***REDACTED***', escapeXml(config.outboundPassword))
+    : requestXml;
+
+  if (!config.ratePushUrl.trim()) {
+    await prisma.resAvenueSyncLog.create({
+      data: {
+        trigger: options.trigger,
+        syncType: 'RATE',
+        targetUrl: '',
+        startDate: start,
+        endDate: end,
+        roomCategoryCode: options.categoryCode || 'ALL',
+        availableUnits: 0,
+        requestXml,
+        status: 'QUEUED_NO_URL',
+        errorMessage: 'Waiting for RESAVENUE_RATE_PUSH_URL in server .env.',
+      },
+    });
+    return { synced: count, status: 'QUEUED_NO_URL' };
+  }
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/xml' };
+  if (config.outboundAuthHeader.trim()) {
+    headers.Authorization = config.outboundAuthHeader.trim();
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const resp = await fetch(config.ratePushUrl.trim(), {
+      method: 'POST',
+      headers,
+      body: liveXml,
+      signal: controller.signal,
+    });
+    const body = (await resp.text()).slice(0, 2000);
+    await prisma.resAvenueSyncLog.create({
+      data: {
+        trigger: options.trigger,
+        syncType: 'RATE',
+        targetUrl: config.ratePushUrl.trim(),
+        startDate: start,
+        endDate: end,
+        roomCategoryCode: options.categoryCode || 'ALL',
+        availableUnits: 0,
+        requestXml,
+        responseStatus: resp.status,
+        responseBody: body,
+        status: resp.ok ? 'SENT' : 'FAILED',
+        errorMessage: resp.ok ? '' : `HTTP ${resp.status}`,
+      },
+    });
+    emitHotelEvent('resavenue:synced', { trigger: options.trigger, type: 'RATE', status: resp.ok ? 'SENT' : 'FAILED' });
+    return { synced: count, status: resp.ok ? 'SENT' : 'FAILED' };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Network error';
+    await prisma.resAvenueSyncLog.create({
+      data: {
+        trigger: options.trigger,
+        syncType: 'RATE',
+        targetUrl: config.ratePushUrl.trim(),
+        startDate: start,
+        endDate: end,
+        roomCategoryCode: options.categoryCode || 'ALL',
+        availableUnits: 0,
+        requestXml,
+        status: 'FAILED',
+        errorMessage: msg,
+      },
+    });
+    return { synced: 0, status: 'FAILED' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function triggerResAvenueRateSync(options: {
+  trigger: string;
+  startDate?: string;
+  endDate?: string;
+  categoryCode?: string;
+  rateOverride?: number;
+  mealPlan?: string;
+}) {
+  const start = options.startDate || todayIsoDate();
+  const end = options.endDate || start;
+  setImmediate(() => {
+    void syncResAvenueRates({
+      trigger: options.trigger,
+      startDate: start,
+      endDate: end,
+      categoryCode: options.categoryCode,
+      rateOverride: options.rateOverride,
+      mealPlan: options.mealPlan,
+    }).catch((err) => {
+      console.warn('[resavenue-rate-sync]', err instanceof Error ? err.message : err);
     });
   });
 }
