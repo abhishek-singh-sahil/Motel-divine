@@ -10,7 +10,9 @@ import {
   Mail,
   MapPin,
   Moon,
+  Navigation,
   Phone,
+  PlayCircle,
   Printer,
   ReceiptText,
   User,
@@ -30,6 +32,13 @@ import {
   getShiftLabel,
   getStayCountdown,
 } from '../types/guestPortal';
+
+const HOTEL_LAT = 29.8639964;
+const HOTEL_LNG = 77.8899396;
+const SATELLITE_EMBED_URL = `https://maps.google.com/maps?q=${HOTEL_LAT},${HOTEL_LNG}&ll=${HOTEL_LAT},${HOTEL_LNG}&t=k&z=20&output=embed`;
+const SATELLITE_LINK_URL = `https://www.google.com/maps/@?api=1&map_action=map&center=${HOTEL_LAT},${HOTEL_LNG}&zoom=20&basemap=satellite`;
+const YOUTUBE_EMBED_URL = 'https://www.youtube-nocookie.com/embed/sFuSYQAnQ5Q?rel=0';
+const YOUTUBE_WATCH_URL = 'https://youtu.be/sFuSYQAnQ5Q';
 
 function getRadissonStatusBadge(status: string): { label: string; cls: string } {
   switch (status) {
@@ -749,6 +758,55 @@ export default function GuestVoucherPage() {
               </div>
             </section>
 
+            {/* Exact Satellite Location Map (Full Zoom on Hotel Pin) */}
+            <section className="no-print overflow-hidden rounded-xl border border-[#D6DCE5] bg-white">
+              <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#002B49] flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-[#0077B6] shrink-0" />
+                    Exact Satellite Location
+                  </h2>
+                  <p className="text-[11px] text-[#475569] mt-0.5">
+                    <strong>Landmark:</strong> Opposite Roorkee Bus Stand — located slightly inside behind the front buildings.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <a
+                    href={SATELLITE_LINK_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#002B49] hover:bg-[#F1F5F9]"
+                  >
+                    <ExternalLink className="h-3 w-3 text-[#0077B6]" />
+                    Satellite View
+                  </a>
+                  <a
+                    href={property.mapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#002B49] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#003D66]"
+                  >
+                    <Navigation className="h-3 w-3" />
+                    Navigate
+                  </a>
+                </div>
+              </div>
+              <div className="relative h-72 sm:h-80 w-full bg-[#E2E8F0]">
+                <iframe
+                  title="Motel Divine International Satellite Location Map"
+                  src={SATELLITE_EMBED_URL}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                  className="h-full w-full border-0"
+                />
+              </div>
+              <div className="px-4 py-2 bg-white border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                <span>GPS: {HOTEL_LAT.toFixed(6)}, {HOTEL_LNG.toFixed(6)}</span>
+                <span>Pinpoint: 48, Civil Lines, Opp. Roorkee Bus Stand</span>
+              </div>
+            </section>
+
             {/* Quick Links & Payment QR (hidden on print) */}
             <section className="no-print grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-[#E2E8F0]">
               <div className={`${property.paymentQrUrl ? 'sm:col-span-8' : 'sm:col-span-12'} grid grid-cols-2 gap-2`}>
@@ -820,7 +878,45 @@ export default function GuestVoucherPage() {
         </article>
       </main>
 
-      {/* Exact PMS Footer Line */}
+      {/* Hotel Video Walkthrough + Exact PMS Footer Line */}
+      <section className="no-print mx-auto w-full max-w-4xl px-3 pb-6 sm:px-4">
+        <div className="overflow-hidden rounded-xl border border-[#D6DCE5] bg-white shadow-[0_1px_6px_rgba(0,43,73,0.05)]">
+          <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <PlayCircle className="h-4 w-4 text-[#DC2626] shrink-0" />
+              <div className="min-w-0">
+                <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#002B49]">
+                  Hotel Video Tour &amp; Directions
+                </h2>
+                <p className="text-[11px] text-[#64748B]">
+                  Quick video guide to reach Motel Divine International, opposite Roorkee Bus Stand.
+                </p>
+              </div>
+            </div>
+            <a
+              href={YOUTUBE_WATCH_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1 text-[11px] font-semibold text-[#002B49] hover:bg-[#F1F5F9] shrink-0"
+            >
+              <span>Watch on YouTube</span>
+              <ExternalLink className="h-3 w-3 text-[#64748B]" />
+            </a>
+          </div>
+          <div className="relative w-full aspect-video bg-[#0F172A]">
+            <iframe
+              title="Motel Divine International Video Guide"
+              src={YOUTUBE_EMBED_URL}
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+              className="absolute inset-0 h-full w-full border-0"
+            />
+          </div>
+        </div>
+      </section>
+
       <footer className="no-print border-t border-[#E2E8F0] bg-white px-4 py-4 text-center text-[11px] leading-relaxed text-[#64748B]">
         <div>© 2026 Motel Divine International. All rights reserved.</div>
         <div className="mt-0.5">
