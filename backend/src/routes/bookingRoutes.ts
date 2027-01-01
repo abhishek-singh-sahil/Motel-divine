@@ -4,6 +4,7 @@ import { prisma } from '../config/prisma.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
+import { sendAutoWhatsAppForBooking } from '../services/autoWhatsAppService.js';
 import { formatIstTime, getIstDateString } from '../services/dailyFlowService.js';
 import {
   assignNextVoucherNumber,
@@ -491,6 +492,9 @@ router.post(
       startDate: effectiveCheckInDate,
       endDate: effectiveCheckOutDate,
     });
+    if (!data.isInhouse) {
+      void sendAutoWhatsAppForBooking(created.id, data.directCheckIn ? 'CHECKIN' : 'BOOKING');
+    }
     res.status(201).json({ booking: created });
   }),
 );
@@ -731,6 +735,7 @@ router.post(
       startDate: existing.checkInDate,
       endDate: existing.checkOutDate,
     });
+    void sendAutoWhatsAppForBooking(id, 'CHECKIN', { isPrebookedCheckIn: true });
     res.json({ booking: updated });
   }),
 );

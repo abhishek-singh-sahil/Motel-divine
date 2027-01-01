@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Shield } from 'lucide-react';
+import { AutoWhatsAppSettingsCard } from '../components/AutoWhatsAppSettingsCard';
 import { ReceptionScanSettingsCard } from '../components/ReceptionScanSettingsCard';
 import { apiFetch } from '../services/apiClient';
 
@@ -68,6 +69,8 @@ export default function AdminPage() {
       </h1>
 
       <ReceptionScanSettingsCard />
+
+      <AutoWhatsAppSettingsCard />
 
       <div className="bg-white rounded-xl border border-slate-200 p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
         {[

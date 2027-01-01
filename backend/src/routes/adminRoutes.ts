@@ -6,6 +6,11 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
 import {
+  DEFAULT_BOOKING_WA_MESSAGE,
+  DEFAULT_CHECKIN_WA_MESSAGE,
+  sendTestAutoWhatsApp,
+} from '../services/autoWhatsAppService.js';
+import {
   triggerResAvenueInventorySync,
   triggerResAvenueRateSync,
 } from '../services/resavenueService.js';
@@ -278,6 +283,147 @@ router.put(
       update: req.body,
     });
     res.json({ settings });
+  }),
+);
+
+router.get(
+  '/auto-whatsapp',
+  requireRole('ADMIN', 'MANAGER'),
+  asyncHandler(async (_req, res) => {
+    const cfg = await prisma.whatsAppConfig.upsert({
+      where: { id: 'default' },
+      create: { id: 'default' },
+      update: {},
+    });
+    const parseArr = (raw: string): string[] => {
+      try {
+        const v = JSON.parse(raw || '[]');
+        return Array.isArray(v) ? v.map((x) => String(x ?? '')) : [];
+      } catch {
+        return [];
+      }
+    };
+    res.json({
+      settings: {
+        provider: cfg.provider,
+        enabled: cfg.enabled,
+        businessName: cfg.businessName,
+        hotelImageUrl: cfg.autoReplyImageUrl || '/motel-divine-exterior.webp',
+        usingCustomHotelImage: Boolean(cfg.autoReplyImageUrl?.trim()),
+        dotpeConfigured: Boolean(cfg.dotpeApiKey?.trim() && (cfg.dotpeWabaNumber || cfg.businessPhone)),
+        autoBookingWaEnabled: cfg.autoBookingWaEnabled,
+        autoCheckinWaEnabled: cfg.autoCheckinWaEnabled,
+        autoPrebookedCheckinWaEnabled: cfg.autoPrebookedCheckinWaEnabled,
+        autoBookingWaMessage: cfg.autoBookingWaMessage || DEFAULT_BOOKING_WA_MESSAGE,
+        autoCheckinWaMessage: cfg.autoCheckinWaMessage || DEFAULT_CHECKIN_WA_MESSAGE,
+        autoBookingWaTemplateName: cfg.autoBookingWaTemplateName,
+        autoBookingWaTemplateLang: cfg.autoBookingWaTemplateLang || 'en',
+        autoBookingWaTemplateHeader: cfg.autoBookingWaTemplateHeader,
+        autoBookingWaTemplateParams: parseArr(cfg.autoBookingWaTemplateParams),
+        autoCheckinWaTemplateName: cfg.autoCheckinWaTemplateName,
+        autoCheckinWaTemplateLang: cfg.autoCheckinWaTemplateLang || 'en',
+        autoCheckinWaTemplateHeader: cfg.autoCheckinWaTemplateHeader,
+        autoCheckinWaTemplateParams: parseArr(cfg.autoCheckinWaTemplateParams),
+        lastBookingWaStatus: cfg.lastBookingWaStatus,
+        lastBookingWaError: cfg.lastBookingWaError,
+        lastBookingWaAt: cfg.lastBookingWaAt,
+      },
+    });
+  }),
+);
+
+router.put(
+  '/auto-whatsapp',
+  requireRole('ADMIN', 'MANAGER'),
+  validate({
+    body: z.object({
+      autoBookingWaEnabled: z.boolean().optional(),
+      autoCheckinWaEnabled: z.boolean().optional(),
+      autoPrebookedCheckinWaEnabled: z.boolean().optional(),
+      autoBookingWaMessage: z.string().trim().min(1).max(1000).optional(),
+      autoCheckinWaMessage: z.string().trim().min(1).max(1000).optional(),
+      autoBookingWaTemplateName: z.string().trim().max(120).optional(),
+      autoBookingWaTemplateLang: z.string().trim().max(16).optional(),
+      autoBookingWaTemplateHeader: z.string().trim().max(500).optional(),
+      autoBookingWaTemplateParams: z.array(z.string().max(500)).max(12).optional(),
+      autoCheckinWaTemplateName: z.string().trim().max(120).optional(),
+      autoCheckinWaTemplateLang: z.string().trim().max(16).optional(),
+      autoCheckinWaTemplateHeader: z.string().trim().max(500).optional(),
+      autoCheckinWaTemplateParams: z.array(z.string().max(500)).max(12).optional(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const b = req.body as {
+      autoBookingWaEnabled?: boolean;
+      autoCheckinWaEnabled?: boolean;
+      autoPrebookedCheckinWaEnabled?: boolean;
+      autoBookingWaMessage?: string;
+      autoCheckinWaMessage?: string;
+      autoBookingWaTemplateName?: string;
+      autoBookingWaTemplateLang?: string;
+      autoBookingWaTemplateHeader?: string;
+      autoBookingWaTemplateParams?: string[];
+      autoCheckinWaTemplateName?: string;
+      autoCheckinWaTemplateLang?: string;
+      autoCheckinWaTemplateHeader?: string;
+      autoCheckinWaTemplateParams?: string[];
+    };
+    const update: Record<string, unknown> = {};
+    if (b.autoBookingWaEnabled !== undefined) update.autoBookingWaEnabled = b.autoBookingWaEnabled;
+    if (b.autoCheckinWaEnabled !== undefined) update.autoCheckinWaEnabled = b.autoCheckinWaEnabled;
+    if (b.autoPrebookedCheckinWaEnabled !== undefined) {
+      update.autoPrebookedCheckinWaEnabled = b.autoPrebookedCheckinWaEnabled;
+    }
+    if (b.autoBookingWaMessage !== undefined) update.autoBookingWaMessage = b.autoBookingWaMessage;
+    if (b.autoCheckinWaMessage !== undefined) update.autoCheckinWaMessage = b.autoCheckinWaMessage;
+    if (b.autoBookingWaTemplateName !== undefined) {
+      update.autoBookingWaTemplateName = b.autoBookingWaTemplateName;
+    }
+    if (b.autoBookingWaTemplateLang !== undefined) {
+      update.autoBookingWaTemplateLang = b.autoBookingWaTemplateLang || 'en';
+    }
+    if (b.autoBookingWaTemplateHeader !== undefined) {
+      update.autoBookingWaTemplateHeader = b.autoBookingWaTemplateHeader;
+    }
+    if (b.autoBookingWaTemplateParams !== undefined) {
+      update.autoBookingWaTemplateParams = JSON.stringify(b.autoBookingWaTemplateParams);
+    }
+    if (b.autoCheckinWaTemplateName !== undefined) {
+      update.autoCheckinWaTemplateName = b.autoCheckinWaTemplateName;
+    }
+    if (b.autoCheckinWaTemplateLang !== undefined) {
+      update.autoCheckinWaTemplateLang = b.autoCheckinWaTemplateLang || 'en';
+    }
+    if (b.autoCheckinWaTemplateHeader !== undefined) {
+      update.autoCheckinWaTemplateHeader = b.autoCheckinWaTemplateHeader;
+    }
+    if (b.autoCheckinWaTemplateParams !== undefined) {
+      update.autoCheckinWaTemplateParams = JSON.stringify(b.autoCheckinWaTemplateParams);
+    }
+
+    const updated = await prisma.whatsAppConfig.upsert({
+      where: { id: 'default' },
+      create: { id: 'default', ...update },
+      update,
+    });
+    res.json({ ok: true, updatedAt: updated.updatedAt });
+  }),
+);
+
+router.post(
+  '/auto-whatsapp/test',
+  requireRole('ADMIN', 'MANAGER'),
+  validate({
+    body: z.object({
+      kind: z.enum(['BOOKING', 'CHECKIN']),
+      phone: z.string().trim().min(10).max(20),
+      guestName: z.string().trim().max(80).optional(),
+    }),
+  }),
+  asyncHandler(async (req, res) => {
+    const body = req.body as { kind: 'BOOKING' | 'CHECKIN'; phone: string; guestName?: string };
+    const result = await sendTestAutoWhatsApp(body);
+    res.json(result);
   }),
 );
 

@@ -2,6 +2,7 @@ import argon2 from 'argon2';
 import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
+import { sendAutoWhatsAppForBooking } from './autoWhatsAppService.js';
 import { enumerateStayDates, todayIsoDate } from '../utils/dates.js';
 
 async function getEffectiveResAvenueConfig() {
@@ -565,6 +566,9 @@ export async function processResAvenueWebhook(
         endDate: d.end,
         categoryCodes: resolvedCatCode ? [resolvedCatCode] : undefined,
       });
+    }
+    if (!isCancel && !isModify && createdBookingId) {
+      void sendAutoWhatsAppForBooking(createdBookingId, 'BOOKING');
     }
   }
 
