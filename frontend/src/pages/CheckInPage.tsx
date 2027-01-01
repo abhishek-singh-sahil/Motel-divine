@@ -853,10 +853,11 @@ export default function CheckInPage() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Company</label>
+                <label className="block font-semibold text-slate-700 mb-1">Company Name</label>
                 <input
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
+                  placeholder="Optional (for GST bill)"
                   className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
                 />
               </div>
@@ -1005,8 +1006,9 @@ export default function CheckInPage() {
                 <label className="block font-semibold text-slate-700 mb-1">GSTIN No</label>
                 <input
                   value={gstinNo}
-                  onChange={(e) => setGstinNo(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"
+                  onChange={(e) => setGstinNo(e.target.value.toUpperCase())}
+                  placeholder="e.g. 05AAGFM7697B1Z5"
+                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono uppercase"
                 />
               </div>
               <div className="sm:col-span-2 lg:col-span-4 pt-3 border-t border-slate-100 space-y-3">

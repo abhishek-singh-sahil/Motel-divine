@@ -115,6 +115,8 @@ interface BookingFolio {
     idType: string;
     idNo: string;
     state: string;
+    company?: string;
+    gstinNo?: string;
     idFrontUrl?: string;
     idBackUrl?: string;
     facePhotoUrl?: string;
@@ -148,6 +150,7 @@ interface BookingFolio {
   invoices: {
     id: string;
     invoiceNumber: string;
+    customerGstin?: string;
     grandTotal: number;
     cgst: number;
     sgst: number;
@@ -1097,11 +1100,11 @@ export default function FolioPage() {
         {/* Customer Info */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 border border-slate-200 rounded-lg p-2.5 bg-slate-50/40">
           <div><span className="text-slate-500 font-semibold">Customer Name:</span> <strong className="uppercase">{b.arrivalCustomerName || b.bookedByName}</strong></div>
-          <div><span className="text-slate-500 font-semibold">Company:</span> <strong>{b.bookedByCompany || '--'}</strong></div>
+          <div><span className="text-slate-500 font-semibold">Company:</span> <strong>{b.bookedByCompany || b.customer?.company || '--'}</strong></div>
           <div><span className="text-slate-500 font-semibold">Mobile:</span> <strong>{b.arrivalCustomerMobile || b.bookedByMobile || '--'}</strong></div>
+          <div><span className="text-slate-500 font-semibold">GSTIN No:</span> <strong className="font-mono uppercase">{b.customer?.gstinNo || b.invoices?.[0]?.customerGstin || '--'}</strong></div>
           <div><span className="text-slate-500 font-semibold">Address:</span> <strong>{b.address || '--'}</strong></div>
-          <div><span className="text-slate-500 font-semibold">Check In Date:</span> <strong>{formatDateDDMMMYYYY(b.checkInDate)}</strong></div>
-          <div><span className="text-slate-500 font-semibold">Check In Time:</span> <strong>{b.checkInTime || '--'}</strong></div>
+          <div><span className="text-slate-500 font-semibold">Check In:</span> <strong>{formatDateDDMMMYYYY(b.checkInDate)} {b.checkInTime || ''}</strong></div>
         </div>
 
         {/* Period of Stay */}
@@ -1314,9 +1317,15 @@ export default function FolioPage() {
           <div className="sm:col-span-5 space-y-0.5">
             <div className="font-bold">Recipient -</div>
             <div className="uppercase font-semibold">{b.arrivalCustomerName || b.bookedByName}</div>
-            {b.bookedByCompany && <div className="uppercase">{b.bookedByCompany}</div>}
+            {(b.bookedByCompany || b.customer?.company) && (
+              <div className="uppercase font-semibold">
+                Company - {b.bookedByCompany || b.customer?.company}
+              </div>
+            )}
             {b.address && <div>{b.address}</div>}
-            <div className="pt-2">GSTIN No - NA</div>
+            <div className="pt-1.5 font-semibold">
+              GSTIN No - {b.customer?.gstinNo || b.invoices?.[0]?.customerGstin || 'NA'}
+            </div>
           </div>
           <div className="sm:col-span-3 space-y-0.5">
             <div className="font-bold">OTA Detail -</div>

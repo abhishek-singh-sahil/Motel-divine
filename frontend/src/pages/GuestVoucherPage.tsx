@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import {
-  ArrowLeft,
   CalendarCheck2,
   CheckCircle2,
   Clock,
@@ -214,64 +213,19 @@ export default function GuestVoucherPage() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#F4F6F9] text-[#0F172A] flex flex-col print:bg-white">
-      {/* Compact Single-Row Mobile Navbar (never wraps into tall multi-line bar) */}
-      <header className="no-print sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-12 max-w-4xl items-center justify-between gap-2 px-3 sm:px-5">
-          <button
-            type="button"
-            onClick={() => navigate(`/guest/${portalCode}`)}
-            className="inline-flex h-9 items-center gap-1.5 text-xs font-semibold text-[#002B49] hover:text-[#0077B6] cursor-pointer shrink-0"
-          >
-            <ArrowLeft className="h-4 w-4 shrink-0" />
-            <span>Profile</span>
-          </button>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* Compact icon on phones, full button on desktop */}
-            <div className="sm:hidden">
-              <AddToCalendarButton voucher={voucher} property={property} variant="icon" />
-            </div>
-            <div className="hidden sm:block">
-              <AddToCalendarButton voucher={voucher} property={property} variant="outline" />
-            </div>
-
-            {voucher.hasBill && (
-              <button
-                type="button"
-                onClick={() => navigate(`/guest/${portalCode}?tab=bills&bill=${voucher.id}`)}
-                aria-label={voucher.isCurrent ? 'Live Bill' : 'View Bill'}
-                className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 sm:px-3 text-xs font-semibold text-[#002B49] hover:bg-[#F1F5F9] cursor-pointer shrink-0"
-              >
-                <ReceiptText className="h-3.5 w-3.5 text-[#0F6E4B] shrink-0" />
-                <span>{voucher.isCurrent ? 'Bill' : 'Bill'}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => window.print()}
-              aria-label="Print Voucher"
-              className="inline-flex h-9 items-center gap-1 rounded-lg bg-[#002B49] px-2.5 sm:px-3.5 text-xs font-semibold text-white hover:bg-[#003D66] cursor-pointer shrink-0"
-            >
-              <Printer className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden sm:inline">Print</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main White Radisson Blu-Style Hotel Confirmation Sheet */}
+      {/* Main White Radisson Blu-Style Hotel Confirmation Sheet (NO top navbar) */}
       <main className="mx-auto w-full max-w-4xl flex-1 px-0 py-0 sm:px-4 sm:py-6 print:p-0 print:max-w-none">
         <article className="bg-white sm:rounded-xl sm:border sm:border-[#D6DCE5] sm:shadow-[0_2px_18px_rgba(0,43,73,0.06)] overflow-hidden print:border-0 print:shadow-none print:rounded-none">
           {/* Signature Radisson Deep Navy Top Rule */}
           <div className="h-1.5 w-full bg-[#002B49]" />
 
-          {/* Corporate Stationery Letterhead + Confirmation Number */}
-          <div className="px-5 py-5 sm:px-8 sm:py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E2E8F0]">
+          {/* Corporate Stationery Letterhead + Confirmation Number + Print Button */}
+          <div className="px-4 py-4 sm:px-8 sm:py-6 print:px-5 print:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#E2E8F0]">
             <div className="flex items-center gap-3 min-w-0">
               <img
                 src="/motel-divine-crest.png"
                 alt="Motel Divine Crest"
-                className="h-11 w-11 shrink-0 object-contain"
+                className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 object-contain"
                 width={44}
                 height={44}
               />
@@ -279,7 +233,7 @@ export default function GuestVoucherPage() {
                 <img
                   src="/motel-divine-wordmark.png"
                   alt="Motel Divine International"
-                  className="h-6 sm:h-7 w-auto max-w-[230px] object-contain object-left"
+                  className="h-5 sm:h-7 w-auto max-w-[220px] object-contain object-left"
                 />
                 <p className="mt-1 text-[11px] text-[#64748B] leading-snug">
                   48, Civil Lines, Opp. Bus Stand, Near IIT Roorkee-247667, Uttarakhand
@@ -287,37 +241,51 @@ export default function GuestVoucherPage() {
               </div>
             </div>
 
-            <div className="sm:text-right border-t border-[#E2E8F0] pt-3 sm:border-t-0 sm:pt-0 shrink-0">
-              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#64748B]">
-                Confirmation Number
-              </div>
-              <div className="mt-0.5 font-mono text-lg sm:text-xl font-extrabold tracking-tight text-[#002B49]">
-                {voucher.referenceNo}
-              </div>
-              <div className="mt-1.5 flex sm:justify-end items-center gap-1.5 flex-wrap">
-                {voucher.bvSlug && (
-                  <span className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#002B49]">
-                    {voucher.bvSlug.toUpperCase()}
+            <div className="flex items-start justify-between sm:justify-end gap-3 border-t border-[#E2E8F0] pt-3 sm:border-t-0 sm:pt-0 shrink-0">
+              <div className="sm:text-right">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#64748B]">
+                  Confirmation Number
+                </div>
+                <div className="mt-0.5 font-mono text-lg sm:text-xl font-extrabold tracking-tight text-[#002B49]">
+                  {voucher.referenceNo}
+                </div>
+                <div className="mt-1.5 flex sm:justify-end items-center gap-1.5 flex-wrap">
+                  {voucher.bvSlug && (
+                    <span className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#002B49]">
+                      {voucher.bvSlug.toUpperCase()}
+                    </span>
+                  )}
+                  <span
+                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${statusBadge.cls}`}
+                  >
+                    {voucher.status !== 'CANCELLED' && <CheckCircle2 className="h-3 w-3" />}
+                    {statusBadge.label}
                   </span>
-                )}
-                <span
-                  className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${statusBadge.cls}`}
-                >
-                  {voucher.status !== 'CANCELLED' && <CheckCircle2 className="h-3 w-3" />}
-                  {statusBadge.label}
-                </span>
+                </div>
               </div>
+
+              {/* Print button tucked neatly on the right side of Confirmation Number (hidden in PDF) */}
+              <button
+                type="button"
+                onClick={() => window.print()}
+                aria-label="Print Voucher"
+                title="Print / Save PDF"
+                className="no-print inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#002B49] px-3 text-xs font-semibold text-white hover:bg-[#003D66] cursor-pointer shrink-0 self-start"
+              >
+                <Printer className="h-3.5 w-3.5 shrink-0" />
+                <span>Print</span>
+              </button>
             </div>
           </div>
 
-          {/* Real Hotel Exterior Hero Photograph Banner (LCP priority) */}
-          <div className="relative h-44 sm:h-60 w-full overflow-hidden bg-[#002B49]">
+          {/* Real Hotel Exterior Hero Photograph Banner (overflow clipped safely in PDF too!) */}
+          <div className="print-crop-box relative h-44 sm:h-60 print:h-40 w-full overflow-hidden bg-[#002B49]">
             <img
               src={heroPhoto}
               alt="Motel Divine International Roorkee Exterior"
               fetchPriority="high"
               decoding="async"
-              className="h-full w-full object-cover object-center"
+              className="absolute inset-0 h-full w-full object-cover object-center"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#001D33]/85 via-[#001D33]/30 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-4 sm:px-8 sm:py-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 text-white">
@@ -343,7 +311,7 @@ export default function GuestVoucherPage() {
             </div>
           </div>
 
-          <div className="px-5 py-6 sm:px-8 space-y-6">
+          <div className="px-4 py-5 sm:px-8 sm:py-6 print:px-5 print:py-4 space-y-5 print:space-y-4">
             {/* Iconic Radisson Blu Stay Timeline Card */}
             <section className="print-avoid-break rounded-xl border border-[#D6DCE5] bg-white overflow-hidden">
               {isRoom ? (
@@ -737,18 +705,22 @@ export default function GuestVoucherPage() {
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {voucher.status === 'CHECKED_IN' || voucher.status === 'CHECKED_OUT' ? (
+                <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                  <AddToCalendarButton
+                    voucher={voucher}
+                    property={property}
+                    variant="solid"
+                    className={voucher.hasBill ? 'w-full sm:w-auto' : 'col-span-2 w-full sm:w-auto'}
+                  />
+                  {voucher.hasBill && (
                     <button
                       type="button"
                       onClick={() => navigate(`/guest/${portalCode}?tab=bills&bill=${voucher.id}`)}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#002B49] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#003D66] cursor-pointer"
+                      className="w-full sm:w-auto inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg bg-[#002B49] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#003D66] cursor-pointer whitespace-nowrap"
                     >
-                      <ReceiptText className="h-3.5 w-3.5" />
+                      <ReceiptText className="h-3.5 w-3.5 shrink-0" />
                       {voucher.isCurrent ? 'Open Live Bill' : 'Final GST Bill'}
                     </button>
-                  ) : (
-                    <AddToCalendarButton voucher={voucher} property={property} variant="solid" />
                   )}
                 </div>
               </section>
@@ -766,19 +738,21 @@ export default function GuestVoucherPage() {
               </section>
             )}
 
-            {/* Hotel Interior Photo + Essentials + Policies (Lazy Loaded) */}
-            <section className="print-avoid-break grid grid-cols-1 md:grid-cols-12 gap-5 pt-2 border-t border-[#E2E8F0]">
-              <div className="md:col-span-5 space-y-3">
-                <div className="overflow-hidden rounded-lg border border-[#D6DCE5] bg-[#F8FAFC]">
-                  <img
-                    src={lobbyPhoto}
-                    alt="Motel Divine International Reception & Lobby"
-                    loading="lazy"
-                    decoding="async"
-                    width={500}
-                    height={281}
-                    className="h-40 w-full object-cover object-center"
-                  />
+            {/* Hotel Interior Photo + Essentials + Policies (Safe crop box on print!) */}
+            <section className="print-avoid-break grid grid-cols-1 md:grid-cols-12 print:grid-cols-12 gap-4 pt-2 border-t border-[#E2E8F0]">
+              <div className="md:col-span-5 print:col-span-5 space-y-3">
+                <div className="print-crop-box overflow-hidden rounded-lg border border-[#D6DCE5] bg-[#F8FAFC]">
+                  <div className="print-crop-box relative h-40 print:h-32 w-full overflow-hidden">
+                    <img
+                      src={lobbyPhoto}
+                      alt="Motel Divine International Reception & Lobby"
+                      loading="lazy"
+                      decoding="async"
+                      width={500}
+                      height={281}
+                      className="absolute inset-0 h-full w-full object-cover object-center"
+                    />
+                  </div>
                   <div className="px-3 py-2 text-[11px] font-semibold text-[#002B49] bg-white border-t border-[#E2E8F0]">
                     Reception &amp; 24-Hour Front Desk
                   </div>

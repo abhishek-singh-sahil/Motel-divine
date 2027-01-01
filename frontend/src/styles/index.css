@@ -171,7 +171,8 @@ body.modal-open {
 
 @media print {
   @page {
-    margin: 10mm;
+    size: A4 portrait;
+    margin: 8mm;
   }
 
   .no-print {
@@ -199,14 +200,8 @@ body.modal-open {
     print-color-adjust: exact !important;
   }
 
-  * {
-    overflow: visible !important;
-    scrollbar-width: none !important;
-  }
-
-  *::-webkit-scrollbar {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
+  /* Do NOT force overflow:visible on * — that breaks object-cover image boxes and overlaps text in PDFs */
+  .print-crop-box {
+    overflow: hidden !important;
   }
 }

@@ -296,11 +296,13 @@ router.post(
         });
         if (existingCustomer) {
           customerId = existingCustomer.id;
-          // Persist newly uploaded/scanned photo or IDs onto the existing customer too
+          // Persist newly uploaded/scanned photo, IDs, company & GSTIN onto the existing customer too
           const kycUpdate: Record<string, string> = {};
-          for (const k of ['idFrontUrl', 'idBackUrl', 'facePhotoUrl']) {
+          for (const k of ['idFrontUrl', 'idBackUrl', 'facePhotoUrl', 'gstinNo']) {
             if (kycData[k]) kycUpdate[k] = kycData[k];
           }
+          const comp = (data.bookedByCompany || kycData.company || '').trim();
+          if (comp) kycUpdate.company = comp;
           if (Object.keys(kycUpdate).length > 0) {
             await tx.customer.update({ where: { id: existingCustomer.id }, data: kycUpdate });
           }

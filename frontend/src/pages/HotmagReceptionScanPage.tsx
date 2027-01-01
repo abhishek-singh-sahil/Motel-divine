@@ -912,13 +912,9 @@ export default function HotmagReceptionScanPage() {
               </div>
 
               {jobs.length === 0 ? (
-                <div className="py-10 px-4 text-center space-y-1.5">
-                  <Camera className="w-8 h-8 text-[#c8ab8a] mx-auto" />
-                  <div className="text-sm font-bold text-[#5c3d28]">No pending scan jobs</div>
-                  <div className="text-xs text-[#8a6a50]">
-                    When reception clicks <strong>Live Scan</strong> on the Check-In page, the guest
-                    appears here instantly.
-                  </div>
+                <div className="py-8 px-4 text-center space-y-1">
+                  <Camera className="w-7 h-7 text-[#c8ab8a] mx-auto" />
+                  <div className="text-sm font-bold text-[#5c3d28]">No pending jobs</div>
                 </div>
               ) : (
                 <div className="divide-y divide-[#e6d5be]">
@@ -964,17 +960,12 @@ export default function HotmagReceptionScanPage() {
               )}
             </div>
 
-            {/* Currently Checked-In Guests (Digital Police Verification Register) */}
+            {/* Currently Checked-In Guests */}
             <div className="bg-[#fbf6ef] rounded-2xl border border-[#d8c3a8] shadow-sm overflow-hidden">
               <div className="px-4 py-2.5 border-b border-[#e6d5be] bg-[#5c3d28] text-[#fbf6ef] flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#f3d5a5] shrink-0" />
-                    <span>Checked-In Guests ({checkedInGuests.length})</span>
-                  </div>
-                  <div className="text-[10px] text-[#ebd9c2]">
-                    Tap any guest for Police Verification details &amp; ID scans
-                  </div>
+                <div className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-[#f3d5a5] shrink-0" />
+                  <span>Checked-In Guests ({checkedInGuests.length})</span>
                 </div>
                 <button
                   type="button"
@@ -1086,10 +1077,10 @@ export default function HotmagReceptionScanPage() {
               })()}
             </div>
 
-            {/* Done-only history (zero ID data retained on phone) */}
+            {/* Recent Scans */}
             <div className="bg-[#fbf6ef] rounded-2xl border border-[#d8c3a8] shadow-sm p-4 space-y-2">
               <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-[#7a5a41]">
-                <span>Recent Completed (No Data Saved)</span>
+                <span>Recent Scans</span>
                 <ShieldCheck className="w-3.5 h-3.5 text-[#6f4e37]" />
               </div>
               {history.length === 0 ? (
@@ -1115,7 +1106,7 @@ export default function HotmagReceptionScanPage() {
         )}
       </main>
 
-      {/* Police Verification Guest Detail Modal */}
+      {/* Guest Detail Modal */}
       {selectedGuest && (
         <div
           className="fixed inset-0 z-50 bg-[#1f140d]/70 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4"
@@ -1129,7 +1120,7 @@ export default function HotmagReceptionScanPage() {
             <div className="bg-[#5c3d28] text-[#fbf6ef] px-4 py-3 flex items-center justify-between gap-2 shrink-0">
               <div className="min-w-0">
                 <div className="text-[10px] uppercase tracking-wider text-[#f3d5a5] font-bold">
-                  Digital Guest Verification Sheet
+                  Guest Details
                 </div>
                 <div className="text-sm font-extrabold truncate">
                   {selectedGuest.fullName} · Room {selectedGuest.roomLabel}
