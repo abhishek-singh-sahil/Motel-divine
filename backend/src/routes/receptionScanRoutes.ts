@@ -423,4 +423,97 @@ router.post(
   }),
 );
 
+// Currently checked-in guests register for paired phone browser (Police Verification view)
+router.get(
+  '/checked-in-guests',
+  asyncHandler(async (req, res) => {
+    const config = await readOrInitConfig();
+    const supplied = String(req.query.businessId || '').trim().toUpperCase();
+    if (!supplied || supplied !== config.businessId.toUpperCase()) {
+      throw Errors.unauthorized('Invalid Business ID');
+    }
+
+    const bookings = await prisma.booking.findMany({
+      where: { status: 'CHECKED_IN' },
+      include: {
+        customer: true,
+        rooms: { include: { room: true }, orderBy: { stayDate: 'asc' } },
+        accompanying: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const guests = bookings
+      .map((b) => {
+        const uniqueRooms = Array.from(
+          new Map(
+            b.rooms.map((r) => {
+              const roomNumber = r.roomNumberSnap || r.room.roomNumber;
+              return [
+                roomNumber,
+                {
+                  roomNumber,
+                  categoryName: r.categoryNameSnap || r.room.categoryName,
+                },
+              ];
+            }),
+          ).values(),
+        ).sort((a, z) =>
+          a.roomNumber.localeCompare(z.roomNumber, undefined, { numeric: true }),
+        );
+
+        const c = b.customer;
+        return {
+          bookingId: b.id,
+          arrivalCode: b.arrivalCode,
+          source: b.source || 'SELF',
+          rooms: uniqueRooms,
+          roomLabel: uniqueRooms.map((r) => r.roomNumber).join(', ') || '--',
+          checkInDate: b.checkInDate,
+          checkInTime: b.checkInTime || '',
+          checkOutDate: b.checkOutDate,
+          checkOutTime: b.checkOutTime || '',
+          numberOfPersons: b.numberOfPersons || 1,
+          purposeOfVisit: b.purposeOfVisit || '',
+          comingFrom: b.comingFrom || '',
+          goingTo: b.goingTo || '',
+          vehicleType: b.vehicleType || '',
+          vehicleNumber: b.vehicleNumber || '',
+          fullName: c?.fullName || b.arrivalCustomerName || b.bookedByName || 'Guest',
+          mobileNumber: c?.mobileNumber || b.arrivalCustomerMobile || b.bookedByMobile || '',
+          phoneNumber: c?.phoneNumber || '',
+          email: c?.email || b.bookedByEmail || '',
+          company: c?.company || b.bookedByCompany || '',
+          gstinNo: c?.gstinNo || '',
+          dob: c?.dob || '',
+          fatherHusbandName: c?.fatherHusbandName || '',
+          gender: c?.gender || '',
+          maritalStatus: c?.maritalStatus || '',
+          occupation: c?.occupation || '',
+          nationality: c?.nationality || 'Indian',
+          idType: c?.idType || '',
+          idNo: c?.idNo || '',
+          state: c?.state || '',
+          address: c?.address || b.address || '',
+          facePhotoUrl: c?.facePhotoUrl || '',
+          idFrontUrl: c?.idFrontUrl || '',
+          idBackUrl: c?.idBackUrl || '',
+          accompanying: b.accompanying.map((a) => ({
+            id: a.id,
+            name: a.name,
+            age: a.age || '',
+            relation: a.relation || '',
+            idType: a.idType || '',
+            idNo: a.idNo || '',
+          })),
+        };
+      })
+      .sort((a, z) =>
+        a.roomLabel.localeCompare(z.roomLabel, undefined, { numeric: true }),
+      );
+
+    res.json({ guests, count: guests.length });
+  }),
+);
+
 export default router;

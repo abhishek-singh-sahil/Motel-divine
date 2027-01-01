@@ -11,9 +11,11 @@ import {
   LogOut,
   Phone,
   RefreshCw,
+  Search,
   Settings,
   ShieldCheck,
   User,
+  X,
 } from 'lucide-react';
 import { apiFetch } from '../services/apiClient';
 
@@ -33,6 +35,58 @@ interface DoneHistoryItem {
   id: string;
   guestName: string;
   time: string;
+}
+
+interface CheckedInGuestRecord {
+  bookingId: string;
+  arrivalCode: string;
+  source: string;
+  rooms: { roomNumber: string; categoryName: string }[];
+  roomLabel: string;
+  checkInDate: string;
+  checkInTime: string;
+  checkOutDate: string;
+  checkOutTime: string;
+  numberOfPersons: number;
+  purposeOfVisit: string;
+  comingFrom: string;
+  goingTo: string;
+  vehicleType: string;
+  vehicleNumber: string;
+  fullName: string;
+  mobileNumber: string;
+  phoneNumber: string;
+  email: string;
+  company: string;
+  gstinNo: string;
+  dob: string;
+  fatherHusbandName: string;
+  gender: string;
+  maritalStatus: string;
+  occupation: string;
+  nationality: string;
+  idType: string;
+  idNo: string;
+  state: string;
+  address: string;
+  facePhotoUrl: string;
+  idFrontUrl: string;
+  idBackUrl: string;
+  accompanying: {
+    id: string;
+    name: string;
+    age: string;
+    relation: string;
+    idType: string;
+    idNo: string;
+  }[];
+}
+
+function fmtShortDate(iso: string): string {
+  const parts = (iso || '').slice(0, 10).split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !n)) return iso || '--';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${String(parts[2]).padStart(2, '0')} ${months[parts[1] - 1] ?? ''} ${parts[0]}`;
 }
 
 const STORAGE_BIZ_ID = 'hotmag_reception_business_id';
@@ -184,6 +238,10 @@ export default function HotmagReceptionScanPage() {
   // Live jobs state
   const [connected, setConnected] = useState(false);
   const [jobs, setJobs] = useState<ScanJob[]>([]);
+  const [checkedInGuests, setCheckedInGuests] = useState<CheckedInGuestRecord[]>([]);
+  const [guestSearch, setGuestSearch] = useState('');
+  const [selectedGuest, setSelectedGuest] = useState<CheckedInGuestRecord | null>(null);
+  const [zoomImageUrl, setZoomImageUrl] = useState<{ url: string; label: string } | null>(null);
   const [history, setHistory] = useState<DoneHistoryItem[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_HISTORY) || '[]') as DoneHistoryItem[];
@@ -251,18 +309,35 @@ export default function HotmagReceptionScanPage() {
     }
   }, []);
 
+  const fetchCheckedInGuests = useCallback(async (biz: string) => {
+    if (!biz) return;
+    try {
+      const res = await apiFetch<{ guests: CheckedInGuestRecord[] }>(
+        `/api/reception-scan/checked-in-guests?businessId=${encodeURIComponent(biz)}`,
+      );
+      setCheckedInGuests(res.guests);
+    } catch {
+      // ignore transient poll error
+    }
+  }, []);
+
   // Verify permanent Business ID on load & connect real-time socket
   useEffect(() => {
     if (!businessId) {
       setConnected(false);
+      setCheckedInGuests([]);
       return;
     }
 
     let alive = true;
     void fetchJobs(businessId);
+    void fetchCheckedInGuests(businessId);
     const poll = window.setInterval(() => {
       void fetchJobs(businessId);
     }, 3000);
+    const guestPoll = window.setInterval(() => {
+      void fetchCheckedInGuests(businessId);
+    }, 15000);
 
     const socketBase =
       (import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || '').replace(/\/$/, '') ||
@@ -282,13 +357,20 @@ export default function HotmagReceptionScanPage() {
       if (!alive || payload.businessId !== businessId) return;
       setJobs((prev) => prev.filter((j) => j.id !== payload.id));
     });
+    sock.on('rooms:updated', () => {
+      if (alive) void fetchCheckedInGuests(businessId);
+    });
+    sock.on('booking:updated', () => {
+      if (alive) void fetchCheckedInGuests(businessId);
+    });
 
     return () => {
       alive = false;
       window.clearInterval(poll);
+      window.clearInterval(guestPoll);
       sock.disconnect();
     };
-  }, [businessId, fetchJobs]);
+  }, [businessId, fetchJobs, fetchCheckedInGuests]);
 
   // Manage live rear camera when a job is opened
   useEffect(() => {
@@ -882,6 +964,128 @@ export default function HotmagReceptionScanPage() {
               )}
             </div>
 
+            {/* Currently Checked-In Guests (Digital Police Verification Register) */}
+            <div className="bg-[#fbf6ef] rounded-2xl border border-[#d8c3a8] shadow-sm overflow-hidden">
+              <div className="px-4 py-2.5 border-b border-[#e6d5be] bg-[#5c3d28] text-[#fbf6ef] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#f3d5a5] shrink-0" />
+                    <span>Checked-In Guests ({checkedInGuests.length})</span>
+                  </div>
+                  <div className="text-[10px] text-[#ebd9c2]">
+                    Tap any guest for Police Verification details &amp; ID scans
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void fetchCheckedInGuests(businessId)}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#f3e6d3] shrink-0 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Refresh
+                </button>
+              </div>
+
+              {checkedInGuests.length > 0 && (
+                <div className="px-3 py-2 border-b border-[#e6d5be] bg-[#f3e6d3]/40">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-[#8a6a50] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      value={guestSearch}
+                      onChange={(e) => setGuestSearch(e.target.value)}
+                      placeholder="Search name, room, mobile, ID no…"
+                      className="w-full pl-8 pr-7 py-1.5 rounded-lg bg-white border border-[#c8ab8a] text-xs text-[#3e281a] focus:outline-none focus:border-[#6f4e37]"
+                    />
+                    {guestSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setGuestSearch('')}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8a6a50]"
+                        aria-label="Clear search"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {(() => {
+                const q = guestSearch.trim().toLowerCase();
+                const filtered = checkedInGuests.filter((g) => {
+                  if (!q) return true;
+                  return (
+                    g.fullName.toLowerCase().includes(q) ||
+                    g.roomLabel.toLowerCase().includes(q) ||
+                    g.mobileNumber.toLowerCase().includes(q) ||
+                    g.idNo.toLowerCase().includes(q) ||
+                    g.address.toLowerCase().includes(q)
+                  );
+                });
+                if (filtered.length === 0) {
+                  return (
+                    <div className="py-8 px-4 text-center text-xs text-[#8a6a50]">
+                      {checkedInGuests.length === 0
+                        ? 'No guests currently checked in.'
+                        : 'No matching checked-in guests found.'}
+                    </div>
+                  );
+                }
+                return (
+                  <div className="divide-y divide-[#e6d5be]">
+                    {filtered.map((guest) => (
+                      <button
+                        key={guest.bookingId}
+                        type="button"
+                        onClick={() => setSelectedGuest(guest)}
+                        className="w-full text-left px-3.5 py-3 hover:bg-[#f3e6d3] active:bg-[#e8d4b7] transition flex items-center gap-3 cursor-pointer"
+                      >
+                        {/* Square DP with 3px rounded borders */}
+                        {guest.facePhotoUrl ? (
+                          <img
+                            src={guest.facePhotoUrl}
+                            alt={guest.fullName}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-12 h-12 rounded-[3px] object-cover border border-[#c8ab8a] bg-[#e5e7eb] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-[3px] bg-[#d6d3d1] border border-[#b8b2aa] flex items-center justify-center shrink-0">
+                            <User className="w-6 h-6 text-[#78716c]" />
+                          </div>
+                        )}
+
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-extrabold text-[#3e281a] truncate">
+                              {guest.fullName}
+                            </span>
+                            <span className="shrink-0 px-2 py-0.5 rounded-[3px] bg-[#5c3d28] text-[#fbf6ef] text-[10px] font-extrabold">
+                              Rm {guest.roomLabel}
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-mono font-semibold text-[#6b4c35]">
+                            {guest.mobileNumber || 'No mobile'}
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-[10px] text-[#7a5a41]">
+                            <span>
+                              {fmtShortDate(guest.checkInDate)} → {fmtShortDate(guest.checkOutDate)}
+                            </span>
+                            <span className="font-bold">
+                              {guest.idFrontUrl || guest.idBackUrl ? (
+                                <span className="text-emerald-800">ID ✓</span>
+                              ) : (
+                                <span className="text-amber-800">No ID</span>
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+
             {/* Done-only history (zero ID data retained on phone) */}
             <div className="bg-[#fbf6ef] rounded-2xl border border-[#d8c3a8] shadow-sm p-4 space-y-2">
               <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-[#7a5a41]">
@@ -910,6 +1114,257 @@ export default function HotmagReceptionScanPage() {
           </>
         )}
       </main>
+
+      {/* Police Verification Guest Detail Modal */}
+      {selectedGuest && (
+        <div
+          className="fixed inset-0 z-50 bg-[#1f140d]/70 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4"
+          onClick={() => setSelectedGuest(null)}
+        >
+          <div
+            className="w-full max-w-lg max-h-[92vh] flex flex-col bg-[#fbf6ef] rounded-2xl border-2 border-[#c8ab8a] shadow-2xl overflow-hidden text-[#3e281a]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="bg-[#5c3d28] text-[#fbf6ef] px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+              <div className="min-w-0">
+                <div className="text-[10px] uppercase tracking-wider text-[#f3d5a5] font-bold">
+                  Digital Guest Verification Sheet
+                </div>
+                <div className="text-sm font-extrabold truncate">
+                  {selectedGuest.fullName} · Room {selectedGuest.roomLabel}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedGuest(null)}
+                className="p-1.5 rounded-lg hover:bg-white/15 shrink-0 cursor-pointer"
+                aria-label="Close details"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+              {/* Guest Profile Header with Square 3px Rounded DP */}
+              <div className="flex items-center gap-3.5 bg-white rounded-xl border border-[#d8c3a8] p-3">
+                {selectedGuest.facePhotoUrl ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setZoomImageUrl({
+                        url: selectedGuest.facePhotoUrl,
+                        label: `${selectedGuest.fullName} — Photo`,
+                      })
+                    }
+                    className="shrink-0 cursor-pointer"
+                    title="Tap to zoom photo"
+                  >
+                    <img
+                      src={selectedGuest.facePhotoUrl}
+                      alt={selectedGuest.fullName}
+                      className="w-20 h-20 rounded-[3px] object-cover border-2 border-[#c8ab8a]"
+                    />
+                  </button>
+                ) : (
+                  <div className="w-20 h-20 rounded-[3px] bg-[#d6d3d1] border border-[#b8b2aa] flex items-center justify-center shrink-0">
+                    <User className="w-10 h-10 text-[#78716c]" />
+                  </div>
+                )}
+                <div className="min-w-0 space-y-1">
+                  <div className="text-base font-extrabold text-[#3e281a] break-words">
+                    {selectedGuest.fullName}
+                  </div>
+                  <div className="font-mono font-bold text-[#6b4c35]">
+                    {selectedGuest.mobileNumber || 'No mobile'}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="px-2 py-0.5 rounded-[3px] bg-[#5c3d28] text-[#fbf6ef] font-bold text-[10px]">
+                      Room {selectedGuest.roomLabel}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-[3px] bg-[#efe2cf] text-[#4e331f] font-bold text-[10px]">
+                      {selectedGuest.source}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-[3px] bg-[#efe2cf] text-[#4e331f] font-bold text-[10px]">
+                      {selectedGuest.numberOfPersons} Guest(s)
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Stay Dates Strip */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="bg-white rounded-xl border border-[#d8c3a8] p-3">
+                  <div className="text-[10px] font-bold uppercase text-[#8a6a50]">Check-In</div>
+                  <div className="font-extrabold text-sm text-[#3e281a] mt-0.5">
+                    {fmtShortDate(selectedGuest.checkInDate)}
+                  </div>
+                  <div className="text-[11px] text-[#6b4c35]">{selectedGuest.checkInTime || '--'}</div>
+                </div>
+                <div className="bg-white rounded-xl border border-[#d8c3a8] p-3">
+                  <div className="text-[10px] font-bold uppercase text-[#8a6a50]">Check-Out</div>
+                  <div className="font-extrabold text-sm text-[#3e281a] mt-0.5">
+                    {fmtShortDate(selectedGuest.checkOutDate)}
+                  </div>
+                  <div className="text-[11px] text-[#6b4c35]">{selectedGuest.checkOutTime || '--'}</div>
+                </div>
+              </div>
+
+              {/* ID Front & Back Cards (Tap to Zoom Fullscreen) */}
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#5c3d28]">
+                  Government ID Proofs ({selectedGuest.idType || 'ID'}
+                  {selectedGuest.idNo && selectedGuest.idNo !== 'NA' ? ` · ${selectedGuest.idNo}` : ''})
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="bg-white rounded-xl border border-[#d8c3a8] p-2 space-y-1">
+                    <div className="text-[10px] font-bold text-[#7a5a41] text-center">ID Front</div>
+                    {selectedGuest.idFrontUrl ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setZoomImageUrl({
+                            url: selectedGuest.idFrontUrl,
+                            label: `${selectedGuest.fullName} — ID Front`,
+                          })
+                        }
+                        className="w-full block cursor-pointer"
+                      >
+                        <img
+                          src={selectedGuest.idFrontUrl}
+                          alt="ID Front"
+                          className="w-full h-28 object-cover rounded-[3px] border border-[#e6d5be]"
+                        />
+                      </button>
+                    ) : (
+                      <div className="h-28 rounded-[3px] bg-[#ede8e1] border border-dashed border-[#c8ab8a] flex items-center justify-center text-[10px] font-semibold text-[#8a6a50]">
+                        Not Uploaded
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bg-white rounded-xl border border-[#d8c3a8] p-2 space-y-1">
+                    <div className="text-[10px] font-bold text-[#7a5a41] text-center">ID Back</div>
+                    {selectedGuest.idBackUrl ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setZoomImageUrl({
+                            url: selectedGuest.idBackUrl,
+                            label: `${selectedGuest.fullName} — ID Back`,
+                          })
+                        }
+                        className="w-full block cursor-pointer"
+                      >
+                        <img
+                          src={selectedGuest.idBackUrl}
+                          alt="ID Back"
+                          className="w-full h-28 object-cover rounded-[3px] border border-[#e6d5be]"
+                        />
+                      </button>
+                    ) : (
+                      <div className="h-28 rounded-[3px] bg-[#ede8e1] border border-dashed border-[#c8ab8a] flex items-center justify-center text-[10px] font-semibold text-[#8a6a50]">
+                        Not Uploaded
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Important Verification Fields */}
+              <div className="bg-white rounded-xl border border-[#d8c3a8] p-3 grid grid-cols-2 gap-x-3 gap-y-2.5">
+                {[
+                  ['Arrival Code', selectedGuest.arrivalCode],
+                  ['Alt. Phone', selectedGuest.phoneNumber],
+                  ['Father / Husband', selectedGuest.fatherHusbandName],
+                  ['Gender', selectedGuest.gender],
+                  ['Date of Birth', selectedGuest.dob],
+                  ['Nationality', selectedGuest.nationality],
+                  ['Occupation', selectedGuest.occupation],
+                  ['Marital Status', selectedGuest.maritalStatus],
+                  ['ID Type', selectedGuest.idType],
+                  ['ID Number', selectedGuest.idNo],
+                  ['Purpose of Visit', selectedGuest.purposeOfVisit],
+                  ['Coming From', selectedGuest.comingFrom],
+                  ['Going To', selectedGuest.goingTo],
+                  ['Vehicle', [selectedGuest.vehicleType, selectedGuest.vehicleNumber].filter((x) => x && x !== 'NA').join(' ')],
+                  ['State', selectedGuest.state],
+                  ['Email', selectedGuest.email],
+                  ['Company', selectedGuest.company],
+                  ['GSTIN', selectedGuest.gstinNo],
+                ].map(([label, val]) => (
+                  <div key={label} className="min-w-0">
+                    <div className="text-[10px] font-bold uppercase text-[#8a6a50]">{label}</div>
+                    <div className="font-semibold text-[#3e281a] break-words">
+                      {val && String(val).trim() ? val : '--'}
+                    </div>
+                  </div>
+                ))}
+                <div className="col-span-2 pt-1.5 border-t border-[#efe2cf]">
+                  <div className="text-[10px] font-bold uppercase text-[#8a6a50]">Full Address</div>
+                  <div className="font-semibold text-[#3e281a] break-words leading-relaxed">
+                    {selectedGuest.address || '--'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Accompanying Guests */}
+              {selectedGuest.accompanying.length > 0 && (
+                <div className="bg-white rounded-xl border border-[#d8c3a8] p-3 space-y-2">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#5c3d28]">
+                    Accompanying Guests ({selectedGuest.accompanying.length})
+                  </div>
+                  <div className="divide-y divide-[#efe2cf]">
+                    {selectedGuest.accompanying.map((a) => (
+                      <div key={a.id} className="py-1.5 flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-[#3e281a]">{a.name}</div>
+                          <div className="text-[10px] text-[#7a5a41]">
+                            {[a.relation, a.age ? `Age ${a.age}` : ''].filter(Boolean).join(' · ') || '--'}
+                          </div>
+                        </div>
+                        <div className="text-right text-[10px] font-mono text-[#6b4c35]">
+                          {a.idType && a.idType !== 'NA' ? `${a.idType}: ` : ''}
+                          {a.idNo || '--'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen Image Zoom Lightbox (Photo / ID Front / ID Back) */}
+      {zoomImageUrl && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/90 flex flex-col p-3"
+          onClick={() => setZoomImageUrl(null)}
+        >
+          <div className="flex items-center justify-between text-white text-xs font-bold pb-2">
+            <span className="truncate">{zoomImageUrl.label}</span>
+            <button
+              type="button"
+              onClick={() => setZoomImageUrl(null)}
+              className="p-2 rounded-lg bg-white/15 cursor-pointer"
+              aria-label="Close image"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 flex items-center justify-center overflow-auto">
+            <img
+              src={zoomImageUrl.url}
+              alt={zoomImageUrl.label}
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-full max-h-full object-contain rounded"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

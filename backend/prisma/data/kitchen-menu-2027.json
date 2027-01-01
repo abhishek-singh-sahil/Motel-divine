@@ -1,1630 +1,2858 @@
 [
   {
-    "header": "BEVERAGES",
-    "name": "COFFEE"
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KAJU KORMA FULL",
+    "description": "",
+    "cost": 400.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "PLAIN OMLETTE",
+    "description": "",
+    "cost": 85.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "BREAD OMLETTE",
+    "description": "",
+    "cost": 125.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "PLAIN MAGGIE",
+    "description": "",
+    "cost": 85.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIES'S",
+    "name": "VEGETABLE MAGGIE",
+    "description": "",
+    "cost": 120.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "SPECIAL NON VEG BIRYANI",
+    "description": "",
+    "cost": 350.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CHICKEN BIRYANI HYDERABADI",
+    "description": "",
+    "cost": 325.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CHICKEN FRIED RICE",
+    "description": "",
+    "cost": 325.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "SPECIAL VEG BIRYANI",
+    "description": "",
+    "cost": 250.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "EGG FRIED RICE",
+    "description": "",
+    "cost": 225.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CHEESE SHAHAJAHNI BIRYANI",
+    "description": "",
+    "cost": 225.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CURD RICE FULL",
+    "description": "",
+    "cost": 225.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CURD RICE HALF",
+    "description": "",
+    "cost": 125.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CHEESE PULAO FULL",
+    "description": "",
+    "cost": 190.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "CHEESE PULAO HALF",
+    "description": "",
+    "cost": 115.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "VGE BIRYANI FULL",
+    "description": "",
+    "cost": 190.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "VEG BIRYANI HALF",
+    "description": "",
+    "cost": 95.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "MUTTER PULAO FULL",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "MUTTER PULAO HALF",
+    "description": "",
+    "cost": 95.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "JEERA RICE FULL",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "JEERA RICE HALF",
+    "description": "",
+    "cost": 95.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "PLAIN RICE FULL",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS",
+    "name": "PLAIN RICE HALF",
+    "description": "",
+    "cost": 95.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GINGER CHICKEN FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GARLIC CHICKEN HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GARLIC CHICKEN QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "LEMON CHICKEN FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "LEMON CHICKEN HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "LEMON CHICKEN QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GINGER CHICKEN HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GINGER CHICKEN QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN MANCHURIAN FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN MANCHURIAN HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN MANCHURIAN QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHILLY CHICKEN FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHILLY CHICKEN HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHILLY CHICKEN QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN SEEKH KABAB FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN SEEKH KABAB HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN SEEKH KABAB QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN TIKKA FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN TIKKA HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "CHICKEN TIKKA QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "TANDOORI CHICKEN FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "TANDOORI CHICKEN HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "TANDOORI CHICKEN QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "PANEER TIKKA FULL",
+    "description": "",
+    "cost": 400.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "PANEER TIKKA HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "VEG MANCHURIAN FULL",
+    "description": "",
+    "cost": 300.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "VEG MANCHURIAN HALF",
+    "description": "",
+    "cost": 190.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GHOBHI MANCHURIAN FULL",
+    "description": "",
+    "cost": 300.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "GHOBHI MANCHURIAN HALF",
+    "description": "",
+    "cost": 190.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "HONEY CHILLY POTAO",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "SPECIAL SNACKS",
+    "name": "VEG CHOWEMIN",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
     "header": "BEVERAGES",
-    "name": "COLD COFFEE"
+    "name": "COLD COFFEE WITH ICE-CREAM",
+    "description": "",
+    "cost": 95.0,
+    "status": "ACTIVE"
   },
   {
     "header": "BEVERAGES",
-    "name": "COLD COFFEE WITH ICE-CREAM"
+    "name": "COLD COFFEE",
+    "description": "",
+    "cost": 70.0,
+    "status": "ACTIVE"
   },
   {
     "header": "BEVERAGES",
-    "name": "COLDRINK (MEDIUM)"
+    "name": "LASSI (SWEET)",
+    "description": "",
+    "cost": 60.0,
+    "status": "ACTIVE"
   },
   {
     "header": "BEVERAGES",
-    "name": "COLDRINK (SMALL)"
+    "name": "COLDRINK (MEDIUM)",
+    "description": "",
+    "cost": 70.0,
+    "status": "ACTIVE"
   },
   {
     "header": "BEVERAGES",
-    "name": "ICE-CUBE"
+    "name": "COLDRINK (SMALL)",
+    "description": "",
+    "cost": 35.0,
+    "status": "ACTIVE"
   },
   {
     "header": "BEVERAGES",
-    "name": "LASSI (SWEET)"
+    "name": "COFFEE",
+    "description": "",
+    "cost": 45.0,
+    "status": "ACTIVE"
   },
   {
     "header": "BEVERAGES",
-    "name": "MILK"
+    "name": "SODA",
+    "description": "",
+    "cost": 40.0,
+    "status": "ACTIVE"
   },
   {
     "header": "BEVERAGES",
-    "name": "MINERAL WATER 1 LITER"
+    "name": "ICE-CUBE",
+    "description": "",
+    "cost": 35.0,
+    "status": "ACTIVE"
   },
   {
     "header": "BEVERAGES",
-    "name": "SODA"
+    "name": "MINERAL WATER 1 LITER",
+    "description": "",
+    "cost": 30.0,
+    "status": "ACTIVE"
   },
   {
     "header": "BEVERAGES",
-    "name": "TEA"
+    "name": "MILK",
+    "description": "",
+    "cost": 40.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "BREAKFAST COMBO'S",
-    "name": "1 MAGGIE + 2 PIECE VEG SANDWICH"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "1 OMLETTE WITH 2 SLICE + 1 STUFF PARANTHA + BUTTER + PAPER BOAT JUICE"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "1 OMLETTE WITH SLICE + CORN FLEX WITH MILK"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "1 STUFF PARANTHA + BUTTER + OMLETTE WITH 2 SLICE + 1 JUICE"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "1 STUFF PARANTHA + BUTTER + PICKLE + 1 CORN FLEX WITH MILK"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "1 STUFF PARANTHA + BUTTER + PICKLE + 2 PIECE BREAD JAM"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "2 PIECE BHATUREY CHOLLY COMBO"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "2 PIECE BREAD PAKORA + 1 STUFF PARANTHA + CURD"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "2 PIECE BROWN BREAD SANDWICH + CORNFLEX WITH MILK + 1 FRUIT"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "2 PIECE BUTTER TOAST + 1 STUFF PARANTHA + CURD + 1 JUICE"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "2 PIECE VEG CUTLET + 1 STUFF PARANTHA + CURD + BUTTER + PICKLE + 1 JUICE"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "2 PIECE VEG CUTLET + CORN FLEX WITH MILK"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "2 PIECE VEG SANDWICH + 1 STUFF PARANTHA + CURD"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "2 STUFF PARANTHA + ALOO SUBZI + PICKLE"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "CORN FLEX WITH MILK + 1 FRUIT (SEASONAL)"
-  },
-  {
-    "header": "BREAKFAST COMBO'S",
-    "name": "CORN FLEX WITH MILK + 2 PIECE VEG SANDWICH"
+    "header": "BEVERAGES",
+    "name": "TEA",
+    "description": "",
+    "cost": 30.0,
+    "status": "ACTIVE"
   },
   {
     "header": "CHAAP",
-    "name": "AFHGHANI CHAAP"
+    "name": "MASALA CHAAP GRAVY",
+    "description": "",
+    "cost": 225.0,
+    "status": "ACTIVE"
   },
   {
     "header": "CHAAP",
-    "name": "MALAI CHAAP"
+    "name": "MALAI CHAAP",
+    "description": "",
+    "cost": 200.0,
+    "status": "ACTIVE"
   },
   {
     "header": "CHAAP",
-    "name": "MASALA CHAAP"
+    "name": "AFHGHANI CHAAP",
+    "description": "",
+    "cost": 190.0,
+    "status": "ACTIVE"
   },
   {
     "header": "CHAAP",
-    "name": "MASALA CHAAP GRAVY"
+    "name": "MASALA CHAAP",
+    "description": "",
+    "cost": 190.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "BANARSI ALOO CHAAT ( 20 PIECE )"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "RUSSIAN SALAD ( ON DEMAND )",
+    "description": "",
+    "cost": 215.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "CORN SAMOSA ( 10 PIECE )"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "PINEAPPLE RAITA",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "EGG CHAAT ( 8 PIECE )"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "SPECIAL RAITA",
+    "description": "",
+    "cost": 180.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "FINGER CHIPS"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "MIX RAITA",
+    "description": "",
+    "cost": 170.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "FISH CHILLY ( 12 PIECE )"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "BOONDI RAITA",
+    "description": "",
+    "cost": 155.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "HARA BHARA KEBAB"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "ALOO RAITA",
+    "description": "",
+    "cost": 150.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "HONEY CHILLY POTATO"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "PLAIN CURD",
+    "description": "",
+    "cost": 130.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "MALAI CHAAP ( 10 PIECE )"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "KACHUMBAR SALAD",
+    "description": "",
+    "cost": 120.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "MIX PAKORA ( 15 PIECE )"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "TOMATO SALAD",
+    "description": "",
+    "cost": 105.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "MUSHROOM CHILLY ( 20 PIECE )"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "GREEN SALAD",
+    "description": "",
+    "cost": 105.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "MUSHROOM TIKKA ( 20 PIECE )"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "VEG SPRING ROLL",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "MUTTER POTALI ( 10 PIECE )"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "CHEESE CHAAT",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "PANEER PAKORA ( 12 PIECE )"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "PEANUT CHAAT",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "PANEER TIKKA"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "CORN CHAAT",
+    "description": "",
+    "cost": 170.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "POTATO ROLLS"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "CHANA CHAAT",
+    "description": "",
+    "cost": 165.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "VEG BULLETS"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "ALOO CHAAT",
+    "description": "",
+    "cost": 145.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "VEG CRISPY"
-  },
-  {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "VEG MANCHURIAN"
-  },
-  {
-    "header": "CHOICE OF SNACKS (IIT)",
-    "name": "VEG SPRING ROLL"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "1 HALF CHEESE TOMATO WITH 3 ROTI"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "1 HALF DAL FRY WITH 3 ROTI"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "1 HALF DAL MAKHAN + 3 ROTI"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "1 HALF MUSHROOM MASALA WITH 3 ROTI"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "1 HALF SHAHI PANEER WITH 3 ROTI"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "2 PIECE BUTTER CHICKEN + RICE + 2 ROTI"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "2 PIECE BUTTER CHICKEN WITH 3 ROTI"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "2 PIECE CHICKEN CURRY + RICE + 2 ROTI"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "CHANA MASALA + 2 STUFF PARANTHA + SALAD"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "CHEESE TOMATO + MIX VEG + 2 ROTI + SALAD"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "DAL MAKHANI + 2 STUFF PARNATHA + SALAD"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "GHAR KI THALI"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "MIX VEG + 2 STUFF PARANTHA + SALAD"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "SHAHI PANEER + DAL MAKHANI + 2 ROTI + SALAD"
-  },
-  {
-    "header": "COMBO'S & THALI",
-    "name": "VEG THALI"
+    "header": "SNACKS / SALAD / RAITA",
+    "name": "ONION SALAD",
+    "description": "",
+    "cost": 95.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "BUTTER NAAN"
+    "name": "GARLIC NAAN",
+    "description": "",
+    "cost": 70.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "BUTTER ROTI"
+    "name": "PESHAWANI NAAN",
+    "description": "",
+    "cost": 110.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "CHAPATI"
+    "name": "FAMILY NAAN",
+    "description": "",
+    "cost": 100.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "CHEESE NAAN"
+    "name": "CHEESE NAAN",
+    "description": "",
+    "cost": 75.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "FAMILY NAAN"
+    "name": "STUFFED NAAN",
+    "description": "",
+    "cost": 65.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "GARLIC NAAN"
+    "name": "MASALA PAPAD",
+    "description": "",
+    "cost": 60.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "LACHHA PARANTHA"
+    "name": "STUFF PARANTHA",
+    "description": "",
+    "cost": 55.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "MASALA PAPAD"
+    "name": "STUFF KULCHA",
+    "description": "",
+    "cost": 60.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "MISSI ROTI"
+    "name": "LACHHA PARANTHA",
+    "description": "",
+    "cost": 50.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "PAPD DRY"
+    "name": "BUTTER NAAN",
+    "description": "",
+    "cost": 50.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "PESHAWANI NAAN"
+    "name": "PLAIN NAAN",
+    "description": "",
+    "cost": 45.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "PLAIN NAAN"
+    "name": "PAPD DRY",
+    "description": "",
+    "cost": 45.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "STUFF KULCHA"
+    "name": "MISSI ROTI",
+    "description": "",
+    "cost": 22.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "STUFF PARANTHA"
+    "name": "BUTTER ROTI",
+    "description": "",
+    "cost": 20.0,
+    "status": "ACTIVE"
   },
   {
     "header": "EARTHEN POT",
-    "name": "STUFFED NAAN"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "BUTTER NAAN"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "BUTTER ROTI"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "CHAPATI"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "CHEESE NAAN"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "FAMILY NAAN"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "KULCHA"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "LACHHA PARANTHA"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "MASALA PAPAD"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "MISSI ROTI"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "PAPAD DRY"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "PESHAWARI NAAN"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "PLAIN NAAN"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "STUFF KULCHA"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "STUFF PARANTHA"
-  },
-  {
-    "header": "FROM EARTHEN POT (IIT)",
-    "name": "STUFFED NAAN"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "BUTTER CHICKEN"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "BUTTER CHICKEN BONELESS"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "CHICKEN BHARTA"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "CHICKEN CURRY"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "CHICKEN DO PIAZZA"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "CHICKEN JALFREIZI"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "CHICKEN KABALI"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "CHICKEN MASALA"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "CHICKEN MUGHLAI"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "CHICKEN RAHRA MASALA"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "CHICKEN SAAGWALA"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "CHICKEN SHAI KORMA MASALA"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "CHICKEN SPECIAL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES (IIT)",
-    "name": "KADHAI CHICKEN"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "BUTTER CHICKEN BONELESS FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "BUTTER CHICKEN BONELESS HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "BUTTER CHICKEN BONELESS QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "BUTTER CHICKEN FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "BUTTER CHICKEN HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "BUTTER CHICKEN QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN BHARTA FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN BHARTA HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN BHARTA QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN CURRY FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN CURRY HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN CURRY QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN DO PIAZZA FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN DO PIAZZA HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN DO PIAZZA QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN JALFREZI FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN JALFREZI HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN JALFREZI QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN KABALI FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN KABALI HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN KABALI QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN MASALA FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN MASALA HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN MASALA QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN MUGHLAI FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN MUGHLAI HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN MUGHLAI QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN RAHARA MASALA FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN RAHRA MASALA HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN RAHRA MASALA QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN SAAGWALA FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN SAAGWALA HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN SAAGWALA QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN SHAHI KORMA FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN SHAHI KORMA HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN SHAHI KORMA QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN SPECIAL FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN SPECIAL HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "CHICKEN SPECIAL QUARTER"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "EGG CURRY"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "KADHAI CHICKEN FULL"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "KADHAI CHICKEN HALF"
-  },
-  {
-    "header": "NON-VEGETARIAN DELICACIES",
-    "name": "KADHAI CHICKEN QUARTER"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "ALOO PAKORA FULL"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "BREAD PAKORA ( 4 PIECE )"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "CHEESE CUTLET ( 3 PIECE )"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "CHICKEN CUTLET ( 2 PIECE )"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "CHICKEN PAKORA"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "CHICKEN SANDWICH"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "EGG PAKORA"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "FINGER CHIPS"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "FREEDOM FRIES"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "HARA BHARA KEBAB"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "MIX PAKORA"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "ONION PAKORA"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "POTATO ROLLS"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "VEG CUTLET"
-  },
-  {
-    "header": "QUICKIE'S (IIT)",
-    "name": "VEG SPRING ROLL"
+    "name": "CHAPATI",
+    "description": "",
+    "cost": 18.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "ALOO PAKORA"
+    "name": "CHICKEN PAKORA",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "BREAD OMLETTE"
+    "name": "CHCIKEN CUTLET ( 2 PIECE )",
+    "description": "",
+    "cost": 200.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "BREAD PAKORA ( 4 PC )"
+    "name": "CHICKEN SANDWICH",
+    "description": "",
+    "cost": 200.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "CHCIKEN CUTLET ( 2 PIECE )"
+    "name": "CHEESE PAKORA",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "CHEESE CUTLET ( 3 PIECE )"
+    "name": "CHEESE CUTLET ( 3 PIECE )",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "CHEESE PAKORA"
+    "name": "VEG SPRING ROLL ( 2 PIECE )",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "CHICKEN PAKORA"
+    "name": "HARA BHARA KABAB",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "CHICKEN SANDWICH"
+    "name": "FINGER CHIPS",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "EGG PAKORA"
+    "name": "FREEDOM FRIES",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "FINGER CHIPS"
+    "name": "EGG PAKORA",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "FREEDOM FRIES"
+    "name": "POTATO ROLLS",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "HARA BHARA KABAB"
+    "name": "VEG CUTLET",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "MIX PAKORA"
+    "name": "ONION PAKORA",
+    "description": "",
+    "cost": 165.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "ONION PAKORA"
+    "name": "MIX PAKORA",
+    "description": "",
+    "cost": 165.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "PLAIN MAGGIE"
+    "name": "ALOO PAKORA",
+    "description": "",
+    "cost": 155.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "PLAIN OMLETTE"
+    "name": "BREAD PAKORA ( 4 PC )",
+    "description": "",
+    "cost": 145.0,
+    "status": "ACTIVE"
   },
   {
     "header": "QUICKIES'S",
-    "name": "POTATO ROLLS"
+    "name": "VEG SANDWICH",
+    "description": "",
+    "cost": 120.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "QUICKIES'S",
-    "name": "VEG CUTLET"
+    "header": "COMBO'S & THALI",
+    "name": "2 PIECE BUTTER CHICKEN + RICE + 2 ROTI",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "QUICKIES'S",
-    "name": "VEG SANDWICH"
+    "header": "COMBO'S & THALI",
+    "name": "2 PIECE CHICKEN CURRY + RICE + 2 ROTI",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "QUICKIES'S",
-    "name": "VEG SPRING ROLL ( 2 PIECE )"
+    "header": "COMBO'S & THALI",
+    "name": "VEG THALI",
+    "description": "",
+    "cost": 265.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "QUICKIES'S",
-    "name": "VEGETABLE MAGGIE"
+    "header": "COMBO'S & THALI",
+    "name": "DAL MAKHANI + 2 STUFF PARNATHA + SALAD",
+    "description": "",
+    "cost": 245.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "RICE DELIGHTS",
-    "name": "CHEESE PULAO FULL"
+    "header": "COMBO'S & THALI",
+    "name": "CHEESE TOMATO + MIX VEG + 2 ROTI + SALAD",
+    "description": "",
+    "cost": 245.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "RICE DELIGHTS",
-    "name": "CHEESE PULAO HALF"
+    "header": "COMBO'S & THALI",
+    "name": "SHAHI PANEER + DAL MAKHANI + 2 ROTI + SALAD",
+    "description": "",
+    "cost": 245.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "RICE DELIGHTS",
-    "name": "CHEESE SHAHAJAHNI BIRYANI"
+    "header": "COMBO'S & THALI",
+    "name": "2 PIECE BUTTER CHICKEN WITH 3 ROTI",
+    "description": "",
+    "cost": 245.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "RICE DELIGHTS",
-    "name": "CHICKEN BIRYANI HYDERABADI"
+    "header": "COMBO'S & THALI",
+    "name": "GHAR KI THALI",
+    "description": "",
+    "cost": 210.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "RICE DELIGHTS",
-    "name": "CHICKEN FRIED RICE"
+    "header": "COMBO'S & THALI",
+    "name": "CHANA MASALA + 2 STUFF PARANTHA + SALAD",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "RICE DELIGHTS",
-    "name": "CURD RICE FULL"
+    "header": "COMBO'S & THALI",
+    "name": "1 HALF SHAHI PANEER WITH 3 ROTI",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "RICE DELIGHTS",
-    "name": "CURD RICE HALF"
+    "header": "COMBO'S & THALI",
+    "name": "1 HALF MUSHROOM MASALA WITH 3 ROTI",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "RICE DELIGHTS",
-    "name": "EGG FRIED RICE"
+    "header": "COMBO'S & THALI",
+    "name": "1 HALF CHEESE TOMATO WITH 3 ROTI",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "RICE DELIGHTS",
-    "name": "JEERA RICE FULL"
+    "header": "COMBO'S & THALI",
+    "name": "MIX VEG + 2 STUFF PARANTHA + SALAD",
+    "description": "",
+    "cost": 170.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "RICE DELIGHTS",
-    "name": "JEERA RICE HALF"
+    "header": "COMBO'S & THALI",
+    "name": "1 HALF DAL FRY WITH 3 ROTI",
+    "description": "",
+    "cost": 165.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "RICE DELIGHTS",
-    "name": "MUTTER PULAO FULL"
-  },
-  {
-    "header": "RICE DELIGHTS",
-    "name": "MUTTER PULAO HALF"
-  },
-  {
-    "header": "RICE DELIGHTS",
-    "name": "PLAIN RICE FULL"
-  },
-  {
-    "header": "RICE DELIGHTS",
-    "name": "PLAIN RICE HALF"
-  },
-  {
-    "header": "RICE DELIGHTS",
-    "name": "SPECIAL NON VEG BIRYANI"
-  },
-  {
-    "header": "RICE DELIGHTS",
-    "name": "SPECIAL VEG BIRYANI"
-  },
-  {
-    "header": "RICE DELIGHTS",
-    "name": "VEG BIRYANI HALF"
-  },
-  {
-    "header": "RICE DELIGHTS",
-    "name": "VGE BIRYANI FULL"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "CHEESE PULAO"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "CHEESE SHAHAJHANI BIRYANI"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "CHICKEN BIRYANI HYDERABADI"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "CHICKEN FRIED RICE"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "CURD RICE"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "EGG FRIED RICE"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "JEERA RICE"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "MUTTER PULAO"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "PLAIN RICE"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "SPECIAL BIRYANI NON VEG"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "SPECIAL VEG BIRYANI"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "VEG BIRYANI"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "VEG FRIED RICE"
-  },
-  {
-    "header": "RICE DELIGHTS (IIT)",
-    "name": "VEG PULAO"
+    "header": "COMBO'S & THALI",
+    "name": "1 HALF DAL MAKHAN + 3 ROTI",
+    "description": "",
+    "cost": 165.0,
+    "status": "ACTIVE"
   },
   {
     "header": "RICE MEAL BOXES",
-    "name": "AMRITSARI CHOLLEY CHAWAL MEAL BOX"
+    "name": "BUTTER CHICKEN WITH RICE MEAL BOX",
+    "description": "",
+    "cost": 240.0,
+    "status": "ACTIVE"
   },
   {
     "header": "RICE MEAL BOXES",
-    "name": "BUTTER CHICKEN WITH RICE MEAL BOX"
+    "name": "CHICKEN CURRY WITH RICE MEAL BOX",
+    "description": "",
+    "cost": 240.0,
+    "status": "ACTIVE"
   },
   {
     "header": "RICE MEAL BOXES",
-    "name": "CHEESE CHILLY WITH RICE MEAL BOX"
+    "name": "EGG CURRY WITH RICE MEAL BOX",
+    "description": "",
+    "cost": 200.0,
+    "status": "ACTIVE"
   },
   {
     "header": "RICE MEAL BOXES",
-    "name": "CHEESE TOMATO WITH RICE MEAL BOX"
+    "name": "CHEESE CHILLY WITH RICE MEAL BOX",
+    "description": "",
+    "cost": 200.0,
+    "status": "ACTIVE"
   },
   {
     "header": "RICE MEAL BOXES",
-    "name": "CHICKEN CURRY WITH RICE MEAL BOX"
+    "name": "FRIED RICE MEAL BOX",
+    "description": "",
+    "cost": 200.0,
+    "status": "ACTIVE"
   },
   {
     "header": "RICE MEAL BOXES",
-    "name": "DAL DRY WITH RICE MEAL BOX"
+    "name": "SHAHI PANEER RICE MEAL BOX",
+    "description": "",
+    "cost": 200.0,
+    "status": "ACTIVE"
   },
   {
     "header": "RICE MEAL BOXES",
-    "name": "DAL MAKHANI WITH RICE MEAL BOX"
+    "name": "CHEESE TOMATO WITH RICE MEAL BOX",
+    "description": "",
+    "cost": 200.0,
+    "status": "ACTIVE"
   },
   {
     "header": "RICE MEAL BOXES",
-    "name": "EGG CURRY WITH RICE MEAL BOX"
+    "name": "RAJMA CHAWAL MEAL BOX",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
     "header": "RICE MEAL BOXES",
-    "name": "FRIED RICE MEAL BOX"
+    "name": "AMRITSARI CHOLLEY CHAWAL MEAL BOX",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
     "header": "RICE MEAL BOXES",
-    "name": "RAJMA CHAWAL MEAL BOX"
+    "name": "DAL DRY WITH RICE MEAL BOX",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
     "header": "RICE MEAL BOXES",
-    "name": "SHAHI PANEER RICE MEAL BOX"
+    "name": "DAL MAKHANI WITH RICE MEAL BOX",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "ALOO CHAAT"
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE VEG CUTLET + 1 STUFF PARANTHA + CURD + BUTTER + PICKLE + 1 JUICE",
+    "description": "",
+    "cost": 210.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "ALOO RAITA"
+    "header": "BREAKFAST COMBO'S",
+    "name": "1 STUFF PARANTHA + BUTTER + OMLETTE WITH 2 SLICE + 1 JUICE",
+    "description": "",
+    "cost": 210.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "BOONDI RAITA"
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE BROWN BREAD SANDWICH + CORNFLEX WITH MILK + 1 FRUIT",
+    "description": "",
+    "cost": 210.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "CHANA CHAAT"
+    "header": "BREAKFAST COMBO'S",
+    "name": "1 OMLETTE WITH SLICE + CORN FLEX WITH MILK",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "CHEESE CHAAT"
+    "header": "BREAKFAST COMBO'S",
+    "name": "CORN FLEX WITH MILK + 2 PIECE VEG SANDWICH",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "CORN CHAAT"
+    "header": "BREAKFAST COMBO'S",
+    "name": "1 STUFF PARANTHA + BUTTER + PICKLE + 1 CORN FLEX WITH MILK",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "GREEN SALAD"
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE VEG CUTLET + CORN FLEX WITH MILK",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "KACHUMBAR SALAD"
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE BUTTER TOAST + 1 STUFF PARANTHA + CURD + 1 JUICE",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "MIX RAITA"
+    "header": "BREAKFAST COMBO'S",
+    "name": "1 OMLETTE WITH 2 SLICE + 1 STUFF PARANTHA + BUTTER + PAPER BOAT JUICE",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "ONION SALAD"
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE BREAD PAKORA + 1 STUFF PARANTHA + CURD",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "PEANUT CHAAT"
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE VEG SANDWICH + 1 STUFF PARANTHA + CURD",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "PINEAPPLE RAITA"
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 PIECE BHATUREY CHOLLY COMBO",
+    "description": "",
+    "cost": 190.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "PLAIN CURD"
+    "header": "BREAKFAST COMBO'S",
+    "name": "1 STUFF PARANTHA + BUTTER + PICKLE + 2 PIECE BREAD JAM",
+    "description": "",
+    "cost": 165.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "RUSSIAN SALAD ( ON DEMAND )"
+    "header": "BREAKFAST COMBO'S",
+    "name": "1 MAGGIE + 2 PIECE VEG SANDWICH",
+    "description": "",
+    "cost": 165.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "SPECIAL RAITA"
+    "header": "BREAKFAST COMBO'S",
+    "name": "2 STUFF PARANTHA + ALOO SUBZI + PICKLE",
+    "description": "",
+    "cost": 165.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "TOMATO SALAD"
+    "header": "BREAKFAST COMBO'S",
+    "name": "CORN FLEX WITH MILK + 1 FRUIT (SEASONAL)",
+    "description": "",
+    "cost": 165.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA",
-    "name": "VEG SPRING ROLL"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "EGG CURRY",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "ALOO CHAAT"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "KADHAI CHICKEN FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "ALOO RAITA"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "KADHAI CHICKEN HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "BOONDI RAITA"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "KADHAI CHICKEN QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "CHANA CHAAT"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "BUTTER CHICKEN BONELESS FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "CHEESE CHAAT"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "BUTTER CHICKEN BONELESS HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "CORN CHAAT"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "BUTTER CHICKEN BONELESS QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "GREEN SALAD"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "BUTTER CHICKEN FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "KACHUMBAR SALAD"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "BUTTER CHICKEN HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "MIX RAITA"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "BUTTER CHICKEN QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "ONION SALAD"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN BHARTA FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "PEANUT CHAAT"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN BHARTA HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "PINEAPPLE RAITA"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN BHARTA QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "PLAIN CURD"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN JALFREZI FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "RUSSIAN SALAD ( ON DEMAND )"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN JALFREZI HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "SPECIAL RAITA"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN JALFREZI QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "TOMATO SALAD"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN RAHARA MASALA FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SNACKS / SALAD / RAITA (IIT)",
-    "name": "VEG SPRING ROLL"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN RAHRA MASALA HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "CHEESE SIZZLER"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN RAHRA MASALA QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "CHICKEN CLEAR SOUP"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SHAHI KORMA FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "CHICKEN HOT & SOUR SOUP"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SHAHI KORMA HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "CHICKEN MUSHROOM SOUP"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SHAHI KORMA QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "CHICKEN SIZZLER"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SPECIAL FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "CREAM OF TOMATO"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SPECIAL HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "FRENCH ONION SOUP"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SPECIAL QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "MUSHROOM SOUP"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN KABALI FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "STUFFED CAPSICUM"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN KABALI HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "SWEET CORN CHICKEN SOUP"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN KABALI QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "TALUMEIN SOUP"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SAAGWALA FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "VEG HOT & SOUR"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SAAGWALA HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "VEG MANCHOW"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN SAAGWALA QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "VEG NOODALS SOUP"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN MASALA FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "VEG SIZZLER"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN MASALA HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SOUPS / SIZZLERS (IIT)",
-    "name": "VEG SWEET CORN SOUP"
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN MASALA QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN MUGHLAI FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN MUGHLAI HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN MUGHLAI QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN DO PIAZZA FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN DO PIAZZA HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN DO PIAZZA QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN CURRY FULL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN CURRY HALF",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES",
+    "name": "CHICKEN CURRY QUARTER",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE CHILLI FULL",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUSHROOM CHILLI FULL",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "SHAHI KOFTA FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE BHUJIYA FULL",
+    "description": "",
+    "cost": 320.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "SHAHI PANEER FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUTTER PANEER FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "PALAK PANEER FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KADHAI PANEER FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KHOYA PANEER FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "PANEER SHAHI ANDAAZ FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE TOMATO FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE BUTTER MASALA FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE KOFTA FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE PASANDA FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "STUFFED TOMATO FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "NAVRATNA KORMA FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUSHROOM ONION FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MALAI KOFTA FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUSHROOM MASALA FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KADHAI MUSHROOM FULL",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "VEG JALFREZI FULL",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUTTER ALOO FULL",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "DAL MAKHANI FULL",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHANA MASALA FULL",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "DUM ALOO FULL",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "DAL FRY FULL",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MIX VEG FULL",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE CHILLI HALF",
+    "description": "",
+    "cost": 250.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUSHROOM CHILLI HALF",
+    "description": "",
+    "cost": 225.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "SHAHI KOFTA HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE BHUJIYA HALF",
+    "description": "",
+    "cost": 180.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "SHAHI PANEER HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUTTER PANEER HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "PALAK PANEER HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KADHAI PANEER HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KHOYA PANEER HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "PANEER SHAHI ANDAAZ HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE TOMATO HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE BUTTER MASALA HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE KOFTA HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHEESE PASANDA HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "STUFFED TOMATO HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "NAVRATNA KORMA HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUSHROOM ONION HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MALAI KOFTA HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUSHROOM MASALA HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "KADHAI MUSHROOM HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "VEG JALFREZI HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MUTTER ALOO HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "DAL MAKHANI HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "CHANA MASALA HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "DUM ALOO HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "DAL FRY HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES",
+    "name": "MIX VEG HALF",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "BUTTER NAAN",
+    "description": "",
+    "cost": 50.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "FISH CHILLY ( 12 PIECE )",
+    "description": "",
+    "cost": 400.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "PANEER TIKKA",
+    "description": "",
+    "cost": 395.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "VEG CRISPY",
+    "description": "",
+    "cost": 345.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "MUSHROOM CHILLY ( 20 PIECE )",
+    "description": "",
+    "cost": 295.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "MUSHROOM TIKKA ( 20 PIECE )",
+    "description": "",
+    "cost": 295.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "VEG MANCHURIAN",
+    "description": "",
+    "cost": 295.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "MALAI CHAAP ( 10 PIECE )",
+    "description": "",
+    "cost": 245.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "MUTTER POTALI ( 10 PIECE )",
+    "description": "( MIN QUANTITY 10 PLATES )",
+    "cost": 195.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "CORN SAMOSA ( 10 PIECE )",
+    "description": "( MIN QUANTITY 10 PLATES )",
+    "cost": 195.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "HONEY CHILLY POTATO",
+    "description": "",
+    "cost": 220.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "HARA BHARA KEBAB",
+    "description": "",
+    "cost": 220.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "VEG SPRING ROLL",
+    "description": "",
+    "cost": 220.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "VEG BULLETS",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "FINGER CHIPS",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "POTATO ROLLS",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "BANARSI ALOO CHAAT ( 20 PIECE )",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "PANEER PAKORA ( 12 PIECE )",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "EGG CHAAT ( 8 PIECE )",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "CHOICE OF SNACKS (IIT)",
+    "name": "MIX PAKORA ( 15 PIECE )",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MUSHROOM CHILLY ( DRY / GRAVY )",
+    "description": "",
+    "cost": 390.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHEESE BHUJIYA",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "SHAHI PANEER",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MUTTER PANEER",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "PALAK PANEER",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "KADHAI PANEER",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "KHOYA PANEER",
+    "description": "",
+    "cost": 300.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "PANEER SHAHI ANDAAZ",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHEESE TOMATO",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHEESE BUTTER MASALA",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHEESE KOFTA",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHEESE PASANDA",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "NAVRANTA KORMA",
+    "description": "",
+    "cost": 300.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MUSHROOM ONION",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MUSHROOM MASALA",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "KADHAI MUSHROOM",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "STUFFED TOMATO",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "VEG JALFREZI",
+    "description": "",
+    "cost": 300.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "DAL MAKHANI",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "PALAK KOFTA",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "SHAHI KOFTA",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHANA MASALA",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "CHEESE CHILLY (DRY/GRAVY)",
+    "description": "",
+    "cost": 390.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "DUM ALOO",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MUTTER ALOO",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "DAL FRY",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MIX VEG",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "VEGETARIAN DELICACIES (IIT)",
+    "name": "MALAI KOFTA",
+    "description": "",
+    "cost": 290.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "CHICKEN PAKORA",
+    "description": "",
+    "cost": 300.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "CHICKEN CUTLET ( 2 PIECE )",
+    "description": "",
+    "cost": 280.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "CHICKEN SANDWICH",
+    "description": "",
+    "cost": 280.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "EGG PAKORA",
+    "description": "",
+    "cost": 225.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "CHEESE CUTLET ( 3 PIECE )",
+    "description": "",
+    "cost": 250.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "VEG SPRING ROLL",
+    "description": "",
+    "cost": 220.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "HARA BHARA KEBAB",
+    "description": "",
+    "cost": 220.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "FINGER CHIPS",
+    "description": "",
+    "cost": 220.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "FREEDOM FRIES",
+    "description": "",
+    "cost": 220.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "ONION PAKORA",
+    "description": "",
+    "cost": 220.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "POTATO ROLLS",
+    "description": "",
+    "cost": 220.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "VEG CUTLET",
+    "description": "",
+    "cost": 220.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "MIX PAKORA",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "ALOO PAKORA FULL",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "QUICKIE'S (IIT)",
+    "name": "BREAD PAKORA ( 4 PIECE )",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "KADHAI CHICKEN",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "BUTTER CHICKEN BONELESS",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "BUTTER CHICKEN",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN BHARTA",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN JALFREIZI",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN RAHRA MASALA",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN SHAI KORMA MASALA",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN SPECIAL",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN KABALI",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN SAAGWALA",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN MASALA",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN MUGHLAI",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN DO PIAZZA",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "NON-VEGETARIAN DELICACIES (IIT)",
+    "name": "CHICKEN CURRY",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "SPECIAL BIRYANI NON VEG",
+    "description": "",
+    "cost": 375.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "SPECIAL VEG BIRYANI",
+    "description": "",
+    "cost": 275.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "CHICKEN BIRYANI HYDERABADI",
+    "description": "",
+    "cost": 350.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "CHICKEN FRIED RICE",
+    "description": "",
+    "cost": 350.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "EGG FRIED RICE",
+    "description": "",
+    "cost": 250.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "CHEESE SHAHAJHANI BIRYANI",
+    "description": "",
+    "cost": 250.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "CURD RICE",
+    "description": "",
+    "cost": 250.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "CHEESE PULAO",
+    "description": "",
+    "cost": 225.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "VEG BIRYANI",
+    "description": "",
+    "cost": 210.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "VEG PULAO",
+    "description": "",
+    "cost": 210.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "VEG FRIED RICE",
+    "description": "",
+    "cost": 210.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "MUTTER PULAO",
+    "description": "",
+    "cost": 200.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "JEERA RICE",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
+  },
+  {
+    "header": "RICE DELIGHTS (IIT)",
+    "name": "PLAIN RICE",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "CHICKEN MANCHURIAN"
+    "name": "GARLIC CHIKEN",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "CHICKEN SEEKH KEBAB"
+    "name": "LEMON CHICKEN",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "CHICKEN TIKKA"
+    "name": "GINGER CHICKEN",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "CHILLY CHICKEN"
+    "name": "CHICKEN MANCHURIAN",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "GARLIC CHIKEN"
+    "name": "CHILLY CHICKEN",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "GHOBHI MANCHURIAN"
+    "name": "CHICKEN SEEKH KEBAB",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "GINGER CHICKEN"
+    "name": "CHICKEN TIKKA",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "HONEY CHILLY POTATO"
+    "name": "TANDOORI CHICKEN",
+    "description": "",
+    "cost": 675.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "LEMON CHICKEN"
+    "name": "PANEER TIKKA",
+    "description": "",
+    "cost": 395.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "PANEER TIKKA"
+    "name": "VEG MANCHURIAN",
+    "description": "",
+    "cost": 285.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "TANDOORI CHICKEN"
+    "name": "GHOBHI MANCHURIAN",
+    "description": "",
+    "cost": 295.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "VEG CHOWMEIN"
+    "name": "HONEY CHILLY POTATO",
+    "description": "",
+    "cost": 220.0,
+    "status": "ACTIVE"
   },
   {
     "header": "SPECIAL SNACKS (IIT)",
-    "name": "VEG MANCHURIAN"
+    "name": "VEG CHOWMEIN",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "CHICKEN MANCHURIAN FULL"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "RUSSIAN SALAD ( ON DEMAND )",
+    "description": "",
+    "cost": 250.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "CHICKEN MANCHURIAN HALF"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "PINEAPPLE RAITA",
+    "description": "",
+    "cost": 210.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "CHICKEN MANCHURIAN QUARTER"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "SPECIAL RAITA",
+    "description": "",
+    "cost": 210.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "CHICKEN SEEKH KABAB FULL"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "MIX RAITA",
+    "description": "",
+    "cost": 185.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "CHICKEN SEEKH KABAB HALF"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "BOONDI RAITA",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "CHICKEN SEEKH KABAB QUARTER"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "ALOO RAITA",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "CHICKEN TIKKA FULL"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "PLAIN CURD",
+    "description": "",
+    "cost": 160.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "CHICKEN TIKKA HALF"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "KACHUMBAR SALAD",
+    "description": "",
+    "cost": 135.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "CHICKEN TIKKA QUARTER"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "TOMATO SALAD",
+    "description": "",
+    "cost": 125.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "CHILLY CHICKEN FULL"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "GREEN SALAD",
+    "description": "",
+    "cost": 135.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "CHILLY CHICKEN HALF"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "ONION SALAD",
+    "description": "",
+    "cost": 105.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "CHILLY CHICKEN QUARTER"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "VEG SPRING ROLL",
+    "description": "",
+    "cost": 210.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "GARLIC CHICKEN HALF"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "CHEESE CHAAT",
+    "description": "",
+    "cost": 210.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "GARLIC CHICKEN QUARTER"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "PEANUT CHAAT",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "GHOBHI MANCHURIAN FULL"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "CORN CHAAT",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "GHOBHI MANCHURIAN HALF"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "CHANA CHAAT",
+    "description": "",
+    "cost": 195.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "GINGER CHICKEN FULL"
+    "header": "SNACKS / SALAD / RAITA (IIT)",
+    "name": "ALOO CHAAT",
+    "description": "",
+    "cost": 175.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "GINGER CHICKEN HALF"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "CHICKEN SIZZLER",
+    "description": "",
+    "cost": 350.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "GINGER CHICKEN QUARTER"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "CHEESE SIZZLER",
+    "description": "",
+    "cost": 350.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "HONEY CHILLY POTAO"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "VEG SIZZLER",
+    "description": "",
+    "cost": 300.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "LEMON CHICKEN FULL"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "STUFFED CAPSICUM",
+    "description": "",
+    "cost": 350.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "LEMON CHICKEN HALF"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "CHICKEN MUSHROOM SOUP",
+    "description": "",
+    "cost": 120.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "LEMON CHICKEN QUARTER"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "CHICKEN CLEAR SOUP",
+    "description": "",
+    "cost": 110.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "PANEER TIKKA FULL"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "CHICKEN HOT & SOUR SOUP",
+    "description": "",
+    "cost": 110.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "PANEER TIKKA HALF"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "SWEET CORN CHICKEN SOUP",
+    "description": "",
+    "cost": 110.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "TANDOORI CHICKEN FULL"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "MUSHROOM SOUP",
+    "description": "",
+    "cost": 100.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "TANDOORI CHICKEN HALF"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "TALUMEIN SOUP",
+    "description": "",
+    "cost": 100.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "TANDOORI CHICKEN QUARTER"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "FRENCH ONION SOUP",
+    "description": "",
+    "cost": 100.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "VEG CHOWEMIN"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "VEG NOODALS SOUP",
+    "description": "",
+    "cost": 100.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "VEG MANCHURIAN FULL"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "VEG MANCHOW",
+    "description": "",
+    "cost": 95.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "SPECIAL SNACKS",
-    "name": "VEG MANCHURIAN HALF"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "VEG HOT & SOUR",
+    "description": "",
+    "cost": 95.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHANA MASALA FULL"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "VEG SWEET CORN SOUP",
+    "description": "",
+    "cost": 95.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHANA MASALA HALF"
+    "header": "SOUPS / SIZZLERS (IIT)",
+    "name": "CREAM OF TOMATO",
+    "description": "",
+    "cost": 95.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHEESE BHUJIYA FULL"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "PESHAWARI NAAN",
+    "description": "",
+    "cost": 120.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHEESE BHUJIYA HALF"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "FAMILY NAAN",
+    "description": "",
+    "cost": 120.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHEESE BUTTER MASALA FULL"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "CHEESE NAAN",
+    "description": "",
+    "cost": 80.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHEESE BUTTER MASALA HALF"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "MASALA PAPAD",
+    "description": "",
+    "cost": 70.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHEESE CHILLI FULL"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "STUFFED NAAN",
+    "description": "",
+    "cost": 70.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHEESE CHILLI HALF"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "STUFF PARANTHA",
+    "description": "",
+    "cost": 60.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHEESE KOFTA FULL"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "STUFF KULCHA",
+    "description": "",
+    "cost": 65.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHEESE KOFTA HALF"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "LACHHA PARANTHA",
+    "description": "",
+    "cost": 55.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHEESE PASANDA FULL"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "KULCHA",
+    "description": "",
+    "cost": 55.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHEESE PASANDA HALF"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "PLAIN NAAN",
+    "description": "",
+    "cost": 45.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHEESE TOMATO FULL"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "PAPAD DRY",
+    "description": "",
+    "cost": 50.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "CHEESE TOMATO HALF"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "MISSI ROTI",
+    "description": "",
+    "cost": 28.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "DAL FRY FULL"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "BUTTER ROTI",
+    "description": "",
+    "cost": 22.0,
+    "status": "ACTIVE"
   },
   {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "DAL FRY HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "DAL MAKHANI FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "DAL MAKHANI HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "DUM ALOO FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "DUM ALOO HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "KADHAI MUSHROOM FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "KADHAI MUSHROOM HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "KADHAI PANEER FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "KADHAI PANEER HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "KHOYA PANEER FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "KHOYA PANEER HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MALAI KOFTA FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MALAI KOFTA HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MIX VEG FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MIX VEG HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MUSHROOM CHILLI FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MUSHROOM CHILLI HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MUSHROOM MASALA FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MUSHROOM MASALA HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MUSHROOM ONION FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MUSHROOM ONION HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MUTTER ALOO FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MUTTER ALOO HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MUTTER PANEER FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "MUTTER PANEER HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "NAVRATNA KORMA FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "NAVRATNA KORMA HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "PALAK PANEER FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "PALAK PANEER HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "PANEER SHAHI ANDAAZ FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "PANEER SHAHI ANDAAZ HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "SHAHI KOFTA FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "SHAHI KOFTA HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "SHAHI PANEER FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "SHAHI PANEER HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "STUFFED TOMATO FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "STUFFED TOMATO HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "VEG JALFREZI FULL"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES",
-    "name": "VEG JALFREZI HALF"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "CHANA MASALA"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "CHEESE BHUJIYA"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "CHEESE BUTTER MASALA"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "CHEESE CHILLY (DRY/GRAVY)"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "CHEESE KOFTA"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "CHEESE PASANDA"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "CHEESE TOMATO"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "DAL FRY"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "DAL MAKHANI"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "DUM ALOO"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "KADHAI MUSHROOM"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "KADHAI PANEER"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "KHOYA PANEER"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "MALAI KOFTA"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "MIX VEG"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "MUSHROOM CHILLY ( DRY / GRAVY )"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "MUSHROOM MASALA"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "MUSHROOM ONION"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "MUTTER ALOO"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "MUTTER PANEER"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "NAVRANTA KORMA"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "PALAK KOFTA"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "PALAK PANEER"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "PANEER SHAHI ANDAAZ"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "SHAHI KOFTA"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "SHAHI PANEER"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "STUFFED TOMATO"
-  },
-  {
-    "header": "VEGETARIAN DELICACIES (IIT)",
-    "name": "VEG JALFREZI"
+    "header": "FROM EARTHEN POT (IIT)",
+    "name": "CHAPATI",
+    "description": "",
+    "cost": 20.0,
+    "status": "ACTIVE"
   }
 ]
