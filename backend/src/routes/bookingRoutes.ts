@@ -149,7 +149,10 @@ router.get(
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
 
     const where: Record<string, unknown> = {};
-    if (status && ['BOOKED', 'CHECKED_IN', 'CHECKED_OUT', 'CANCELLED', 'NO_SHOW'].includes(status)) {
+    if (status === 'WAITING') {
+      where.inWaitingArea = true;
+      where.status = { in: ['BOOKED', 'CHECKED_IN'] };
+    } else if (status && ['BOOKED', 'CHECKED_IN', 'CHECKED_OUT', 'CANCELLED', 'NO_SHOW'].includes(status)) {
       where.status = status;
     }
     if (search) {
@@ -159,6 +162,7 @@ router.get(
         { arrivalCustomerName: { contains: search, mode: 'insensitive' } },
         { bookedByMobile: { contains: search, mode: 'insensitive' } },
         { source: { contains: search, mode: 'insensitive' } },
+        { waitingPrevRoomLabel: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -168,12 +172,32 @@ router.get(
         rooms: { include: { room: true } },
         payments: true,
         services: true,
+        customer: { select: { portalCode: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: 200,
     });
 
     res.json({ bookings });
+  }),
+);
+
+router.get(
+  '/waiting-area',
+  asyncHandler(async (_req, res) => {
+    const bookings = await prisma.booking.findMany({
+      where: {
+        inWaitingArea: true,
+        status: { in: ['BOOKED', 'CHECKED_IN'] },
+      },
+      include: {
+        customer: { select: { portalCode: true } },
+        payments: true,
+        services: true,
+      },
+      orderBy: [{ waitingSince: 'desc' }, { updatedAt: 'desc' }],
+    });
+    res.json({ bookings, count: bookings.length });
   }),
 );
 
@@ -537,6 +561,11 @@ router.post(
       },
     });
     if (!existing) throw Errors.notFound('Booking not found');
+    if (existing.inWaitingArea || existing.rooms.length === 0) {
+      throw Errors.conflict(
+        'This booking is in the Waiting Area with no room assigned. Please assign a room from Waiting Area before checking in.',
+      );
+    }
     if (existing.status !== 'BOOKED') {
       throw Errors.badRequest(`Cannot check in booking with status ${existing.status}`);
     }
@@ -774,57 +803,783 @@ router.post(
   }),
 );
 
+router.get(
+  '/:id/shift-options',
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+    const requestedFromRoomId =
+      typeof req.query.fromRoomId === 'string' && req.query.fromRoomId.trim()
+        ? req.query.fromRoomId.trim()
+        : '';
+
+    const booking = await prisma.booking.findUnique({
+      where: { id },
+      include: {
+        rooms: { include: { room: true }, orderBy: { stayDate: 'asc' } },
+        customer: { select: { portalCode: true } },
+      },
+    });
+    if (!booking) throw Errors.notFound('Booking not found');
+    if (booking.status !== 'BOOKED' && booking.status !== 'CHECKED_IN') {
+      throw Errors.badRequest(`Cannot shift booking with status ${booking.status}`);
+    }
+
+    interface WaitingSnapRow {
+      roomNumber?: string;
+      roomType?: string;
+      categoryName?: string;
+      actualRate?: number;
+      rateCharged?: number;
+      stayDate?: string;
+    }
+
+    const parseWaitingSnap = (): WaitingSnapRow[] => {
+      try {
+        const parsed = JSON.parse(booking.waitingPrevRoomsJson || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    };
+
+    const naturalRoomCompare = (a: string, b: string) =>
+      a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+
+    const isFromWaitingArea = booking.inWaitingArea || booking.rooms.length === 0;
+    const waitingSnap = isFromWaitingArea ? parseWaitingSnap() : [];
+
+    // Distinct active source rooms on this booking
+    const sourceRoomMap = new Map<
+      string,
+      {
+        roomId: string;
+        roomNumber: string;
+        roomType: string;
+        categoryName: string;
+        baseRate: number;
+        stayDates: string[];
+        currentRatePerNight: number;
+      }
+    >();
+
+    for (const br of booking.rooms) {
+      const existingEntry = sourceRoomMap.get(br.roomId);
+      if (existingEntry) {
+        if (!existingEntry.stayDates.includes(br.stayDate)) {
+          existingEntry.stayDates.push(br.stayDate);
+        }
+      } else {
+        sourceRoomMap.set(br.roomId, {
+          roomId: br.roomId,
+          roomNumber: br.roomNumberSnap || br.room.roomNumber,
+          roomType: br.room.roomType,
+          categoryName: br.categoryNameSnap || br.room.categoryName,
+          baseRate: br.room.baseRate,
+          stayDates: [br.stayDate],
+          currentRatePerNight: round2(br.rateCharged),
+        });
+      }
+    }
+
+    const sourceRooms = Array.from(sourceRoomMap.values()).sort((a, b) =>
+      naturalRoomCompare(a.roomNumber, b.roomNumber),
+    );
+    const activeSourceRoom = !isFromWaitingArea
+      ? sourceRooms.find((r) => r.roomId === requestedFromRoomId) || sourceRooms[0] || null
+      : null;
+
+    const targetStayDates = (() => {
+      if (activeSourceRoom) return [...activeSourceRoom.stayDates].sort();
+      const snapDates = Array.from(
+        new Set(waitingSnap.map((s) => s.stayDate).filter((d): d is string => Boolean(d))),
+      ).sort();
+      if (snapDates.length > 0) return snapDates;
+      const enumerated = enumerateStayDates(booking.checkInDate, booking.checkOutDate);
+      return enumerated.length > 0 ? enumerated : [booking.checkInDate];
+    })();
+
+    const currentRatePerNight = (() => {
+      if (activeSourceRoom) return activeSourceRoom.currentRatePerNight;
+      const snapRate = waitingSnap[0]?.rateCharged;
+      if (typeof snapRate === 'number' && Number.isFinite(snapRate) && snapRate >= 0) {
+        return round2(snapRate);
+      }
+      return round2(booking.totalRoomAmount / Math.max(1, targetStayDates.length));
+    })();
+
+    const [allRooms, conflicts] = await Promise.all([
+      prisma.room.findMany({
+        where: { status: 'ACTIVE' },
+        orderBy: [{ floorNo: 'asc' }, { priority: 'asc' }, { roomNumber: 'asc' }],
+      }),
+      prisma.bookingRoom.findMany({
+        where: {
+          stayDate: { in: targetStayDates },
+          bookingId: { not: booking.id },
+          booking: { status: { in: ['BOOKED', 'CHECKED_IN'] } },
+        },
+        include: {
+          booking: {
+            select: {
+              id: true,
+              status: true,
+              arrivalCode: true,
+              bookedByName: true,
+              arrivalCustomerName: true,
+              bookedByMobile: true,
+              arrivalCustomerMobile: true,
+              source: true,
+              checkInDate: true,
+              checkOutDate: true,
+              totalRoomAmount: true,
+              paidAmount: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    const conflictsByRoom = new Map<string, typeof conflicts>();
+    for (const c of conflicts) {
+      const list = conflictsByRoom.get(c.roomId) ?? [];
+      list.push(c);
+      conflictsByRoom.set(c.roomId, list);
+    }
+
+    // For accurate interchange safety check, pre-fetch other bookings' room stays if any
+    const candidateBookedIds = Array.from(
+      new Set(
+        conflicts
+          .filter((c) => c.booking.status === 'BOOKED')
+          .map((c) => c.bookingId),
+      ),
+    );
+    const otherRoomStays =
+      !isFromWaitingArea && activeSourceRoom && candidateBookedIds.length > 0
+        ? await prisma.bookingRoom.findMany({
+            where: {
+              bookingId: { in: candidateBookedIds },
+            },
+            select: { bookingId: true, roomId: true, stayDate: true, rateCharged: true },
+          })
+        : [];
+    const otherStaysByBookingRoom = new Map<string, { stayDates: string[]; ratePerNight: number }>();
+    for (const row of otherRoomStays) {
+      const key = `${row.bookingId}__${row.roomId}`;
+      const existingMap = otherStaysByBookingRoom.get(key);
+      if (existingMap) {
+        if (!existingMap.stayDates.includes(row.stayDate)) existingMap.stayDates.push(row.stayDate);
+      } else {
+        otherStaysByBookingRoom.set(key, {
+          stayDates: [row.stayDate],
+          ratePerNight: round2(row.rateCharged),
+        });
+      }
+    }
+
+    // Check which dates on activeSourceRoom are blocked by third-party bookings (not self)
+    const thirdPartyOnSource =
+      !isFromWaitingArea && activeSourceRoom
+        ? await prisma.bookingRoom.findMany({
+            where: {
+              roomId: activeSourceRoom.roomId,
+              bookingId: { not: booking.id },
+              booking: { status: { in: ['BOOKED', 'CHECKED_IN'] } },
+            },
+            select: { bookingId: true, stayDate: true },
+          })
+        : [];
+
+    const availableRooms: {
+      id: string;
+      roomNumber: string;
+      floorNo: number;
+      roomType: string;
+      categoryName: string;
+      baseRate: number;
+      housekeepingStatus: string;
+      sameCategory: boolean;
+    }[] = [];
+
+    const bookedRoomsForInterchange: {
+      id: string;
+      roomNumber: string;
+      floorNo: number;
+      roomType: string;
+      categoryName: string;
+      baseRate: number;
+      housekeepingStatus: string;
+      sameCategory: boolean;
+      otherBookingId: string;
+      otherArrivalCode: string;
+      otherGuestName: string;
+      otherGuestMobile: string;
+      otherSource: string;
+      otherCheckInDate: string;
+      otherCheckOutDate: string;
+      otherNights: number;
+      otherRatePerNight: number;
+      otherTotalRoomAmount: number;
+      otherPaidAmount: number;
+    }[] = [];
+
+    const currentCategory = activeSourceRoom?.categoryName || booking.waitingPrevRoomCategory || '';
+
+    for (const room of allRooms) {
+      if (activeSourceRoom && room.id === activeSourceRoom.roomId) continue;
+      const roomConflicts = conflictsByRoom.get(room.id) ?? [];
+
+      if (roomConflicts.length === 0) {
+        // Dirty unbooked rooms remain selectable & available per Dirty Room Rule!
+        availableRooms.push({
+          id: room.id,
+          roomNumber: room.roomNumber,
+          floorNo: room.floorNo,
+          roomType: room.roomType,
+          categoryName: room.categoryName,
+          baseRate: room.baseRate,
+          housekeepingStatus: room.housekeepingStatus,
+          sameCategory: Boolean(currentCategory && room.categoryName === currentCategory),
+        });
+        continue;
+      }
+
+      // Interchange allowed only when moving out of an actual room (not Waiting Area),
+      // and the destination room is occupied strictly by 1 unarrived BOOKED booking.
+      if (isFromWaitingArea || !activeSourceRoom) continue;
+      const distinctIds = Array.from(new Set(roomConflicts.map((c) => c.bookingId)));
+      if (distinctIds.length !== 1) continue;
+      const otherBooking = roomConflicts[0].booking;
+      if (otherBooking.status !== 'BOOKED') continue;
+
+      const otherRoomStay = otherStaysByBookingRoom.get(`${otherBooking.id}__${room.id}`);
+      const otherDates = otherRoomStay?.stayDates ?? roomConflicts.map((c) => c.stayDate);
+      const sourceHasConflictForOther = thirdPartyOnSource.some(
+        (tp) => tp.bookingId !== otherBooking.id && otherDates.includes(tp.stayDate),
+      );
+      if (sourceHasConflictForOther) continue;
+
+      bookedRoomsForInterchange.push({
+        id: room.id,
+        roomNumber: room.roomNumber,
+        floorNo: room.floorNo,
+        roomType: room.roomType,
+        categoryName: room.categoryName,
+        baseRate: room.baseRate,
+        housekeepingStatus: room.housekeepingStatus,
+        sameCategory: Boolean(currentCategory && room.categoryName === currentCategory),
+        otherBookingId: otherBooking.id,
+        otherArrivalCode: otherBooking.arrivalCode,
+        otherGuestName: otherBooking.arrivalCustomerName || otherBooking.bookedByName,
+        otherGuestMobile: otherBooking.arrivalCustomerMobile || otherBooking.bookedByMobile,
+        otherSource: otherBooking.source,
+        otherCheckInDate: otherBooking.checkInDate,
+        otherCheckOutDate: otherBooking.checkOutDate,
+        otherNights: otherDates.length,
+        otherRatePerNight: otherRoomStay?.ratePerNight ?? round2(roomConflicts[0].rateCharged),
+        otherTotalRoomAmount: round2(otherBooking.totalRoomAmount),
+        otherPaidAmount: round2(otherBooking.paidAmount),
+      });
+    }
+
+    availableRooms.sort((a, b) => naturalRoomCompare(a.roomNumber, b.roomNumber));
+    bookedRoomsForInterchange.sort((a, b) => naturalRoomCompare(a.roomNumber, b.roomNumber));
+
+    res.json({
+      booking: {
+        id: booking.id,
+        arrivalCode: booking.arrivalCode,
+        source: booking.source,
+        status: booking.status,
+        guestName: booking.arrivalCustomerName || booking.bookedByName,
+        guestMobile: booking.arrivalCustomerMobile || booking.bookedByMobile,
+        checkInDate: booking.checkInDate,
+        checkOutDate: booking.checkOutDate,
+        totalRoomAmount: round2(booking.totalRoomAmount),
+        paidAmount: round2(booking.paidAmount),
+        inWaitingArea: booking.inWaitingArea,
+        waitingPrevRoomLabel: booking.waitingPrevRoomLabel,
+        waitingPrevRoomCategory: booking.waitingPrevRoomCategory,
+        portalCode: booking.customer?.portalCode || null,
+        voucherNumber: booking.voucherNumber ?? null,
+      },
+      isFromWaitingArea,
+      sourceRooms,
+      activeFromRoomId: activeSourceRoom?.roomId || null,
+      targetStayDates,
+      nightsCount: targetStayDates.length,
+      currentRatePerNight,
+      availableRooms,
+      bookedRoomsForInterchange,
+    });
+  }),
+);
+
 router.post(
   '/:id/shift-room',
   validate({
     body: z.object({
-      fromRoomId: z.string().min(1),
+      mode: z.enum(['SHIFT', 'INTERCHANGE']).default('SHIFT'),
+      fromRoomId: z.string().optional(),
       toRoomId: z.string().min(1),
+      newRatePerNight: z.coerce.number().min(0).optional(),
+      swapBookingId: z.string().optional(),
+      swapNewRatePerNight: z.coerce.number().min(0).optional(),
     }),
   }),
   asyncHandler(async (req, res) => {
     const id = String(req.params.id);
-    const { fromRoomId, toRoomId } = req.body as { fromRoomId: string; toRoomId: string };
+    const { mode, fromRoomId, toRoomId, newRatePerNight, swapBookingId, swapNewRatePerNight } =
+      req.body as {
+        mode: 'SHIFT' | 'INTERCHANGE';
+        fromRoomId?: string;
+        toRoomId: string;
+        newRatePerNight?: number;
+        swapBookingId?: string;
+        swapNewRatePerNight?: number;
+      };
 
-    const booking = await prisma.booking.findUnique({
-      where: { id },
-      include: { rooms: true },
-    });
-    if (!booking) throw Errors.notFound('Booking not found');
+    if (mode === 'INTERCHANGE') {
+      if (!fromRoomId || !swapBookingId) {
+        throw Errors.badRequest('fromRoomId and swapBookingId are required for room interchange');
+      }
+      if (fromRoomId === toRoomId) {
+        throw Errors.badRequest('Cannot interchange a room with itself');
+      }
+      if (id === swapBookingId) {
+        throw Errors.badRequest('Cannot interchange a booking with itself');
+      }
 
-    const targetStayDates = booking.rooms
-      .filter((r) => r.roomId === fromRoomId)
-      .map((r) => r.stayDate);
+      const txResult = await prisma.$transaction(async (tx) => {
+        const [bookingA, bookingB, roomA, roomB] = await Promise.all([
+          tx.booking.findUnique({
+            where: { id },
+            include: {
+              rooms: { include: { room: true } },
+              invoices: { orderBy: { createdAt: 'desc' }, take: 1 },
+            },
+          }),
+          tx.booking.findUnique({
+            where: { id: swapBookingId },
+            include: {
+              rooms: { include: { room: true } },
+              invoices: { orderBy: { createdAt: 'desc' }, take: 1 },
+            },
+          }),
+          tx.room.findUnique({ where: { id: fromRoomId } }),
+          tx.room.findUnique({ where: { id: toRoomId } }),
+        ]);
 
-    if (targetStayDates.length === 0) {
-      throw Errors.badRequest('Source room is not part of this booking');
+        if (!bookingA) throw Errors.notFound('Booking not found');
+        if (!bookingB) throw Errors.notFound('Target booked room booking not found');
+        if (!roomA || roomA.status !== 'ACTIVE' || !roomB || roomB.status !== 'ACTIVE') {
+          throw Errors.badRequest('One or both rooms are invalid or inactive');
+        }
+        if (bookingA.status !== 'BOOKED' && bookingA.status !== 'CHECKED_IN') {
+          throw Errors.badRequest(`Cannot interchange booking with status ${bookingA.status}`);
+        }
+        if (bookingB.status !== 'BOOKED') {
+          throw Errors.conflict('Interchange is allowed only with unarrived (BOOKED) rooms');
+        }
+
+        const rowsA = bookingA.rooms.filter((r) => r.roomId === fromRoomId);
+        const rowsB = bookingB.rooms.filter((r) => r.roomId === toRoomId);
+        if (rowsA.length === 0 || rowsB.length === 0) {
+          throw Errors.conflict('One of the selected rooms no longer matches its booking');
+        }
+
+        const datesA = rowsA.map((r) => r.stayDate);
+        const datesB = rowsB.map((r) => r.stayDate);
+
+        // Verify no third-party bookings block the swap on either room
+        const [conflictOnB, conflictOnA] = await Promise.all([
+          tx.bookingRoom.findMany({
+            where: {
+              roomId: toRoomId,
+              stayDate: { in: datesA },
+              bookingId: { notIn: [bookingA.id, bookingB.id] },
+              booking: { status: { in: ['BOOKED', 'CHECKED_IN'] } },
+            },
+          }),
+          tx.bookingRoom.findMany({
+            where: {
+              roomId: fromRoomId,
+              stayDate: { in: datesB },
+              bookingId: { notIn: [bookingA.id, bookingB.id] },
+              booking: { status: { in: ['BOOKED', 'CHECKED_IN'] } },
+            },
+          }),
+        ]);
+        if (conflictOnB.length > 0 || conflictOnA.length > 0) {
+          throw Errors.conflict(
+            'Cannot interchange because another booking overlaps on one of those rooms/dates',
+          );
+        }
+
+        const rowIdsA = rowsA.map((r) => r.id);
+        const rowIdsB = rowsB.map((r) => r.id);
+
+        await tx.bookingRoom.updateMany({
+          where: { id: { in: rowIdsA } },
+          data: {
+            roomId: roomB.id,
+            roomNumberSnap: roomB.roomNumber,
+            categoryNameSnap: roomB.categoryName,
+            actualRate: roomB.baseRate,
+            ...(newRatePerNight !== undefined ? { rateCharged: round2(newRatePerNight) } : {}),
+          },
+        });
+        await tx.bookingRoom.updateMany({
+          where: { id: { in: rowIdsB } },
+          data: {
+            roomId: roomA.id,
+            roomNumberSnap: roomA.roomNumber,
+            categoryNameSnap: roomA.categoryName,
+            actualRate: roomA.baseRate,
+            ...(swapNewRatePerNight !== undefined
+              ? { rateCharged: round2(swapNewRatePerNight) }
+              : {}),
+          },
+        });
+
+        const [afterRowsA, afterRowsB] = await Promise.all([
+          tx.bookingRoom.findMany({ where: { bookingId: bookingA.id } }),
+          tx.bookingRoom.findMany({ where: { bookingId: bookingB.id } }),
+        ]);
+
+        const oldTotalA = round2(bookingA.totalRoomAmount);
+        const oldTotalB = round2(bookingB.totalRoomAmount);
+        const newTotalA = round2(afterRowsA.reduce((sum, r) => sum + r.rateCharged, 0));
+        const newTotalB = round2(afterRowsB.reduce((sum, r) => sum + r.rateCharged, 0));
+
+        const [updatedA, updatedB] = await Promise.all([
+          tx.booking.update({
+            where: { id: bookingA.id },
+            data: { totalRoomAmount: newTotalA },
+          }),
+          tx.booking.update({
+            where: { id: bookingB.id },
+            data: { totalRoomAmount: newTotalB },
+          }),
+        ]);
+
+        let priceChanged = false;
+        const editDate = getIstDateString();
+        if (Math.abs(newTotalA - oldTotalA) >= 0.01) {
+          priceChanged = true;
+          await tx.otaPriceEditLog.create({
+            data: {
+              bookingId: bookingA.id,
+              invoiceNumber: bookingA.invoices[0]?.invoiceNumber || bookingA.arrivalCode,
+              roomNo: roomB.roomNumber,
+              customerName: bookingA.arrivalCustomerName || bookingA.bookedByName,
+              previousAmount: oldTotalA,
+              updatedAmount: newTotalA,
+              deltaAmount: round2(newTotalA - oldTotalA),
+              gstAmount: round2(newTotalA - newTotalA / 1.05),
+              reason: `Room interchanged ${roomA.roomNumber} ⇄ ${roomB.roomNumber}`,
+              editedByUserId: req.auth?.userId || '',
+              editedByName: req.auth?.fullName || '',
+              editDate,
+            },
+          });
+        }
+        if (Math.abs(newTotalB - oldTotalB) >= 0.01) {
+          priceChanged = true;
+          await tx.otaPriceEditLog.create({
+            data: {
+              bookingId: bookingB.id,
+              invoiceNumber: bookingB.invoices[0]?.invoiceNumber || bookingB.arrivalCode,
+              roomNo: roomA.roomNumber,
+              customerName: bookingB.arrivalCustomerName || bookingB.bookedByName,
+              previousAmount: oldTotalB,
+              updatedAmount: newTotalB,
+              deltaAmount: round2(newTotalB - oldTotalB),
+              gstAmount: round2(newTotalB - newTotalB / 1.05),
+              reason: `Room interchanged ${roomB.roomNumber} ⇄ ${roomA.roomNumber}`,
+              editedByUserId: req.auth?.userId || '',
+              editedByName: req.auth?.fullName || '',
+              editDate,
+            },
+          });
+        }
+
+        const startDate =
+          bookingA.checkInDate <= bookingB.checkInDate ? bookingA.checkInDate : bookingB.checkInDate;
+        const endDate =
+          bookingA.checkOutDate >= bookingB.checkOutDate
+            ? bookingA.checkOutDate
+            : bookingB.checkOutDate;
+
+        return { updatedA, updatedB, priceChanged, startDate, endDate, roomA, roomB };
+      });
+
+      emitHotelEvent('rooms:updated', { date: txResult.startDate });
+      emitHotelEvent('booking:updated', { bookingId: id, kind: 'interchange' });
+      emitHotelEvent('booking:updated', { bookingId: swapBookingId, kind: 'interchange' });
+      if (txResult.priceChanged) {
+        emitHotelEvent('finance:updated', { bookingId: id, kind: 'ota-price-edit' });
+      }
+      triggerResAvenueInventorySync({
+        trigger: 'ROOM_INTERCHANGED',
+        startDate: txResult.startDate,
+        endDate: txResult.endDate,
+      });
+      res.json({
+        ok: true,
+        swapped: true,
+        bookingA: txResult.updatedA,
+        bookingB: txResult.updatedB,
+        message: `Interchanged Room ${txResult.roomA.roomNumber} ⇄ Room ${txResult.roomB.roomNumber}`,
+      });
+      return;
     }
 
-    await prisma.$transaction(async (tx) => {
+    // Standard SHIFT mode (from an assigned room OR from Waiting Area)
+    const txResult = await prisma.$transaction(async (tx) => {
+      const [booking, toRoom] = await Promise.all([
+        tx.booking.findUnique({
+          where: { id },
+          include: {
+            rooms: { include: { room: true } },
+            invoices: { orderBy: { createdAt: 'desc' }, take: 1 },
+          },
+        }),
+        tx.room.findUnique({ where: { id: toRoomId } }),
+      ]);
+      if (!booking) throw Errors.notFound('Booking not found');
+      if (!toRoom || toRoom.status !== 'ACTIVE') {
+        throw Errors.badRequest('Destination room is invalid or inactive');
+      }
+
+      const fromWaiting = booking.inWaitingArea || booking.rooms.length === 0;
+      const oldTotal = round2(booking.totalRoomAmount);
+
+      let targetStayDates: string[] = [];
+      let prevRoomLabel = booking.waitingPrevRoomLabel || '';
+      let defaultRatePerNight = toRoom.baseRate;
+
+      if (fromWaiting) {
+        let parsedSnap: { stayDate?: string; rateCharged?: number }[] = [];
+        try {
+          const raw = JSON.parse(booking.waitingPrevRoomsJson || '[]');
+          if (Array.isArray(raw)) parsedSnap = raw;
+        } catch {
+          parsedSnap = [];
+        }
+        const snapDates = Array.from(
+          new Set(parsedSnap.map((s) => s.stayDate).filter((d): d is string => Boolean(d))),
+        ).sort();
+        targetStayDates =
+          snapDates.length > 0
+            ? snapDates
+            : enumerateStayDates(booking.checkInDate, booking.checkOutDate);
+        if (targetStayDates.length === 0) targetStayDates = [booking.checkInDate];
+
+        if (typeof parsedSnap[0]?.rateCharged === 'number') {
+          defaultRatePerNight = round2(parsedSnap[0].rateCharged);
+        } else {
+          defaultRatePerNight = round2(booking.totalRoomAmount / Math.max(1, targetStayDates.length));
+        }
+      } else {
+        const effectiveFromId = fromRoomId || booking.rooms[0]?.roomId;
+        const sourceRows = booking.rooms.filter((r) => r.roomId === effectiveFromId);
+        if (sourceRows.length === 0) {
+          throw Errors.badRequest('Source room is not part of this booking');
+        }
+        prevRoomLabel = sourceRows[0].roomNumberSnap || sourceRows[0].room.roomNumber;
+        targetStayDates = Array.from(new Set(sourceRows.map((r) => r.stayDate))).sort();
+        defaultRatePerNight = round2(sourceRows[0].rateCharged);
+      }
+
+      // Verify destination room is strictly free on every target stay date
       const conflicts = await tx.bookingRoom.findMany({
         where: {
           roomId: toRoomId,
           stayDate: { in: targetStayDates },
+          bookingId: { not: booking.id },
           booking: { status: { in: ['BOOKED', 'CHECKED_IN'] } },
         },
+        include: { room: true },
       });
       if (conflicts.length > 0) {
-        throw Errors.conflict('Destination room is already occupied on one or more dates');
+        const conflictDates = Array.from(new Set(conflicts.map((c) => c.stayDate))).join(', ');
+        throw Errors.conflict(
+          `Room ${toRoom.roomNumber} is already booked/occupied on: ${conflictDates}`,
+        );
       }
 
-      await tx.bookingRoom.updateMany({
-        where: { bookingId: id, roomId: fromRoomId },
-        data: { roomId: toRoomId },
+      const appliedRate =
+        newRatePerNight !== undefined ? round2(newRatePerNight) : defaultRatePerNight;
+
+      if (fromWaiting) {
+        await tx.bookingRoom.createMany({
+          data: targetStayDates.map((stayDate) => ({
+            bookingId: booking.id,
+            roomId: toRoom.id,
+            roomNumberSnap: toRoom.roomNumber,
+            categoryNameSnap: toRoom.categoryName,
+            actualRate: toRoom.baseRate,
+            rateCharged: appliedRate,
+            stayDate,
+          })),
+          skipDuplicates: true,
+        });
+      } else {
+        const effectiveFromId = fromRoomId || booking.rooms[0]?.roomId;
+        await tx.bookingRoom.updateMany({
+          where: { bookingId: booking.id, roomId: effectiveFromId },
+          data: {
+            roomId: toRoom.id,
+            roomNumberSnap: toRoom.roomNumber,
+            categoryNameSnap: toRoom.categoryName,
+            actualRate: toRoom.baseRate,
+            rateCharged: appliedRate,
+          },
+        });
+      }
+
+      const allAfterRows = await tx.bookingRoom.findMany({ where: { bookingId: booking.id } });
+      const newTotal = round2(allAfterRows.reduce((sum, r) => sum + r.rateCharged, 0));
+
+      const updatedBooking = await tx.booking.update({
+        where: { id: booking.id },
+        data: {
+          totalRoomAmount: newTotal,
+          ...(fromWaiting
+            ? {
+                inWaitingArea: false,
+                waitingPrevRoomLabel: '',
+                waitingPrevRoomCategory: '',
+                waitingPrevRoomsJson: '[]',
+                waitingSince: null,
+              }
+            : {}),
+        },
       });
+
+      const priceChanged = Math.abs(newTotal - oldTotal) >= 0.01;
+      if (priceChanged) {
+        await tx.otaPriceEditLog.create({
+          data: {
+            bookingId: booking.id,
+            invoiceNumber: booking.invoices[0]?.invoiceNumber || booking.arrivalCode,
+            roomNo: toRoom.roomNumber,
+            customerName: booking.arrivalCustomerName || booking.bookedByName,
+            previousAmount: oldTotal,
+            updatedAmount: newTotal,
+            deltaAmount: round2(newTotal - oldTotal),
+            gstAmount: round2(newTotal - newTotal / 1.05),
+            reason: fromWaiting
+              ? `Shifted from Waiting Area (Prev: ${prevRoomLabel || 'NA'}) to Room ${toRoom.roomNumber}`
+              : `Room shifted ${prevRoomLabel} → ${toRoom.roomNumber}`,
+            editedByUserId: req.auth?.userId || '',
+            editedByName: req.auth?.fullName || '',
+            editDate: getIstDateString(),
+          },
+        });
+      }
+
+      return {
+        updatedBooking,
+        oldTotal,
+        newTotal,
+        priceChanged,
+        fromWaiting,
+        prevRoomLabel,
+        toRoom,
+      };
     });
 
-    emitHotelEvent('rooms:updated', { date: booking.checkInDate });
+    emitHotelEvent('rooms:updated', { date: txResult.updatedBooking.checkInDate });
+    emitHotelEvent('booking:updated', { bookingId: id, kind: 'shift' });
+    if (txResult.fromWaiting) {
+      emitHotelEvent('waiting-area:updated', { bookingId: id, action: 'assigned' });
+    }
+    if (txResult.priceChanged) {
+      emitHotelEvent('finance:updated', { bookingId: id, kind: 'ota-price-edit' });
+    }
     triggerResAvenueInventorySync({
-      trigger: 'ROOM_SHIFTED',
-      startDate: booking.checkInDate,
-      endDate: booking.checkOutDate,
+      trigger: txResult.fromWaiting ? 'WAITING_AREA_ASSIGNED' : 'ROOM_SHIFTED',
+      startDate: txResult.updatedBooking.checkInDate,
+      endDate: txResult.updatedBooking.checkOutDate,
     });
-    res.json({ ok: true });
+    res.json({
+      ok: true,
+      booking: txResult.updatedBooking,
+      oldTotal: txResult.oldTotal,
+      newTotal: txResult.newTotal,
+      balanceDelta: round2(txResult.newTotal - txResult.oldTotal),
+      message: txResult.fromWaiting
+        ? `Assigned Room ${txResult.toRoom.roomNumber}`
+        : `Shifted to Room ${txResult.toRoom.roomNumber}`,
+    });
+  }),
+);
+
+router.post(
+  '/:id/send-to-waiting',
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+
+    const txResult = await prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.findUnique({
+        where: { id },
+        include: { rooms: { include: { room: true }, orderBy: { stayDate: 'asc' } } },
+      });
+      if (!booking) throw Errors.notFound('Booking not found');
+      if (booking.status !== 'BOOKED' && booking.status !== 'CHECKED_IN') {
+        throw Errors.badRequest(`Cannot move booking with status ${booking.status} to Waiting Area`);
+      }
+      if (booking.inWaitingArea && booking.rooms.length === 0) {
+        throw Errors.conflict('Booking is already in the Waiting Area');
+      }
+      if (booking.rooms.length === 0) {
+        throw Errors.conflict('This booking has no room assigned');
+      }
+
+      const prevRoomsSnap = booking.rooms.map((r) => ({
+        roomNumber: r.roomNumberSnap || r.room.roomNumber,
+        roomType: r.room.roomType,
+        categoryName: r.categoryNameSnap || r.room.categoryName,
+        actualRate: r.actualRate,
+        rateCharged: r.rateCharged,
+        stayDate: r.stayDate,
+      }));
+      const prevRoomLabel = Array.from(new Set(prevRoomsSnap.map((r) => r.roomNumber))).join(', ');
+      const prevRoomCategory = Array.from(new Set(prevRoomsSnap.map((r) => r.categoryName))).join(
+        ', ',
+      );
+
+      // Delete BookingRoom allocations so original room(s) immediately turn green & ResAvenue frees them
+      await tx.bookingRoom.deleteMany({ where: { bookingId: id } });
+
+      const updated = await tx.booking.update({
+        where: { id },
+        data: {
+          inWaitingArea: true,
+          waitingPrevRoomLabel: prevRoomLabel,
+          waitingPrevRoomCategory: prevRoomCategory,
+          waitingPrevRoomsJson: JSON.stringify(prevRoomsSnap),
+          waitingSince: new Date(),
+        },
+      });
+      return { updated, prevRoomLabel };
+    });
+
+    emitHotelEvent('rooms:updated', { date: txResult.updated.checkInDate });
+    emitHotelEvent('waiting-area:updated', { bookingId: id, action: 'added' });
+    emitHotelEvent('booking:updated', { bookingId: id, kind: 'waiting-area' });
+    triggerResAvenueInventorySync({
+      trigger: 'MOVED_TO_WAITING_AREA',
+      startDate: txResult.updated.checkInDate,
+      endDate: txResult.updated.checkOutDate,
+    });
+    res.json({
+      ok: true,
+      booking: txResult.updated,
+      message: `Room ${txResult.prevRoomLabel} moved to Waiting Area`,
+    });
   }),
 );
 
@@ -1186,10 +1941,15 @@ router.post(
 
     const updated = await prisma.booking.update({
       where: { id },
-      data: { status: 'CANCELLED' },
+      data: {
+        status: 'CANCELLED',
+        inWaitingArea: false,
+        waitingSince: null,
+      },
     });
 
     emitHotelEvent('rooms:updated', { date: existing.checkInDate });
+    emitHotelEvent('waiting-area:updated', { bookingId: id, action: 'cancelled' });
     triggerResAvenueInventorySync({
       trigger: 'BOOKING_CANCELLED',
       startDate: existing.checkInDate,

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
   BedDouble,
@@ -8,6 +8,7 @@ import {
   CheckSquare,
   ChevronLeft,
   ClipboardList,
+  Clock,
   ConciergeBell,
   CreditCard,
   FileSpreadsheet,
@@ -47,6 +48,7 @@ const NAV_SECTIONS: NavSection[] = [
       { to: '/check-in', label: 'Check In', icon: CheckSquare },
       { to: '/services', label: 'Services', icon: ConciergeBell },
       { to: '/check-out', label: 'Check Out', icon: LogOut },
+      { to: '/waiting-area', label: 'Waiting Area', icon: Clock },
       { to: '/bookings', label: 'Booking Mngmnt', icon: FileText },
     ],
   },
@@ -93,7 +95,8 @@ const NAV_SECTIONS: NavSection[] = [
 const SIDEBAR_KEY = 'hms_sidebar_open';
 
 export function DashboardLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, socket } = useAuth();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
   const showBackToDashboard =
@@ -110,9 +113,28 @@ export function DashboardLayout() {
   const { data: countsData } = useQuery({
     queryKey: ['header-counts'],
     queryFn: () =>
-      apiFetch<{ stats: { newWhatsAppLeads: number; newRoomQueries: number } }>('/api/dashboard'),
+      apiFetch<{
+        stats: { newWhatsAppLeads: number; newRoomQueries: number; waitingAreaCount?: number };
+      }>('/api/dashboard'),
     refetchInterval: 30_000,
   });
+
+  useEffect(() => {
+    if (!socket) return;
+    const onCountChange = () => {
+      void queryClient.invalidateQueries({ queryKey: ['header-counts'] });
+    };
+    socket.on('waiting-area:updated', onCountChange);
+    socket.on('rooms:updated', onCountChange);
+    socket.on('whatsapp:lead', onCountChange);
+    socket.on('room:query', onCountChange);
+    return () => {
+      socket.off('waiting-area:updated', onCountChange);
+      socket.off('rooms:updated', onCountChange);
+      socket.off('whatsapp:lead', onCountChange);
+      socket.off('room:query', onCountChange);
+    };
+  }, [socket, queryClient]);
 
   useEffect(() => {
     const t = setInterval(
@@ -172,7 +194,12 @@ export function DashboardLayout() {
                   }
                 >
                   <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate flex-1">{item.label}</span>
+                  {item.to === '/waiting-area' && (countsData?.stats.waitingAreaCount ?? 0) > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black shrink-0">
+                      {countsData?.stats.waitingAreaCount}
+                    </span>
+                  )}
                 </NavLink>
               );
             })}

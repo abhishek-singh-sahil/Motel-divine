@@ -9,6 +9,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
   CreditCard,
   Edit3,
   FileText,
@@ -34,6 +35,7 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch } from '../services/apiClient';
 import GuestPortalShareButton from '../components/GuestPortalShareButton';
+import ShiftInterchangeModal from '../components/ShiftInterchangeModal';
 import { formatDateDDMMMYYYY } from '../utils/dates';
 import { PAYMENT_MODES } from '../types';
 
@@ -103,6 +105,9 @@ interface BookingFolio {
   isUdhaar: boolean;
   eCheckInCompleted: boolean;
   paidAmount: number;
+  inWaitingArea?: boolean;
+  waitingPrevRoomLabel?: string;
+  waitingPrevRoomCategory?: string;
   customer?: {
     id?: string;
     gender: string;
@@ -260,7 +265,8 @@ export default function FolioPage() {
     setModal('DISCOUNT');
   };
 
-  const [shiftToId, setShiftToId] = useState('');
+  const [shiftModalOpen, setShiftModalOpen] = useState(false);
+  const [waitingBusy, setWaitingBusy] = useState(false);
   const [extendDate, setExtendDate] = useState('');
   const [extendMode, setExtendMode] = useState<'DATE' | 'HOURS'>('DATE');
   const [extendHours, setExtendHours] = useState(1);
@@ -412,14 +418,6 @@ export default function FolioPage() {
       apiFetch<{
         items: { id: string; date: string; time: string; type: string; description: string; status: string }[];
       }>('/api/crm/complaints'),
-  });
-
-  const { data: allRoomsData } = useQuery({
-    queryKey: ['admin-rooms'],
-    queryFn: () =>
-      apiFetch<{ rooms: { id: string; roomNumber: string; roomType: string }[] }>(
-        '/api/admin/rooms',
-      ),
   });
 
   const { data: mealsMenuData } = useQuery({
@@ -733,18 +731,21 @@ export default function FolioPage() {
     }
   };
 
-  const submitShift = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!primaryRoom || !shiftToId) return;
+  const handleSendToWaiting = async () => {
+    setWaitingBusy(true);
     try {
-      await apiFetch(`/api/bookings/${b.id}/shift-room`, {
-        method: 'POST',
-        body: JSON.stringify({ fromRoomId: primaryRoom.id, toRoomId: shiftToId }),
-      });
-      setModal(null);
-      await refetch();
+      await apiFetch(`/api/bookings/${b.id}/send-to-waiting`, { method: 'POST' });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['waiting-area'] }),
+        queryClient.invalidateQueries({ queryKey: ['header-counts'] }),
+        queryClient.invalidateQueries({ queryKey: ['folio', id] }),
+      ]);
+      navigate('/home');
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Room shift failed');
+      alert(err instanceof Error ? err.message : 'Failed to send to Waiting Area');
+    } finally {
+      setWaitingBusy(false);
     }
   };
 
@@ -956,10 +957,12 @@ export default function FolioPage() {
     },
     {
       title: 'Room Shifting',
-      sub: `Current: Room ${primaryRoomLabel}`,
+      sub: b.inWaitingArea
+        ? `Waiting (Prev: ${b.waitingPrevRoomLabel || 'NA'})`
+        : `Current: Room ${primaryRoomLabel}`,
       icon: ArrowLeftRight,
       bg: 'bg-pink-50 border-pink-200 text-pink-900',
-      onClick: () => setModal('SHIFT'),
+      onClick: () => setShiftModalOpen(true),
     },
     {
       title: 'Udhaar (Credit)',
@@ -1646,16 +1649,20 @@ export default function FolioPage() {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-lg font-extrabold text-slate-900">
-              ROOM {primaryRoomLabel || 'N/A'}
+              {b.inWaitingArea
+                ? `WAITING AREA (Prev: ${b.waitingPrevRoomLabel || 'NA'})`
+                : `ROOM ${primaryRoomLabel || 'N/A'}`}
             </h1>
             <span
               className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                isBookedOnly
-                  ? 'bg-amber-200 text-amber-950'
-                  : 'bg-emerald-100 text-emerald-800'
+                b.inWaitingArea
+                  ? 'bg-amber-300 text-amber-950'
+                  : isBookedOnly
+                    ? 'bg-amber-200 text-amber-950'
+                    : 'bg-emerald-100 text-emerald-800'
               }`}
             >
-              ● {b.status}
+              ● {b.inWaitingArea ? 'WAITING AREA' : b.status}
             </span>
           </div>
           <div className="text-xs text-slate-600 mt-0.5">
@@ -1701,7 +1708,34 @@ export default function FolioPage() {
               <Printer className="w-3.5 h-3.5" /> Print Reg Card
             </button>
           )}
-          {b.status === 'BOOKED' && (
+          {(b.status === 'BOOKED' || b.status === 'CHECKED_IN') && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShiftModalOpen(true)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-semibold cursor-pointer"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                {b.inWaitingArea ? 'Assign Room' : 'Shift / Interchange'}
+              </button>
+              {!b.inWaitingArea && (
+                <button
+                  type="button"
+                  disabled={waitingBusy}
+                  onClick={() => void handleSendToWaiting()}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {waitingBusy ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Clock className="w-3.5 h-3.5" />
+                  )}
+                  Waiting Area
+                </button>
+              )}
+            </>
+          )}
+          {b.status === 'BOOKED' && !b.inWaitingArea && (
             <button
               type="button"
               onClick={() => navigate(`/check-in?bookingId=${b.id}`)}
@@ -1725,6 +1759,25 @@ export default function FolioPage() {
           <GuestPortalShareButton kind="booking" targetId={b.id} label="Guest & Voucher" />
         </div>
       </div>
+
+      {b.inWaitingArea && (
+        <div className="no-print px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+          <div className="font-semibold flex items-center gap-2">
+            <Clock className="w-4 h-4 text-amber-700 shrink-0" />
+            <span>
+              In Waiting Area · Prev Room: <strong>{b.waitingPrevRoomLabel || 'NA'}</strong>
+              {b.waitingPrevRoomCategory ? ` (${b.waitingPrevRoomCategory})` : ''}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShiftModalOpen(true)}
+            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer"
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5" /> Assign Room
+          </button>
+        </div>
+      )}
 
       {/* TAB 1: CHECK-IN DETAILS (Image 2) */}
       {activeTab === 'details' ? (
@@ -2687,7 +2740,6 @@ export default function FolioPage() {
                 {modal === 'MISC' && `Misc Charges Management — Room No - ${primaryRoomLabel}`}
                 {modal === 'ADVANCE' && 'Add Advance Payment'}
                 {modal === 'DISCOUNT' && `Apply Discounts — Room No - ${primaryRoomLabel}`}
-                {modal === 'SHIFT' && 'Shift Room'}
                 {modal === 'EXTEND' && `Check-In / Checkout Info & Extend Stay — Room No - ${primaryRoomLabel}`}
                 {modal === 'INSTRUCTIONS' && `Instruction Management — Room No - ${primaryRoomLabel}`}
                 {modal === 'EMAIL_SMS' && `Email / SMS — Room No - ${primaryRoomLabel}`}
@@ -3502,28 +3554,6 @@ export default function FolioPage() {
               );
             })()}
 
-            {modal === 'SHIFT' && (
-              <form onSubmit={submitShift} className="space-y-2.5">
-                <div>Current Room: <strong>{primaryRoomLabel}</strong></div>
-                <select
-                  required
-                  value={shiftToId}
-                  onChange={(e) => setShiftToId(e.target.value)}
-                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded"
-                >
-                  <option value="">Select destination room...</option>
-                  {(allRoomsData?.rooms ?? []).map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.roomNumber} ({r.roomType})
-                    </option>
-                  ))}
-                </select>
-                <button type="submit" className="w-full py-2 rounded bg-pink-600 text-white font-bold">
-                  Shift Room
-                </button>
-              </form>
-            )}
-
             {modal === 'EXTEND' && (() => {
               const perDayRate = b.rooms[0]?.rateCharged || b.totalRoomAmount || 0;
               return (
@@ -4128,6 +4158,11 @@ export default function FolioPage() {
           />
         </div>
       )}
+      <ShiftInterchangeModal
+        bookingId={shiftModalOpen ? b.id : null}
+        onClose={() => setShiftModalOpen(false)}
+        onSuccess={() => void refetch()}
+      />
     </div>
     {modal === 'SIGNATURE_VERIFICATION' && (
       <div className="hidden print:block p-2">

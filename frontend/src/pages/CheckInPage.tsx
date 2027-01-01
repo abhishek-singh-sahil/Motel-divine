@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { MessageSquare, Plus, ScanLine, Trash2, Upload, UserCheck, X } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeftRight, Clock, Loader2, MessageSquare, Plus, ScanLine, Trash2, Upload, UserCheck, X } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { formatBalanceLabel, useCustomerBalance } from '../hooks/useCustomerBalance';
+import ShiftInterchangeModal from '../components/ShiftInterchangeModal';
 import { apiFetch } from '../services/apiClient';
 import { BOOKING_SOURCES, ID_TYPES, PAYMENT_MODES } from '../types';
 
@@ -41,6 +42,8 @@ interface PendingBooking {
   source: string;
   checkInDate: string;
   checkOutDate: string;
+  inWaitingArea?: boolean;
+  waitingPrevRoomLabel?: string;
   rooms: { room: { roomNumber: string } }[];
 }
 
@@ -88,7 +91,10 @@ function createEmptyAccompanyingRow(name = '', phoneNumber = ''): AccompanyingGu
 
 export default function CheckInPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { socket } = useAuth();
+  const [shiftBookingId, setShiftBookingId] = useState<string | null>(null);
+  const [waitingBusyId, setWaitingBusyId] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
   const initialRooms = (params.get('rooms') || '').split(',').filter(Boolean);
   const bookingIdParam = params.get('bookingId') || '';
@@ -776,19 +782,74 @@ export default function CheckInPage() {
                   <td className="p-2.5">{b.bookedByMobile}</td>
                   <td className="p-2.5">{b.source}</td>
                   <td className="p-2.5 font-bold">
-                    {Array.from(new Set(b.rooms.map((r) => r.room.roomNumber))).join(', ')}
+                    {b.inWaitingArea ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300 text-[11px]">
+                        <Clock className="w-3 h-3" /> Waiting ({b.waitingPrevRoomLabel || 'NA'})
+                      </span>
+                    ) : (
+                      Array.from(new Set(b.rooms.map((r) => r.room.roomNumber))).join(', ')
+                    )}
                   </td>
                   <td className="p-2.5">
                     {b.checkInDate} → {b.checkOutDate}
                   </td>
                   <td className="p-2.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setActiveBookingId(b.id)}
-                      className="px-3 py-1.5 rounded bg-blue-600 text-white font-semibold hover:bg-blue-700 cursor-pointer"
-                    >
-                      Check In
-                    </button>
+                    <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setShiftBookingId(b.id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-300 font-semibold hover:bg-emerald-100 cursor-pointer"
+                      >
+                        <ArrowLeftRight className="w-3 h-3" />
+                        {b.inWaitingArea ? 'Assign Room' : 'Shift / Interchange'}
+                      </button>
+                      {!b.inWaitingArea && (
+                        <button
+                          type="button"
+                          disabled={waitingBusyId === b.id}
+                          onClick={async () => {
+                            setWaitingBusyId(b.id);
+                            try {
+                              await apiFetch(`/api/bookings/${b.id}/send-to-waiting`, {
+                                method: 'POST',
+                              });
+                              await Promise.all([
+                                queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+                                queryClient.invalidateQueries({ queryKey: ['booked-for-checkin'] }),
+                                queryClient.invalidateQueries({ queryKey: ['waiting-area'] }),
+                                queryClient.invalidateQueries({ queryKey: ['header-counts'] }),
+                              ]);
+                              navigate('/home');
+                            } catch (err) {
+                              alert(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Failed to send to Waiting Area',
+                              );
+                            } finally {
+                              setWaitingBusyId(null);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-amber-50 text-amber-950 border border-amber-300 font-semibold hover:bg-amber-100 cursor-pointer disabled:opacity-50"
+                        >
+                          {waitingBusyId === b.id ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Clock className="w-3 h-3" />
+                          )}
+                          Waiting Area
+                        </button>
+                      )}
+                      {!b.inWaitingArea && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveBookingId(b.id)}
+                          className="px-3 py-1.5 rounded bg-blue-600 text-white font-semibold hover:bg-blue-700 cursor-pointer"
+                        >
+                          Check In
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -1993,6 +2054,14 @@ export default function CheckInPage() {
           </div>
         </div>
       )}
+
+      <ShiftInterchangeModal
+        bookingId={shiftBookingId}
+        onClose={() => setShiftBookingId(null)}
+        onSuccess={() => {
+          void queryClient.invalidateQueries({ queryKey: ['booked-for-checkin'] });
+        }}
+      />
     </div>
   );
 }

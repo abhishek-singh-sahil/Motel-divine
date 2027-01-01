@@ -18,6 +18,7 @@ const ServicesInitiatePage = lazy(() => import('./pages/ServicesInitiatePage'));
 const CheckOutPage = lazy(() => import('./pages/CheckOutPage'));
 const FolioPage = lazy(() => import('./pages/FolioPage'));
 const BookingsListPage = lazy(() => import('./pages/BookingsListPage'));
+const WaitingAreaPage = lazy(() => import('./pages/WaitingAreaPage'));
 const HallsPage = lazy(() => import('./pages/HallsPage'));
 const RestaurantPage = lazy(() => import('./pages/RestaurantPage'));
 const BarPage = lazy(() => import('./pages/BarPage'));
@@ -134,6 +135,7 @@ export default function App() {
                 <Route path="/check-out" element={<CheckOutPage />} />
                 <Route path="/folio/:id" element={<FolioPage />} />
                 <Route path="/bookings" element={<BookingsListPage />} />
+                <Route path="/waiting-area" element={<WaitingAreaPage />} />
                 <Route path="/halls" element={<HallsPage />} />
                 <Route path="/restaurant" element={<RestaurantPage />} />
                 <Route path="/bar" element={<BarPage />} />

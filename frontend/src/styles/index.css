@@ -163,6 +163,74 @@ body.modal-open {
   overscroll-behavior: none !important;
 }
 
+/* Native <dialog> modal scroll containment (Modern Web Guidance) */
+dialog.app-dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: min(96vw, 820px);
+  width: 100%;
+  max-height: 92dvh;
+}
+
+dialog.app-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Responsive table wrapper using @container queries */
+.waiting-table-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+@container (width < 680px) {
+  .waiting-table,
+  .waiting-table thead,
+  .waiting-table tbody,
+  .waiting-table tr,
+  .waiting-table th,
+  .waiting-table td {
+    display: block;
+  }
+  .waiting-table thead {
+    display: none;
+  }
+  .waiting-table tbody tr {
+    margin: 0.625rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background: #fff;
+  }
+  .waiting-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid #f1f5f9;
+    text-align: right;
+  }
+  .waiting-table tbody td::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+    text-align: left;
+  }
+  .waiting-table tbody td:first-child {
+    border-top: none;
+    background: #fef3c7;
+  }
+}
+
 /* Defer off-screen heavy card rendering on long guest voucher/bill feeds */
 .guest-lazy-card {
   content-visibility: auto;

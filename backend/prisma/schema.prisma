@@ -215,20 +215,26 @@ model Booking {
   discountDescription   String              @default("")
   udhaarName            String              @default("")
   eCheckInCompleted     Boolean             @default(false)
-  paidAmount            Float               @default(0)
-  resavenueRef          String?
-  whatsappLeadId        String?
-  createdAt             DateTime            @default(now())
-  updatedAt             DateTime            @updatedAt
-  rooms                 BookingRoom[]
-  accompanying          AccompanyingGuest[]
-  payments              Payment[]
-  services              RoomServiceCharge[]
-  invoices              Invoice[]
-  priceEditLogs         OtaPriceEditLog[]
+  paidAmount              Float               @default(0)
+  inWaitingArea           Boolean             @default(false)
+  waitingPrevRoomLabel    String              @default("")
+  waitingPrevRoomCategory String              @default("")
+  waitingPrevRoomsJson    String              @default("[]")
+  waitingSince            DateTime?
+  resavenueRef            String?
+  whatsappLeadId          String?
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+  rooms                   BookingRoom[]
+  accompanying            AccompanyingGuest[]
+  payments                Payment[]
+  services                RoomServiceCharge[]
+  invoices                Invoice[]
+  priceEditLogs           OtaPriceEditLog[]
 
   @@index([checkInDate, checkOutDate])
   @@index([status])
+  @@index([inWaitingArea])
   @@index([resavenueRef])
   @@index([customerId, voucherNumber])
 }

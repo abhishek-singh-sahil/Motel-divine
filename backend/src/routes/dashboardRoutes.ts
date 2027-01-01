@@ -18,7 +18,7 @@ router.get(
     const today = todayIsoDate();
     const isViewingToday = date === today;
 
-    const [rooms, bookingRooms, activeCheckedIn, halls, hallBookings, externalOrders, tasks, newQueries, newWaLeads] =
+    const [rooms, bookingRooms, activeCheckedIn, halls, hallBookings, externalOrders, tasks, newQueries, newWaLeads, waitingAreaCount] =
       await Promise.all([
         prisma.room.findMany({
           where: { status: 'ACTIVE' },
@@ -92,6 +92,12 @@ router.get(
         }),
         prisma.roomQueryLog.count({ where: { status: 'NEW' } }),
         prisma.whatsAppLead.count({ where: { status: 'NEW' } }),
+        prisma.booking.count({
+          where: {
+            inWaitingArea: true,
+            status: { in: ['BOOKED', 'CHECKED_IN'] },
+          },
+        }),
       ]);
 
     const roomBookingMap = new Map(
@@ -217,6 +223,7 @@ router.get(
         dirtyCount,
         newRoomQueries: newQueries,
         newWhatsAppLeads: newWaLeads,
+        waitingAreaCount,
       },
       rooms: roomGrid,
       halls: hallGrid,

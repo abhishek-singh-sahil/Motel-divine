@@ -1,18 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
+  ArrowLeftRight,
   BedDouble,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Clock,
   ExternalLink,
+  Loader2,
   RefreshCw,
   X,
 } from 'lucide-react';
 import { apiFetch } from '../services/apiClient';
+import { useAuth } from '../hooks/useAuth';
 import { BoldDatePicker } from '../components/BoldDatePicker';
+import ShiftInterchangeModal from '../components/ShiftInterchangeModal';
 import { formatDateDDMMMYYYY } from '../utils/dates';
 
 interface TapeDayCell {
@@ -68,12 +73,35 @@ function formatCreatedAt(iso?: string | null) {
 
 export default function BookingStatusPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { socket } = useAuth();
   const [startDate, setStartDate] = useState(todayStr);
   const [daysCount, setDaysCount] = useState(4);
   // Selection key: `${roomId}__${date}` so staff can select any available room on any shown date
   const [selectedCells, setSelectedCells] = useState<string[]>([]);
   const [statusModalDate, setStatusModalDate] = useState<string | null>(null);
   const [selectionWarning, setSelectionWarning] = useState(false);
+  const [shiftModalTarget, setShiftModalTarget] = useState<{ bookingId: string; roomId: string } | null>(null);
+  const [waitingBusyId, setWaitingBusyId] = useState<string | null>(null);
+
+  const handleSendToWaiting = async (bookingId: string) => {
+    setWaitingBusyId(bookingId);
+    try {
+      await apiFetch(`/api/bookings/${bookingId}/send-to-waiting`, { method: 'POST' });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['tape-chart'] }),
+        queryClient.invalidateQueries({ queryKey: ['waiting-area'] }),
+        queryClient.invalidateQueries({ queryKey: ['header-counts'] }),
+      ]);
+      setStatusModalDate(null);
+      navigate('/home');
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to move to Waiting Area');
+    } finally {
+      setWaitingBusyId(null);
+    }
+  };
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['tape-chart', startDate, daysCount],
@@ -82,6 +110,19 @@ export default function BookingStatusPage() {
         `/api/dashboard/tape-chart?startDate=${startDate}&days=${daysCount}`,
       ),
   });
+
+  useEffect(() => {
+    if (!socket) return;
+    const onRoomsUpdated = () => {
+      void queryClient.invalidateQueries({ queryKey: ['tape-chart'] });
+    };
+    socket.on('rooms:updated', onRoomsUpdated);
+    socket.on('waiting-area:updated', onRoomsUpdated);
+    return () => {
+      socket.off('rooms:updated', onRoomsUpdated);
+      socket.off('waiting-area:updated', onRoomsUpdated);
+    };
+  }, [socket, queryClient]);
 
   const toggleCell = (roomId: string, date: string) => {
     const key = `${roomId}__${date}`;
@@ -121,6 +162,7 @@ export default function BookingStatusPage() {
   const statusRowsForModal = useMemo(() => {
     if (!statusModalDate) return [];
     const list: {
+      roomId: string;
       roomNumber: string;
       roomType: string;
       cell: TapeDayCell;
@@ -128,7 +170,7 @@ export default function BookingStatusPage() {
     for (const r of rooms) {
       const cell = r.days.find((d) => d.date === statusModalDate);
       if (cell && (cell.status === 'CHECKED_IN' || cell.status === 'BOOKED')) {
-        list.push({ roomNumber: r.roomNumber, roomType: r.roomType, cell });
+        list.push({ roomId: r.id, roomNumber: r.roomNumber, roomType: r.roomType, cell });
       }
     }
     return list;
@@ -439,7 +481,7 @@ export default function BookingStatusPage() {
                 </div>
               ) : (
                 <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
-                  {statusRowsForModal.map(({ roomNumber, roomType, cell }) => {
+                  {statusRowsForModal.map(({ roomId, roomNumber, roomType, cell }) => {
                     const isCheckedIn = cell.status === 'CHECKED_IN';
                     const isDirect = !cell.bookedByName || cell.bookedByName === cell.guestName;
                     return (
@@ -515,16 +557,40 @@ export default function BookingStatusPage() {
                         </div>
 
                         {cell.bookingId && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setStatusModalDate(null);
-                              navigate(`/folio/${cell.bookingId}`);
-                            }}
-                            className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#162968] hover:bg-[#1e3a8a] text-white text-xs font-bold shrink-0 cursor-pointer"
-                          >
-                            Open Folio <ExternalLink className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setShiftModalTarget({ bookingId: cell.bookingId!, roomId })
+                              }
+                              className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold cursor-pointer"
+                            >
+                              <ArrowLeftRight className="w-3.5 h-3.5" /> Shift / Interchange
+                            </button>
+                            <button
+                              type="button"
+                              disabled={waitingBusyId === cell.bookingId}
+                              onClick={() => void handleSendToWaiting(cell.bookingId!)}
+                              className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-xs font-bold cursor-pointer disabled:opacity-50"
+                            >
+                              {waitingBusyId === cell.bookingId ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Clock className="w-3.5 h-3.5" />
+                              )}
+                              Waiting Area
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setStatusModalDate(null);
+                                navigate(`/folio/${cell.bookingId}`);
+                              }}
+                              className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#162968] hover:bg-[#1e3a8a] text-white text-xs font-bold cursor-pointer"
+                            >
+                              Open Folio <ExternalLink className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         )}
                       </div>
                     );
@@ -535,6 +601,13 @@ export default function BookingStatusPage() {
           </div>
         </div>
       )}
+
+      <ShiftInterchangeModal
+        bookingId={shiftModalTarget?.bookingId ?? null}
+        initialFromRoomId={shiftModalTarget?.roomId}
+        onClose={() => setShiftModalTarget(null)}
+        onSuccess={() => void refetch()}
+      />
     </div>
   );
 }
