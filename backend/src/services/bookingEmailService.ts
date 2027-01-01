@@ -74,22 +74,67 @@ async function fetchOAuthAccessToken(): Promise<string> {
   return json.access_token;
 }
 
-function matchesBookingKeywords(subject: string, fromText: string, bodyText: string): boolean {
-  const raw = env.IMAP_FILTER_KEYWORDS.trim();
-  if (!raw || raw === '*') return true;
-  const keywords = raw
-    .split(',')
-    .map((k) => k.trim().toLowerCase())
-    .filter(Boolean);
-  if (keywords.length === 0) return true;
-  const hay = `${subject} ${fromText} ${bodyText.slice(0, 1200)}`.toLowerCase();
-  return keywords.some((kw) => hay.includes(kw));
+function isAllowedBookingSender(fromEmail: string, fromName: string): boolean {
+  const hay = `${fromEmail} ${fromName}`.toLowerCase();
+  return (
+    hay.includes('resavenue.com') ||
+    hay.includes('resavenue') ||
+    hay.includes('simplotel.com') ||
+    hay.includes('simplotel') ||
+    hay.includes('simpotel')
+  );
+}
+
+function isBookingLifecycleSubject(subject: string): boolean {
+  const s = (subject || '').toLowerCase();
+  // Explicitly skip reports, security notices, abandoned carts, sign-ups & bounces
+  const excluded = [
+    'daily activity report',
+    'system security',
+    'new sign-up',
+    'booking abandoned',
+    'alert - booking abandoned',
+    'delivery status',
+    'undeliverable',
+    'login alert',
+    'password',
+    'otp',
+    'tds statement',
+  ];
+  if (excluded.some((bad) => s.includes(bad))) return false;
+
+  const included = [
+    'reservation email',
+    'booking confirmation',
+    'booking confirm',
+    'simplotel booking',
+    'cancellation email',
+    'booking cancelled',
+    'booking canceled',
+    'modification email',
+    'amended',
+    'amendment',
+    'voucher',
+    'reservation',
+    'booking',
+  ];
+  return included.some((ok) => s.includes(ok));
 }
 
 function extractBookingRef(subject: string, bodyText: string): string {
+  // Prefer exact OTA/ResAvenue/Simplotel subject patterns first
+  const subjectPatterns = [
+    /#\s*([A-Z0-9][A-Z0-9_-]{4,28})/i,
+    /\(((?:BK|MD|RM|CT|GH|AG)[A-Z0-9_-]{3,28})\)/i,
+    /\((\d{5,20})\)/,
+  ];
+  for (const re of subjectPatterns) {
+    const m = subject.match(re);
+    if (m?.[1]) return m[1].trim();
+  }
   const combined = `${subject}\n${bodyText.slice(0, 2000)}`;
   const patterns = [
-    /(?:Booking\s*(?:Ref(?:erence)?|No\.?|ID)|Confirmation\s*(?:No\.?|ID)|Arrival\s*Code)\s*[:#-]?\s*([A-Z0-9_-]{5,24})/i,
+    /(?:Booking\s*(?:Ref(?:erence)?|No\.?|ID)|Confirmation\s*(?:No\.?|ID)|Arrival\s*Code)\s*[:#-]?\s*([A-Z0-9_-]{5,28})/i,
     /\b(\d{4,6}_\d{4}-\d{2}-\d{2})\b/,
   ];
   for (const re of patterns) {
@@ -158,93 +203,133 @@ export async function syncBookingEmailsNow(): Promise<{
         return { ok: true, fetched: 0, saved: 0, message: 'Inbox is empty.' };
       }
 
-      // Fetch latest 60 messages by sequence range (fast, safe, low RAM on free VPS)
-      const startSeq = Math.max(1, total - 59);
-      const range = `${startSeq}:*`;
+      // Fast server-side IMAP search strictly for ResAvenue & Simplotel senders
+      const searchResult = await client.search(
+        {
+          or: [
+            { from: 'resavenue.com' },
+            { from: 'simplotel.com' },
+            { from: 'simpotel' },
+          ],
+        },
+        { uid: true },
+      );
+      const allUids = Array.isArray(searchResult) ? searchResult : [];
+      if (allUids.length === 0) {
+        lastSyncAt = new Date().toISOString();
+        lastSyncError = '';
+        return { ok: true, fetched: 0, saved: 0, message: 'No ResAvenue or Simplotel emails found.' };
+      }
+
+      // Inspect latest 160 matching messages by envelope first (ultra-fast, low RAM)
+      const recentUids = allUids.slice(-160);
+      const candidateUids: number[] = [];
+      for await (const envMsg of client.fetch(recentUids, { uid: true, envelope: true }, { uid: true })) {
+        fetched += 1;
+        const fromEntry = envMsg.envelope?.from?.[0];
+        const fromAddr = (fromEntry?.address || '').trim();
+        const fromName = (fromEntry?.name || '').trim();
+        const subject = (envMsg.envelope?.subject || '').trim();
+        if (!isAllowedBookingSender(fromAddr, fromName)) continue;
+        if (!isBookingLifecycleSubject(subject)) continue;
+        candidateUids.push(envMsg.uid);
+      }
+
       const attDir = getEmailAttachmentsDir();
       await fs.mkdir(attDir, { recursive: true });
 
-      for await (const msg of client.fetch(range, { uid: true, source: true })) {
-        fetched += 1;
-        if (!msg.source) continue;
+      if (candidateUids.length > 0) {
+        // Check already-stored UIDs first to avoid re-downloading big PDFs on every poll
+        const existingRows = await prisma.bookingEmail.findMany({
+          where: { uid: { in: candidateUids } },
+          select: { uid: true },
+        });
+        const existingUidSet = new Set(existingRows.map((r) => r.uid).filter((u): u is number => u !== null));
+        const newUids = candidateUids.filter((uid) => !existingUidSet.has(uid));
 
-        const parsed = await simpleParser(msg.source);
-        const fromFirst = parsed.from?.value?.[0];
-        const fromEmail = (fromFirst?.address || '').trim();
-        const fromName = (fromFirst?.name || fromEmail || '').trim();
-        const toField = parsed.to;
-        const toEmail = Array.isArray(toField)
-          ? toField.map((t) => t.text).join(', ')
-          : toField?.text || '';
-        const subject = (parsed.subject || '(No Subject)').trim();
-        const bodyText = (parsed.text || '').trim();
-        const bodyHtml = typeof parsed.html === 'string' ? parsed.html : '';
-        const receivedAt = parsed.date ? new Date(parsed.date) : new Date();
+        if (newUids.length > 0) {
+          for await (const msg of client.fetch(newUids, { uid: true, source: true }, { uid: true })) {
+            if (!msg.source) continue;
 
-        if (!matchesBookingKeywords(subject, `${fromName} ${fromEmail}`, bodyText)) {
-          continue;
+            const parsed = await simpleParser(msg.source);
+            const fromFirst = parsed.from?.value?.[0];
+            const fromEmail = (fromFirst?.address || '').trim();
+            const fromName = (fromFirst?.name || fromEmail || '').trim();
+            const toField = parsed.to;
+            const toEmail = Array.isArray(toField)
+              ? toField.map((t) => t.text).join(', ')
+              : toField?.text || '';
+            const subject = (parsed.subject || '(No Subject)').trim();
+            const bodyText = (parsed.text || '').trim();
+            const bodyHtml = typeof parsed.html === 'string' ? parsed.html : '';
+            const receivedAt = parsed.date ? new Date(parsed.date) : new Date();
+
+            if (!isAllowedBookingSender(fromEmail, fromName) || !isBookingLifecycleSubject(subject)) {
+              continue;
+            }
+
+            const messageId =
+              (parsed.messageId || '').trim() ||
+              `gen_${crypto
+                .createHash('sha256')
+                .update(`${fromEmail}|${subject}|${receivedAt.toISOString()}`)
+                .digest('hex')
+                .slice(0, 24)}`;
+
+            const exists = await prisma.bookingEmail.findUnique({
+              where: { messageId },
+              select: { id: true },
+            });
+            if (exists) continue;
+
+            const pdfAtts = (parsed.attachments || []).filter((att) => {
+              const ct = (att.contentType || '').toLowerCase();
+              const fn = (att.filename || '').toLowerCase();
+              return ct === 'application/pdf' || fn.endsWith('.pdf');
+            });
+
+            const snippet = (bodyText || bodyHtml.replace(/<[^>]+>/g, ' '))
+              .replace(/\s+/g, ' ')
+              .trim()
+              .slice(0, 220);
+            const bookingRef = extractBookingRef(subject, bodyText);
+
+            const emailRow = await prisma.bookingEmail.create({
+              data: {
+                messageId,
+                uid: msg.uid ?? null,
+                fromName,
+                fromEmail,
+                toEmail,
+                subject,
+                snippet,
+                bodyText,
+                bodyHtml,
+                bookingRef,
+                receivedAt,
+                hasPdf: pdfAtts.length > 0,
+              },
+            });
+
+            for (const att of pdfAtts) {
+              const safeName = sanitizeFilename(att.filename || 'booking.pdf');
+              const storedName = `${Date.now().toString(36)}_${crypto.randomBytes(4).toString('hex')}_${safeName}`;
+              const fullPath = path.join(attDir, storedName);
+              await fs.writeFile(fullPath, att.content);
+              await prisma.bookingEmailAttachment.create({
+                data: {
+                  emailId: emailRow.id,
+                  filename: att.filename || 'booking.pdf',
+                  contentType: att.contentType || 'application/pdf',
+                  sizeBytes: att.content.length,
+                  storagePath: storedName,
+                },
+              });
+            }
+
+            saved += 1;
+          }
         }
-
-        const messageId =
-          (parsed.messageId || '').trim() ||
-          `gen_${crypto
-            .createHash('sha256')
-            .update(`${fromEmail}|${subject}|${receivedAt.toISOString()}`)
-            .digest('hex')
-            .slice(0, 24)}`;
-
-        const exists = await prisma.bookingEmail.findUnique({
-          where: { messageId },
-          select: { id: true },
-        });
-        if (exists) continue;
-
-        const pdfAtts = (parsed.attachments || []).filter((att) => {
-          const ct = (att.contentType || '').toLowerCase();
-          const fn = (att.filename || '').toLowerCase();
-          return ct === 'application/pdf' || fn.endsWith('.pdf');
-        });
-
-        const snippet = (bodyText || bodyHtml.replace(/<[^>]+>/g, ' '))
-          .replace(/\s+/g, ' ')
-          .trim()
-          .slice(0, 220);
-        const bookingRef = extractBookingRef(subject, bodyText);
-
-        const emailRow = await prisma.bookingEmail.create({
-          data: {
-            messageId,
-            uid: msg.uid ?? null,
-            fromName,
-            fromEmail,
-            toEmail,
-            subject,
-            snippet,
-            bodyText,
-            bodyHtml,
-            bookingRef,
-            receivedAt,
-            hasPdf: pdfAtts.length > 0,
-          },
-        });
-
-        for (const att of pdfAtts) {
-          const safeName = sanitizeFilename(att.filename || 'booking.pdf');
-          const storedName = `${Date.now().toString(36)}_${crypto.randomBytes(4).toString('hex')}_${safeName}`;
-          const fullPath = path.join(attDir, storedName);
-          await fs.writeFile(fullPath, att.content);
-          await prisma.bookingEmailAttachment.create({
-            data: {
-              emailId: emailRow.id,
-              filename: att.filename || 'booking.pdf',
-              contentType: att.contentType || 'application/pdf',
-              sizeBytes: att.content.length,
-              storagePath: storedName,
-            },
-          });
-        }
-
-        saved += 1;
       }
     } finally {
       lock.release();

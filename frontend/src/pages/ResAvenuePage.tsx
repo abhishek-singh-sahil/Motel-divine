@@ -387,21 +387,31 @@ export default function ResAvenuePage() {
               )}
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+              <div className="relative flex-1 sm:flex-initial">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   value={emailSearch}
                   onChange={(e) => setEmailSearch(e.target.value)}
-                  placeholder="Search subject, sender, ref…"
-                  className="pl-8 pr-2.5 py-1.5 border border-slate-300 rounded-lg text-xs w-52 focus:outline-none focus:border-indigo-500"
+                  placeholder="Search booking, guest, OTA, ref, PDF…"
+                  className="pl-8 pr-7 py-1.5 border border-slate-300 rounded-lg text-xs w-full sm:w-64 focus:outline-none focus:border-indigo-500"
                 />
+                {emailSearch && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setEmailSearch('')}
+                    className="p-0.5 text-slate-400 hover:text-slate-700 absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
               <button
                 type="button"
                 disabled={syncingEmails}
                 onClick={() => void handleSyncEmails()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold cursor-pointer disabled:opacity-60 shrink-0"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${syncingEmails ? 'animate-spin' : ''}`} />
                 {syncingEmails ? 'Syncing…' : 'Sync Now'}
@@ -439,52 +449,91 @@ export default function ResAvenuePage() {
                     </td>
                   </tr>
                 ) : (
-                  (emailsData?.emails ?? []).map((em) => (
-                    <tr
-                      key={em.id}
-                      onClick={() => {
-                        setSelectedEmail(em);
-                        setEmailViewMode(em.bodyHtml ? 'html' : 'text');
-                      }}
-                      className="border-t border-slate-100 hover:bg-indigo-50/50 cursor-pointer transition-colors"
-                    >
-                      <td className="p-2.5 whitespace-nowrap text-slate-600">
-                        {new Date(em.receivedAt).toLocaleString('en-IN')}
-                      </td>
-                      <td className="p-2.5">
-                        <div className="font-semibold text-slate-900">{em.fromName || em.fromEmail}</div>
-                        {em.fromName && em.fromName !== em.fromEmail && (
-                          <div className="text-[11px] text-slate-500">{em.fromEmail}</div>
-                        )}
-                      </td>
-                      <td className="p-2.5 max-w-md">
-                        <div className="font-bold text-slate-900 truncate">{em.subject}</div>
-                        {em.snippet && (
-                          <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                            {em.snippet}
+                  (emailsData?.emails ?? []).map((em) => {
+                    const isSimplotel =
+                      em.fromEmail.toLowerCase().includes('simplotel') ||
+                      em.fromEmail.toLowerCase().includes('simpotel');
+                    const isCancellation = /cancel/i.test(em.subject);
+                    return (
+                      <tr
+                        key={em.id}
+                        onClick={() => {
+                          setSelectedEmail(em);
+                          setEmailViewMode(em.bodyHtml ? 'html' : 'text');
+                        }}
+                        title="Click row to open full email"
+                        className="border-t border-slate-100 hover:bg-indigo-50/50 cursor-pointer transition-colors"
+                      >
+                        <td className="p-2.5 whitespace-nowrap text-slate-600">
+                          {new Date(em.receivedAt).toLocaleString('en-IN')}
+                        </td>
+                        <td className="p-2.5 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                isSimplotel
+                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                  : 'bg-indigo-50 text-indigo-800 border border-indigo-200'
+                              }`}
+                            >
+                              {isSimplotel ? 'Simplotel' : 'ResAvenue'}
+                            </span>
+                            {isCancellation && (
+                              <span className="inline-flex px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold uppercase">
+                                Cancelled
+                              </span>
+                            )}
                           </div>
-                        )}
-                      </td>
-                      <td className="p-2.5">
-                        {em.bookingRef ? (
-                          <span className="font-mono font-bold text-[11px] bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded">
-                            {em.bookingRef}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-                      <td className="p-2.5 text-center">
-                        {em.attachments.length > 0 ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[10px]">
-                            <Paperclip className="w-3 h-3" /> {em.attachments.length}
-                          </span>
-                        ) : (
-                          <span className="text-slate-300">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
+                          <div className="text-[11px] text-slate-500 mt-0.5">{em.fromEmail}</div>
+                        </td>
+                        <td className="p-2.5 max-w-md">
+                          <div className="font-bold text-slate-900 truncate">{em.subject}</div>
+                          {em.snippet && (
+                            <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                              {em.snippet}
+                            </div>
+                          )}
+                        </td>
+                        <td className="p-2.5 whitespace-nowrap">
+                          {em.bookingRef ? (
+                            <span className="font-mono font-bold text-[11px] bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded">
+                              {em.bookingRef}
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="p-2.5 text-center whitespace-nowrap">
+                          {em.attachments.length > 0 ? (
+                            <div className="inline-flex flex-wrap justify-center gap-1">
+                              {em.attachments.map((att) => (
+                                <button
+                                  key={att.id}
+                                  type="button"
+                                  disabled={loadingPdfId === att.id}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void openPdfAttachment(em.id, att);
+                                  }}
+                                  title={`Open PDF only: ${att.filename}`}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 font-bold text-[11px] cursor-pointer transition disabled:opacity-60"
+                                >
+                                  {loadingPdfId === att.id ? (
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    <Paperclip className="w-3 h-3" />
+                                  )}
+                                  <span className="max-w-[130px] truncate">{att.filename}</span>
+                                </button>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

@@ -1812,8 +1812,16 @@ router.get(
               { subject: { contains: search, mode: 'insensitive' } },
               { fromName: { contains: search, mode: 'insensitive' } },
               { fromEmail: { contains: search, mode: 'insensitive' } },
+              { toEmail: { contains: search, mode: 'insensitive' } },
               { bookingRef: { contains: search, mode: 'insensitive' } },
               { bodyText: { contains: search, mode: 'insensitive' } },
+              {
+                attachments: {
+                  some: {
+                    filename: { contains: search, mode: 'insensitive' },
+                  },
+                },
+              },
             ],
           }
         : undefined,
@@ -1823,7 +1831,7 @@ router.get(
         },
       },
       orderBy: { receivedAt: 'desc' },
-      take: 150,
+      take: 250,
     });
     res.json({ status: getImapStatus(), emails });
   }),
