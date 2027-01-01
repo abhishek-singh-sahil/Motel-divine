@@ -621,67 +621,38 @@ export default function GuestPortalPage() {
   const visibleBills = bills.slice(0, billsLazy.visibleCount);
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-[#0F172A] flex flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] print:bg-white print:pb-0">
-      {/* Crisp White Sticky Header */}
+    <div className="min-h-screen overflow-x-clip bg-[#F4F6F9] text-[#0F172A] flex flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] print:bg-white print:pb-0">
+      {/* Minimal Clean Header: Hotel Logo + Wordmark Images & Call Button ONLY (No Print button on Profile) */}
       <header className="no-print sticky top-0 z-20 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-4">
+        <div className="mx-auto flex h-13 max-w-3xl items-center justify-between gap-3 px-3.5">
           <button
             type="button"
             onClick={() => switchTab('profile', null)}
-            className="flex min-w-0 items-center gap-2.5 text-left cursor-pointer"
+            className="flex min-w-0 items-center gap-2 text-left cursor-pointer"
+            aria-label="Motel Divine International"
           >
             <img
               src="/motel-divine-crest.png"
-              alt="Motel Divine"
+              alt="Motel Divine Logo"
               className="h-8 w-8 shrink-0 object-contain"
               width={32}
               height={32}
             />
-            <div className="min-w-0 leading-tight">
-              <div className="truncate text-[14px] font-bold tracking-tight text-[#002B49]">
-                Motel Divine
-              </div>
-              <div className="text-[10px] font-semibold tracking-wider uppercase text-[#0077B6]">
-                Guest Portal
-              </div>
-            </div>
+            <img
+              src="/motel-divine-wordmark.png"
+              alt="Motel Divine International"
+              className="h-5 sm:h-6 w-auto max-w-[185px] sm:max-w-[220px] object-contain object-left"
+            />
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span
-              className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors ${
-                syncFlash
-                  ? 'border-[#0F6E4B] bg-[#E6F4EE] text-[#0F6E4B]'
-                  : liveConnected
-                    ? 'border-[#CBD5E1] bg-[#F8FAFC] text-[#0F6E4B]'
-                    : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]'
-              }`}
-              title="Live synced with Motel Divine front desk"
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  liveConnected ? 'bg-[#0F6E4B]' : 'bg-[#94A3B8]'
-                }`}
-              />
-              {syncFlash ? 'Updated' : liveConnected ? 'Live' : 'Synced'}
-            </span>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              aria-label="Print Page"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs font-semibold text-[#002B49] hover:bg-[#F1F5F9] cursor-pointer"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              <span className="hidden xs:inline sm:inline">Print</span>
-            </button>
-            <a
-              href={`tel:+91${property.primaryPhone}`}
-              aria-label="Call Reception"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#002B49] hover:bg-[#F1F5F9]"
-            >
-              <Phone className="h-4 w-4" />
-            </a>
-          </div>
+          <a
+            href={`tel:+91${property.primaryPhone}`}
+            aria-label="Call Reception"
+            className="shrink-0 inline-flex h-9 items-center gap-1.5 rounded-full bg-[#002B49] px-3.5 text-xs font-semibold text-white hover:bg-[#003D66] transition"
+          >
+            <Phone className="h-3.5 w-3.5 shrink-0" />
+            <span>Call</span>
+          </a>
         </div>
       </header>
 
@@ -701,8 +672,8 @@ export default function GuestPortalPage() {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#001D33]/80 via-[#001D33]/25 to-transparent" />
                 <div className="absolute top-3 right-3 no-print">
                   <span
-                    className={`inline-flex sm:hidden items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold ${
-                      liveConnected ? 'text-[#0F6E4B]' : 'text-[#64748B]'
+                    className={`inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold shadow-xs ${
+                      syncFlash || liveConnected ? 'text-[#0F6E4B]' : 'text-[#64748B]'
                     }`}
                   >
                     <span

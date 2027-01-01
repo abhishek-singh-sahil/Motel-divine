@@ -35,8 +35,9 @@ import {
 
 const HOTEL_LAT = 29.8639964;
 const HOTEL_LNG = 77.8899396;
-const SATELLITE_EMBED_URL = `https://maps.google.com/maps?q=${HOTEL_LAT},${HOTEL_LNG}&ll=${HOTEL_LAT},${HOTEL_LNG}&t=k&z=20&output=embed`;
-const SATELLITE_LINK_URL = `https://www.google.com/maps/@?api=1&map_action=map&center=${HOTEL_LAT},${HOTEL_LNG}&zoom=20&basemap=satellite`;
+// z=17 shows both Motel Divine International AND Roorkee Bus Stand clearly in one satellite frame on phones
+const SATELLITE_EMBED_URL = `https://maps.google.com/maps?q=${HOTEL_LAT},${HOTEL_LNG}&ll=${HOTEL_LAT},${HOTEL_LNG}&t=k&z=17&output=embed`;
+const SATELLITE_LINK_URL = `https://www.google.com/maps/@?api=1&map_action=map&center=${HOTEL_LAT},${HOTEL_LNG}&zoom=17&basemap=satellite`;
 const YOUTUBE_EMBED_URL = 'https://www.youtube-nocookie.com/embed/sFuSYQAnQ5Q?rel=0';
 const YOUTUBE_WATCH_URL = 'https://youtu.be/sFuSYQAnQ5Q';
 
@@ -212,38 +213,47 @@ export default function GuestVoucherPage() {
   })();
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-[#0F172A] flex flex-col print:bg-white">
-      {/* Crisp White Sticky Action Bar (hidden when printing) */}
+    <div className="min-h-screen overflow-x-clip bg-[#F4F6F9] text-[#0F172A] flex flex-col print:bg-white">
+      {/* Compact Single-Row Mobile Navbar (never wraps into tall multi-line bar) */}
       <header className="no-print sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex min-h-[54px] max-w-4xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5">
+        <div className="mx-auto flex h-12 max-w-4xl items-center justify-between gap-2 px-3 sm:px-5">
           <button
             type="button"
             onClick={() => navigate(`/guest/${portalCode}`)}
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#002B49] hover:text-[#0077B6] cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 text-xs font-semibold text-[#002B49] hover:text-[#0077B6] cursor-pointer shrink-0"
           >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Guest Profile</span>
+            <ArrowLeft className="h-4 w-4 shrink-0" />
+            <span>Profile</span>
           </button>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <AddToCalendarButton voucher={voucher} property={property} variant="outline" />
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* Compact icon on phones, full button on desktop */}
+            <div className="sm:hidden">
+              <AddToCalendarButton voucher={voucher} property={property} variant="icon" />
+            </div>
+            <div className="hidden sm:block">
+              <AddToCalendarButton voucher={voucher} property={property} variant="outline" />
+            </div>
+
             {voucher.hasBill && (
               <button
                 type="button"
                 onClick={() => navigate(`/guest/${portalCode}?tab=bills&bill=${voucher.id}`)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#002B49] hover:bg-[#F1F5F9] cursor-pointer"
+                aria-label={voucher.isCurrent ? 'Live Bill' : 'View Bill'}
+                className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 sm:px-3 text-xs font-semibold text-[#002B49] hover:bg-[#F1F5F9] cursor-pointer shrink-0"
               >
-                <ReceiptText className="h-3.5 w-3.5 text-[#0F6E4B]" />
-                <span>{voucher.isCurrent ? 'Live Bill' : 'View Bill'}</span>
+                <ReceiptText className="h-3.5 w-3.5 text-[#0F6E4B] shrink-0" />
+                <span>{voucher.isCurrent ? 'Bill' : 'Bill'}</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#002B49] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#003D66] cursor-pointer"
+              aria-label="Print Voucher"
+              className="inline-flex h-9 items-center gap-1 rounded-lg bg-[#002B49] px-2.5 sm:px-3.5 text-xs font-semibold text-white hover:bg-[#003D66] cursor-pointer shrink-0"
             >
-              <Printer className="h-3.5 w-3.5" />
-              <span>Print</span>
+              <Printer className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">Print</span>
             </button>
           </div>
         </div>
@@ -518,12 +528,71 @@ export default function GuestVoucherPage() {
               </div>
             </section>
 
-            {/* Rate & Room Table (Clean Corporate White) */}
+            {/* Rate & Room Table (Stacked Cards on Phone, Table on Desktop — Zero Horizontal Overflow) */}
             <section className="print-avoid-break">
               <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-[#002B49] border-b border-[#002B49] pb-1.5 mb-3">
                 {isRoom ? 'Room & Rate Summary' : 'Venue & Charges Summary'}
               </h2>
-              <div className="overflow-x-auto rounded-lg border border-[#D6DCE5]">
+
+              {/* Mobile Stacked Cards */}
+              <div className="sm:hidden space-y-2.5">
+                {isRoom ? (
+                  roomSummaryRows.length > 0 ? (
+                    roomSummaryRows.map((row) => (
+                      <div
+                        key={`m-${row.roomNumber}-${row.startDate}`}
+                        className="rounded-lg border border-[#D6DCE5] bg-white p-3.5 flex items-start justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#002B49] leading-snug">
+                            {row.categoryName}
+                          </div>
+                          <div className="text-[11px] font-semibold text-[#475569] mt-0.5">
+                            Room {row.roomNumber} · {row.nightsCount} {row.nightsCount === 1 ? 'Night' : 'Nights'}
+                          </div>
+                          <div className="text-[11px] text-[#64748B] mt-0.5 tabular-nums">
+                            {fmtDate(row.startDate)} → {fmtDate(row.endDate)}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0 tabular-nums">
+                          <div className="text-[10px] uppercase text-[#64748B] font-semibold">Rate / Night</div>
+                          <div className="text-sm font-extrabold text-[#002B49]">
+                            ₹{fmtInr(row.ratePerDay)}
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="rounded-lg border border-[#D6DCE5] bg-white p-3.5 flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-[#002B49]">Reserved Room</div>
+                        <div className="text-[11px] text-[#64748B] tabular-nums">
+                          {fmtDate(voucher.checkInDate)} → {fmtDate(voucher.checkOutDate)} ({nights}N)
+                        </div>
+                      </div>
+                      <div className="text-sm font-extrabold text-[#002B49] tabular-nums">
+                        ₹{fmtInr(voucher.totalAmount)}
+                      </div>
+                    </div>
+                  )
+                ) : (
+                  <div className="rounded-lg border border-[#D6DCE5] bg-white p-3.5 flex items-start justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-bold text-[#002B49]">{voucher.hallName}</div>
+                      <div className="text-[11px] text-[#64748B]">{voucher.typeOfFunction}</div>
+                      <div className="text-[11px] text-[#64748B] mt-0.5">
+                        {fmtDate(voucher.checkInDate)} · {getShiftLabel(voucher.shift)}
+                      </div>
+                    </div>
+                    <div className="text-sm font-extrabold text-[#002B49] tabular-nums">
+                      ₹{fmtInr(voucher.totalAmount)}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Desktop / Print Table */}
+              <div className="hidden sm:block print:block overflow-x-auto rounded-lg border border-[#D6DCE5]">
                 {isRoom ? (
                   <table className="w-full text-xs">
                     <thead className="bg-[#F8FAFC] border-b border-[#D6DCE5] text-[#475569]">
@@ -758,36 +827,36 @@ export default function GuestVoucherPage() {
               </div>
             </section>
 
-            {/* Exact Satellite Location Map (Full Zoom on Hotel Pin) */}
+            {/* Exact Satellite Location Map (Shows Hotel + Opposite Roorkee Bus Stand clearly) */}
             <section className="no-print overflow-hidden rounded-xl border border-[#D6DCE5] bg-white">
-              <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+              <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-3">
                 <div className="min-w-0">
                   <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#002B49] flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 text-[#0077B6] shrink-0" />
                     Exact Satellite Location
                   </h2>
-                  <p className="text-[11px] text-[#475569] mt-0.5">
-                    <strong>Landmark:</strong> Opposite Roorkee Bus Stand — located slightly inside behind the front buildings.
+                  <p className="text-[11px] text-[#475569] mt-0.5 leading-snug">
+                    <strong>Landmark:</strong> Opposite Roorkee Bus Stand — slightly inside behind the front buildings.
                   </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
                   <a
                     href={SATELLITE_LINK_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#002B49] hover:bg-[#F1F5F9]"
+                    className="inline-flex min-h-[38px] sm:min-h-[34px] items-center justify-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#002B49] hover:bg-[#F1F5F9]"
                   >
-                    <ExternalLink className="h-3 w-3 text-[#0077B6]" />
-                    Satellite View
+                    <ExternalLink className="h-3 w-3 text-[#0077B6] shrink-0" />
+                    <span>Satellite View</span>
                   </a>
                   <a
                     href={property.mapsUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#002B49] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#003D66]"
+                    className="inline-flex min-h-[38px] sm:min-h-[34px] items-center justify-center gap-1 rounded-lg bg-[#002B49] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#003D66]"
                   >
-                    <Navigation className="h-3 w-3" />
-                    Navigate
+                    <Navigation className="h-3 w-3 shrink-0" />
+                    <span>Navigate</span>
                   </a>
                 </div>
               </div>
@@ -801,78 +870,87 @@ export default function GuestVoucherPage() {
                   className="h-full w-full border-0"
                 />
               </div>
-              <div className="px-4 py-2 bg-white border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
-                <span>GPS: {HOTEL_LAT.toFixed(6)}, {HOTEL_LNG.toFixed(6)}</span>
-                <span>Pinpoint: 48, Civil Lines, Opp. Roorkee Bus Stand</span>
+              <div className="px-4 py-2 bg-white border-t border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 text-[11px] text-[#64748B]">
+                <span className="tabular-nums">GPS: {HOTEL_LAT.toFixed(6)}, {HOTEL_LNG.toFixed(6)}</span>
+                <span>48, Civil Lines, Opp. Roorkee Bus Stand</span>
               </div>
             </section>
 
-            {/* Quick Links & Payment QR (hidden on print) */}
-            <section className="no-print grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-[#E2E8F0]">
-              <div className={`${property.paymentQrUrl ? 'sm:col-span-8' : 'sm:col-span-12'} grid grid-cols-2 gap-2`}>
-                <a
-                  href={property.mapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex min-h-[42px] items-center justify-between gap-2 rounded-lg border border-[#D6DCE5] bg-white px-3 py-2 text-xs font-semibold text-[#002B49] hover:bg-[#F8FAFC]"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-[#0077B6]" /> Google Maps
-                  </span>
-                  <ExternalLink className="h-3.5 w-3.5 text-[#94A3B8]" />
-                </a>
-                <Link
-                  to="/motelmenu"
-                  className="flex min-h-[42px] items-center justify-between gap-2 rounded-lg border border-[#D6DCE5] bg-white px-3 py-2 text-xs font-semibold text-[#002B49] hover:bg-[#F8FAFC]"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <UtensilsCrossed className="h-3.5 w-3.5 text-[#0077B6]" /> Food Menu
-                  </span>
-                  <ExternalLink className="h-3.5 w-3.5 text-[#94A3B8]" />
-                </Link>
-                <a
-                  href={property.onlineBookingUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex min-h-[42px] items-center justify-between gap-2 rounded-lg border border-[#D6DCE5] bg-white px-3 py-2 text-xs font-semibold text-[#002B49] hover:bg-[#F8FAFC]"
-                >
-                  <span>Online Booking</span>
-                  <ExternalLink className="h-3.5 w-3.5 text-[#94A3B8]" />
-                </a>
-                <a
-                  href={property.whatsappCatalogUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex min-h-[42px] items-center justify-between gap-2 rounded-lg border border-[#D6DCE5] bg-white px-3 py-2 text-xs font-semibold text-[#002B49] hover:bg-[#F8FAFC]"
-                >
-                  <span>WhatsApp Catalog</span>
-                  <ExternalLink className="h-3.5 w-3.5 text-[#94A3B8]" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => navigate(`/guest/${portalCode}`)}
-                  className="col-span-2 flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#002B49] px-4 py-2 text-xs font-semibold text-white hover:bg-[#003D66] cursor-pointer"
-                >
-                  <User className="h-3.5 w-3.5" /> Open My Guest Profile &amp; All Vouchers
-                </button>
-              </div>
-
-              {property.paymentQrUrl && (
-                <div className="sm:col-span-4 rounded-lg border border-[#D6DCE5] bg-[#F8FAFC] p-3 flex flex-col items-center justify-center text-center">
-                  <img
-                    src={property.paymentQrUrl}
-                    alt="Motel Divine Payment UPI QR"
-                    loading="lazy"
-                    decoding="async"
-                    width={112}
-                    height={112}
-                    className="h-28 w-28 rounded border border-[#CBD5E1] bg-white p-1 object-contain"
-                  />
-                  <div className="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-[#002B49]">
-                    Payment / UPI QR
+            {/* Quick Links & LARGE Mobile-Friendly Payment UPI QR (hidden on print) */}
+            <section className="no-print space-y-3 pt-2 border-t border-[#E2E8F0]">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-stretch">
+                {property.paymentQrUrl && (
+                  <div className="sm:col-span-5 order-first sm:order-last rounded-xl border-2 border-[#CBD5E1] bg-[#F8FAFC] p-4 flex flex-col items-center justify-center text-center">
+                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#002B49] mb-2.5">
+                      Scan &amp; Pay via UPI
+                    </div>
+                    <img
+                      src={property.paymentQrUrl}
+                      alt="Motel Divine Payment UPI QR"
+                      loading="lazy"
+                      decoding="async"
+                      width={224}
+                      height={224}
+                      className="w-56 h-56 sm:w-44 sm:h-44 max-w-full rounded-xl border border-[#CBD5E1] bg-white p-2 object-contain shadow-xs"
+                    />
+                    <div className="mt-2.5 text-[11px] font-medium text-[#475569]">
+                      GPay · PhonePe · Paytm · Any UPI App
+                    </div>
                   </div>
+                )}
+
+                <div className={`${property.paymentQrUrl ? 'sm:col-span-7' : 'sm:col-span-12'} flex flex-col justify-between gap-2`}>
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={property.mapsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex min-h-[46px] items-center justify-between gap-1.5 rounded-lg border border-[#D6DCE5] bg-white px-3 py-2 text-xs font-semibold text-[#002B49] hover:bg-[#F8FAFC]"
+                    >
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <MapPin className="h-3.5 w-3.5 text-[#0077B6] shrink-0" />
+                        <span className="truncate">Google Maps</span>
+                      </span>
+                      <ExternalLink className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" />
+                    </a>
+                    <Link
+                      to="/motelmenu"
+                      className="flex min-h-[46px] items-center justify-between gap-1.5 rounded-lg border border-[#D6DCE5] bg-white px-3 py-2 text-xs font-semibold text-[#002B49] hover:bg-[#F8FAFC]"
+                    >
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <UtensilsCrossed className="h-3.5 w-3.5 text-[#0077B6] shrink-0" />
+                        <span className="truncate">Food Menu</span>
+                      </span>
+                      <ExternalLink className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" />
+                    </Link>
+                    <a
+                      href={property.onlineBookingUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex min-h-[46px] items-center justify-between gap-1.5 rounded-lg border border-[#D6DCE5] bg-white px-3 py-2 text-xs font-semibold text-[#002B49] hover:bg-[#F8FAFC]"
+                    >
+                      <span className="truncate">Online Booking</span>
+                      <ExternalLink className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" />
+                    </a>
+                    <a
+                      href={property.whatsappCatalogUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex min-h-[46px] items-center justify-between gap-1.5 rounded-lg border border-[#D6DCE5] bg-white px-3 py-2 text-xs font-semibold text-[#002B49] hover:bg-[#F8FAFC]"
+                    >
+                      <span className="truncate">WA Catalog</span>
+                      <ExternalLink className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" />
+                    </a>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/guest/${portalCode}`)}
+                    className="w-full flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#002B49] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#003D66] cursor-pointer"
+                  >
+                    <User className="h-4 w-4 shrink-0" /> Open My Guest Profile &amp; All Vouchers
+                  </button>
                 </div>
-              )}
+              </div>
             </section>
           </div>
         </article>
@@ -881,15 +959,15 @@ export default function GuestVoucherPage() {
       {/* Hotel Video Walkthrough + Exact PMS Footer Line */}
       <section className="no-print mx-auto w-full max-w-4xl px-3 pb-6 sm:px-4">
         <div className="overflow-hidden rounded-xl border border-[#D6DCE5] bg-white shadow-[0_1px_6px_rgba(0,43,73,0.05)]">
-          <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+          <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <PlayCircle className="h-4 w-4 text-[#DC2626] shrink-0" />
               <div className="min-w-0">
                 <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#002B49]">
                   Hotel Video Tour &amp; Directions
                 </h2>
-                <p className="text-[11px] text-[#64748B]">
-                  Quick video guide to reach Motel Divine International, opposite Roorkee Bus Stand.
+                <p className="text-[11px] text-[#64748B] leading-snug">
+                  Video guide to reach Motel Divine International, opposite Roorkee Bus Stand.
                 </p>
               </div>
             </div>
@@ -897,7 +975,7 @@ export default function GuestVoucherPage() {
               href={YOUTUBE_WATCH_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1 text-[11px] font-semibold text-[#002B49] hover:bg-[#F1F5F9] shrink-0"
+              className="inline-flex w-full sm:w-auto min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1 text-[11px] font-semibold text-[#002B49] hover:bg-[#F1F5F9] shrink-0"
             >
               <span>Watch on YouTube</span>
               <ExternalLink className="h-3 w-3 text-[#64748B]" />
