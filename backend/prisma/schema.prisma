@@ -272,14 +272,18 @@ model BookingRoom {
 }
 
 model AccompanyingGuest {
-  id        String  @id @default(cuid())
-  bookingId String
-  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  name      String
-  age       String  @default("")
-  relation  String  @default("")
-  idType    String  @default("ADHAAR CARD")
-  idNo      String  @default("")
+  id           String  @id @default(cuid())
+  bookingId    String
+  booking      Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  name         String
+  phoneNumber  String  @default("")
+  age          String  @default("")
+  relation     String  @default("")
+  idType       String  @default("ADHAAR CARD")
+  idNo         String  @default("")
+  idFrontUrl   String  @default("")
+  idBackUrl    String  @default("")
+  facePhotoUrl String  @default("")
 }
 
 model RoomServiceCharge {

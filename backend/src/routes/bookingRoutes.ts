@@ -41,6 +41,12 @@ const ALLOWED_CUSTOMER_KYC_FIELDS = [
 
 const URL_KYC_FIELDS = new Set(['idFrontUrl', 'idBackUrl', 'facePhotoUrl']);
 
+function sanitizeUploadUrl(val: unknown): string {
+  const str = String(val ?? '').trim();
+  if (!str || str.length > 1000) return '';
+  return /^(https?:\/\/|\/uploads\/)/i.test(str) ? str : '';
+}
+
 function pickCustomerKyc(kyc?: Record<string, unknown>) {
   if (!kyc || typeof kyc !== 'object') return {};
   const out: Record<string, string> = {};
@@ -122,10 +128,14 @@ const createBookingSchema = z.object({
     .array(
       z.object({
         name: z.string().trim().min(1),
+        phoneNumber: z.string().trim().max(30).default(''),
         age: z.string().default(''),
         relation: z.string().default(''),
         idType: z.string().default('ADHAAR CARD'),
         idNo: z.string().default(''),
+        idFrontUrl: z.string().max(1000).optional(),
+        idBackUrl: z.string().max(1000).optional(),
+        facePhotoUrl: z.string().max(1000).optional(),
       }),
     )
     .max(20)
@@ -412,7 +422,21 @@ router.post(
           whatsappLeadId: data.whatsappLeadId,
           rooms: { create: bookingRoomRows },
           accompanying:
-            data.accompanying.length > 0 ? { create: data.accompanying } : undefined,
+            data.accompanying.length > 0
+              ? {
+                  create: data.accompanying.map((a) => ({
+                    name: a.name.trim(),
+                    phoneNumber: a.phoneNumber || '',
+                    age: a.age || '',
+                    relation: a.relation || '',
+                    idType: a.idType || 'ADHAAR CARD',
+                    idNo: a.idNo || '',
+                    idFrontUrl: sanitizeUploadUrl(a.idFrontUrl),
+                    idBackUrl: sanitizeUploadUrl(a.idBackUrl),
+                    facePhotoUrl: sanitizeUploadUrl(a.facePhotoUrl),
+                  })),
+                }
+              : undefined,
           payments:
             data.advanceAmount > 0
               ? {
@@ -554,10 +578,14 @@ router.post(
       };
       accompanying?: {
         name: string;
+        phoneNumber?: string;
         age?: string;
         relation?: string;
         idType?: string;
         idNo?: string;
+        idFrontUrl?: string;
+        idBackUrl?: string;
+        facePhotoUrl?: string;
       }[];
     };
 
@@ -699,10 +727,14 @@ router.post(
             .map((a) => ({
               bookingId: id,
               name: a.name.trim(),
+              phoneNumber: (a.phoneNumber || '').trim(),
               age: a.age || '',
               relation: a.relation || '',
               idType: a.idType || 'ADHAAR CARD',
               idNo: a.idNo || '',
+              idFrontUrl: sanitizeUploadUrl(a.idFrontUrl),
+              idBackUrl: sanitizeUploadUrl(a.idBackUrl),
+              facePhotoUrl: sanitizeUploadUrl(a.facePhotoUrl),
             })),
         });
       }

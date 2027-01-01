@@ -38,7 +38,13 @@ interface DoneHistoryItem {
 }
 
 interface CheckedInGuestRecord {
+  rowKey: string;
   bookingId: string;
+  isAccompanying: boolean;
+  primaryGuestName: string;
+  primaryGuestMobile: string;
+  relation: string;
+  age: string;
   arrivalCode: string;
   source: string;
   rooms: { roomNumber: string; categoryName: string }[];
@@ -1009,7 +1015,8 @@ export default function HotmagReceptionScanPage() {
                     g.roomLabel.toLowerCase().includes(q) ||
                     g.mobileNumber.toLowerCase().includes(q) ||
                     g.idNo.toLowerCase().includes(q) ||
-                    g.address.toLowerCase().includes(q)
+                    g.address.toLowerCase().includes(q) ||
+                    g.primaryGuestName.toLowerCase().includes(q)
                   );
                 });
                 if (filtered.length === 0) {
@@ -1025,7 +1032,7 @@ export default function HotmagReceptionScanPage() {
                   <div className="divide-y divide-[#e6d5be]">
                     {filtered.map((guest) => (
                       <button
-                        key={guest.bookingId}
+                        key={guest.rowKey}
                         type="button"
                         onClick={() => setSelectedGuest(guest)}
                         className="w-full text-left px-3.5 py-3 hover:bg-[#f3e6d3] active:bg-[#e8d4b7] transition flex items-center gap-3 cursor-pointer"
@@ -1054,9 +1061,16 @@ export default function HotmagReceptionScanPage() {
                               Rm {guest.roomLabel}
                             </span>
                           </div>
-                          <div className="text-[11px] font-mono font-semibold text-[#6b4c35]">
-                            {guest.mobileNumber || 'No mobile'}
-                          </div>
+                          {guest.isAccompanying ? (
+                            <div className="text-[11px] font-semibold text-[#7a5a41] truncate">
+                              Primary: <span className="text-[#3e281a] font-bold">{guest.primaryGuestName}</span>
+                              {guest.relation ? ` · ${guest.relation}` : ''}
+                            </div>
+                          ) : (
+                            <div className="text-[11px] font-mono font-semibold text-[#6b4c35]">
+                              {guest.mobileNumber || 'No mobile'}
+                            </div>
+                          )}
                           <div className="flex items-center justify-between gap-2 text-[10px] text-[#7a5a41]">
                             <span>
                               {fmtShortDate(guest.checkInDate)} → {fmtShortDate(guest.checkOutDate)}
@@ -1174,15 +1188,33 @@ export default function HotmagReceptionScanPage() {
                     <span className="px-2 py-0.5 rounded-[3px] bg-[#5c3d28] text-[#fbf6ef] font-bold text-[10px]">
                       Room {selectedGuest.roomLabel}
                     </span>
-                    <span className="px-2 py-0.5 rounded-[3px] bg-[#efe2cf] text-[#4e331f] font-bold text-[10px]">
-                      {selectedGuest.source}
-                    </span>
+                    {selectedGuest.isAccompanying ? (
+                      <span className="px-2 py-0.5 rounded-[3px] bg-[#efe2cf] text-[#4e331f] font-bold text-[10px]">
+                        Additional Guest
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-[3px] bg-[#efe2cf] text-[#4e331f] font-bold text-[10px]">
+                        Primary · {selectedGuest.source}
+                      </span>
+                    )}
                     <span className="px-2 py-0.5 rounded-[3px] bg-[#efe2cf] text-[#4e331f] font-bold text-[10px]">
                       {selectedGuest.numberOfPersons} Guest(s)
                     </span>
                   </div>
                 </div>
               </div>
+
+              {selectedGuest.isAccompanying && (
+                <div className="bg-[#efe2cf] rounded-xl border border-[#c8ab8a] px-3 py-2 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase text-[#7a5a41]">Primary Guest</div>
+                    <div className="font-extrabold text-[#3e281a]">{selectedGuest.primaryGuestName}</div>
+                  </div>
+                  <div className="font-mono font-bold text-[#5c3d28]">
+                    {selectedGuest.primaryGuestMobile || '--'}
+                  </div>
+                </div>
+              )}
 
               {/* Stay Dates Strip */}
               <div className="grid grid-cols-2 gap-2.5">

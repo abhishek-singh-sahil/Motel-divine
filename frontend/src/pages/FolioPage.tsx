@@ -128,7 +128,18 @@ interface BookingFolio {
     rateCharged: number;
     room: { id: string; roomNumber: string; roomType: string; categoryName: string };
   }[];
-  accompanying: { id: string; name: string; age: string; relation: string; idType: string; idNo: string }[];
+  accompanying: {
+    id: string;
+    name: string;
+    phoneNumber?: string;
+    age: string;
+    relation: string;
+    idType: string;
+    idNo: string;
+    idFrontUrl?: string;
+    idBackUrl?: string;
+    facePhotoUrl?: string;
+  }[];
   services: {
     id: string;
     serviceType: string;
@@ -1756,23 +1767,51 @@ export default function FolioPage() {
                     <th className="p-2 text-left">Relation</th>
                     <th className="p-2 text-left">ID Type</th>
                     <th className="p-2 text-left">ID Number</th>
+                    <th className="p-2 text-left">Photo / ID</th>
                   </tr>
                 </thead>
                 <tbody>
                   {b.accompanying.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="p-3 text-center text-slate-400">
+                      <td colSpan={6} className="p-3 text-center text-slate-400">
                         No accompanying guests registered
                       </td>
                     </tr>
                   ) : (
                     b.accompanying.map((g) => (
                       <tr key={g.id} className="border-t border-slate-100">
-                        <td className="p-2 font-semibold">{g.name}</td>
+                        <td className="p-2 font-semibold">
+                          {g.name}
+                          {g.phoneNumber ? (
+                            <div className="text-[10px] font-mono text-slate-500">{g.phoneNumber}</div>
+                          ) : null}
+                        </td>
                         <td className="p-2">{g.age || '--'}</td>
                         <td className="p-2">{g.relation || '--'}</td>
                         <td className="p-2">{g.idType}</td>
                         <td className="p-2">{g.idNo || '--'}</td>
+                        <td className="p-2">
+                          <div className="flex items-center gap-1.5">
+                            {g.facePhotoUrl && (
+                              <a href={g.facePhotoUrl} target="_blank" rel="noreferrer">
+                                <img src={g.facePhotoUrl} alt="Photo" className="w-8 h-8 rounded-[3px] object-cover border" />
+                              </a>
+                            )}
+                            {g.idFrontUrl && (
+                              <a href={g.idFrontUrl} target="_blank" rel="noreferrer">
+                                <img src={g.idFrontUrl} alt="Front" className="h-8 w-11 rounded-[3px] object-cover border" />
+                              </a>
+                            )}
+                            {g.idBackUrl && (
+                              <a href={g.idBackUrl} target="_blank" rel="noreferrer">
+                                <img src={g.idBackUrl} alt="Back" className="h-8 w-11 rounded-[3px] object-cover border" />
+                              </a>
+                            )}
+                            {!g.facePhotoUrl && !g.idFrontUrl && !g.idBackUrl && (
+                              <span className="text-slate-300">--</span>
+                            )}
+                          </div>
+                        </td>
                       </tr>
                     ))
                   )}

@@ -444,7 +444,7 @@ router.get(
     });
 
     const guests = bookings
-      .map((b) => {
+      .flatMap((b) => {
         const uniqueRooms = Array.from(
           new Map(
             b.rooms.map((r) => {
@@ -462,13 +462,23 @@ router.get(
           a.roomNumber.localeCompare(z.roomNumber, undefined, { numeric: true }),
         );
 
+        const roomLabel = uniqueRooms.map((r) => r.roomNumber).join(', ') || '--';
         const c = b.customer;
-        return {
+        const primaryName = c?.fullName || b.arrivalCustomerName || b.bookedByName || 'Guest';
+        const primaryMobile = c?.mobileNumber || b.arrivalCustomerMobile || b.bookedByMobile || '';
+
+        const primaryRow = {
+          rowKey: b.id,
           bookingId: b.id,
+          isAccompanying: false,
+          primaryGuestName: primaryName,
+          primaryGuestMobile: primaryMobile,
+          relation: '',
+          age: '',
           arrivalCode: b.arrivalCode,
           source: b.source || 'SELF',
           rooms: uniqueRooms,
-          roomLabel: uniqueRooms.map((r) => r.roomNumber).join(', ') || '--',
+          roomLabel,
           checkInDate: b.checkInDate,
           checkInTime: b.checkInTime || '',
           checkOutDate: b.checkOutDate,
@@ -479,8 +489,8 @@ router.get(
           goingTo: b.goingTo || '',
           vehicleType: b.vehicleType || '',
           vehicleNumber: b.vehicleNumber || '',
-          fullName: c?.fullName || b.arrivalCustomerName || b.bookedByName || 'Guest',
-          mobileNumber: c?.mobileNumber || b.arrivalCustomerMobile || b.bookedByMobile || '',
+          fullName: primaryName,
+          mobileNumber: primaryMobile,
           phoneNumber: c?.phoneNumber || '',
           email: c?.email || b.bookedByEmail || '',
           company: c?.company || b.bookedByCompany || '',
@@ -501,16 +511,65 @@ router.get(
           accompanying: b.accompanying.map((a) => ({
             id: a.id,
             name: a.name,
+            phoneNumber: a.phoneNumber || '',
             age: a.age || '',
             relation: a.relation || '',
             idType: a.idType || '',
             idNo: a.idNo || '',
           })),
         };
+
+        const accompanyingRows = b.accompanying.map((a) => ({
+          rowKey: `${b.id}__acc__${a.id}`,
+          bookingId: b.id,
+          isAccompanying: true,
+          primaryGuestName: primaryName,
+          primaryGuestMobile: primaryMobile,
+          relation: a.relation || '',
+          age: a.age || '',
+          arrivalCode: b.arrivalCode,
+          source: b.source || 'SELF',
+          rooms: uniqueRooms,
+          roomLabel,
+          checkInDate: b.checkInDate,
+          checkInTime: b.checkInTime || '',
+          checkOutDate: b.checkOutDate,
+          checkOutTime: b.checkOutTime || '',
+          numberOfPersons: b.numberOfPersons || 1,
+          purposeOfVisit: b.purposeOfVisit || '',
+          comingFrom: b.comingFrom || '',
+          goingTo: b.goingTo || '',
+          vehicleType: b.vehicleType || '',
+          vehicleNumber: b.vehicleNumber || '',
+          fullName: a.name,
+          mobileNumber: a.phoneNumber || '',
+          phoneNumber: '',
+          email: '',
+          company: '',
+          gstinNo: '',
+          dob: '',
+          fatherHusbandName: '',
+          gender: '',
+          maritalStatus: '',
+          occupation: '',
+          nationality: c?.nationality || 'Indian',
+          idType: a.idType || '',
+          idNo: a.idNo || '',
+          state: c?.state || '',
+          address: c?.address || b.address || '',
+          facePhotoUrl: a.facePhotoUrl || '',
+          idFrontUrl: a.idFrontUrl || '',
+          idBackUrl: a.idBackUrl || '',
+          accompanying: [],
+        }));
+
+        return [primaryRow, ...accompanyingRows];
       })
-      .sort((a, z) =>
-        a.roomLabel.localeCompare(z.roomLabel, undefined, { numeric: true }),
-      );
+      .sort((a, z) => {
+        const roomCmp = a.roomLabel.localeCompare(z.roomLabel, undefined, { numeric: true });
+        if (roomCmp !== 0) return roomCmp;
+        return Number(a.isAccompanying) - Number(z.isAccompanying);
+      });
 
     res.json({ guests, count: guests.length });
   }),

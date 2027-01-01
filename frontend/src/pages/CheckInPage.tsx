@@ -44,6 +44,48 @@ interface PendingBooking {
   rooms: { room: { roomNumber: string } }[];
 }
 
+interface AccompanyingGuestFormRow {
+  rowId: string;
+  name: string;
+  phoneNumber: string;
+  age: string;
+  relation: string;
+  idType: string;
+  idNo: string;
+  idFrontUrl: string;
+  idBackUrl: string;
+  facePhotoUrl: string;
+  idFrontPreview: string;
+  idBackPreview: string;
+  facePreview: string;
+  uploading: 'front' | 'back' | 'face' | null;
+  scanJobId: string | null;
+  scanStatus: 'IDLE' | 'WAITING' | 'PARTIAL' | 'DONE';
+  scanMsg: string;
+}
+
+function createEmptyAccompanyingRow(name = '', phoneNumber = ''): AccompanyingGuestFormRow {
+  return {
+    rowId: `acc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name,
+    phoneNumber,
+    age: '',
+    relation: '',
+    idType: 'ADHAAR CARD',
+    idNo: '',
+    idFrontUrl: '',
+    idBackUrl: '',
+    facePhotoUrl: '',
+    idFrontPreview: '',
+    idBackPreview: '',
+    facePreview: '',
+    uploading: null,
+    scanJobId: null,
+    scanStatus: 'IDLE',
+    scanMsg: '',
+  };
+}
+
 export default function CheckInPage() {
   const navigate = useNavigate();
   const { socket } = useAuth();
@@ -204,7 +246,7 @@ export default function CheckInPage() {
   });
 
   useEffect(() => {
-    if (!socket || !liveScanJobId) return;
+    if (!socket) return;
     const onCaptured = (payload: {
       jobId: string;
       side: 'front' | 'back';
@@ -213,37 +255,82 @@ export default function CheckInPage() {
       backImageBase64?: string;
       faceImageBase64?: string;
     }) => {
-      if (payload.jobId !== liveScanJobId) return;
-      if (payload.frontImageBase64) {
-        setIdPreview1(payload.frontImageBase64);
-        if (/^(https?:\/\/|\/uploads\/)/i.test(payload.frontImageBase64)) {
-          setIdFrontUrl(payload.frontImageBase64);
+      if (liveScanJobId && payload.jobId === liveScanJobId) {
+        if (payload.frontImageBase64) {
+          setIdPreview1(payload.frontImageBase64);
+          if (/^(https?:\/\/|\/uploads\/)/i.test(payload.frontImageBase64)) {
+            setIdFrontUrl(payload.frontImageBase64);
+          }
         }
-      }
-      if (payload.backImageBase64) {
-        setIdPreviewBack(payload.backImageBase64);
-        if (/^(https?:\/\/|\/uploads\/)/i.test(payload.backImageBase64)) {
-          setIdBackUrl(payload.backImageBase64);
+        if (payload.backImageBase64) {
+          setIdPreviewBack(payload.backImageBase64);
+          if (/^(https?:\/\/|\/uploads\/)/i.test(payload.backImageBase64)) {
+            setIdBackUrl(payload.backImageBase64);
+          }
         }
-      }
-      if (payload.faceImageBase64) {
-        setPhotoPreview1(payload.faceImageBase64);
-        if (/^(https?:\/\/|\/uploads\/)/i.test(payload.faceImageBase64)) {
-          setFacePhotoUrl(payload.faceImageBase64);
+        if (payload.faceImageBase64) {
+          setPhotoPreview1(payload.faceImageBase64);
+          if (/^(https?:\/\/|\/uploads\/)/i.test(payload.faceImageBase64)) {
+            setFacePhotoUrl(payload.faceImageBase64);
+          }
         }
+        if (payload.status === 'COMPLETED') {
+          setLiveScanStatus('DONE');
+          setLiveScanMsg('Front ID, Back ID & Guest Photo received live!');
+        } else {
+          setLiveScanStatus('PARTIAL');
+          setLiveScanMsg('Front ID & Guest Photo received! Waiting for Back ID (optional)...');
+        }
+        return;
       }
-      if (payload.status === 'COMPLETED') {
-        setLiveScanStatus('DONE');
-        setLiveScanMsg('Front ID, Back ID & Guest Photo received live!');
-      } else {
-        setLiveScanStatus('PARTIAL');
-        setLiveScanMsg('Front ID & Guest Photo received! Waiting for Back ID (optional)...');
-      }
+
+      // Match accompanying guest live scan jobs
+      setAccompanying((prev) =>
+        prev.map((row) => {
+          if (row.scanJobId !== payload.jobId) return row;
+          const next = { ...row };
+          if (payload.frontImageBase64) {
+            next.idFrontPreview = payload.frontImageBase64;
+            if (/^(https?:\/\/|\/uploads\/)/i.test(payload.frontImageBase64)) {
+              next.idFrontUrl = payload.frontImageBase64;
+            }
+          }
+          if (payload.backImageBase64) {
+            next.idBackPreview = payload.backImageBase64;
+            if (/^(https?:\/\/|\/uploads\/)/i.test(payload.backImageBase64)) {
+              next.idBackUrl = payload.backImageBase64;
+            }
+          }
+          if (payload.faceImageBase64) {
+            next.facePreview = payload.faceImageBase64;
+            if (/^(https?:\/\/|\/uploads\/)/i.test(payload.faceImageBase64)) {
+              next.facePhotoUrl = payload.faceImageBase64;
+            }
+          }
+          if (payload.status === 'COMPLETED') {
+            next.scanStatus = 'DONE';
+            next.scanMsg = 'ID & photo received';
+          } else {
+            next.scanStatus = 'PARTIAL';
+            next.scanMsg = 'Front received — back optional';
+          }
+          return next;
+        }),
+      );
     };
     const onCompleted = (payload: { jobId: string }) => {
-      if (payload.jobId !== liveScanJobId) return;
-      setLiveScanStatus('DONE');
-      setLiveScanMsg('ID scan completed live!');
+      if (liveScanJobId && payload.jobId === liveScanJobId) {
+        setLiveScanStatus('DONE');
+        setLiveScanMsg('ID scan completed live!');
+        return;
+      }
+      setAccompanying((prev) =>
+        prev.map((row) =>
+          row.scanJobId === payload.jobId
+            ? { ...row, scanStatus: 'DONE', scanMsg: 'Scan completed' }
+            : row,
+        ),
+      );
     };
     socket.on('reception-scan:captured', onCaptured);
     socket.on('reception-scan:completed', onCompleted);
@@ -252,6 +339,109 @@ export default function CheckInPage() {
       socket.off('reception-scan:completed', onCompleted);
     };
   }, [socket, liveScanJobId]);
+
+  const uploadAccompanyingKyc = async (
+    rowId: string,
+    file: File,
+    kind: 'front' | 'back' | 'face',
+  ) => {
+    const preview = URL.createObjectURL(file);
+    setAccompanying((prev) =>
+      prev.map((r) =>
+        r.rowId === rowId
+          ? {
+              ...r,
+              uploading: kind,
+              ...(kind === 'front'
+                ? { idFrontPreview: preview }
+                : kind === 'back'
+                  ? { idBackPreview: preview }
+                  : { facePreview: preview }),
+            }
+          : r,
+      ),
+    );
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'kyc');
+      const res = await apiFetch<{ url: string }>('/api/uploads', { method: 'POST', body: fd });
+      setAccompanying((prev) =>
+        prev.map((r) =>
+          r.rowId === rowId
+            ? {
+                ...r,
+                uploading: null,
+                ...(kind === 'front'
+                  ? { idFrontUrl: res.url, idFrontPreview: res.url }
+                  : kind === 'back'
+                    ? { idBackUrl: res.url, idBackPreview: res.url }
+                    : { facePhotoUrl: res.url, facePreview: res.url }),
+              }
+            : r,
+        ),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `Failed to upload ${kind} photo.`);
+      setAccompanying((prev) =>
+        prev.map((r) => (r.rowId === rowId ? { ...r, uploading: null } : r)),
+      );
+    }
+  };
+
+  const startAccompanyingLiveScan = async (row: AccompanyingGuestFormRow) => {
+    const guestName = row.name.trim();
+    if (!guestName) {
+      setLiveScanWarning({
+        title: 'Guest Name Required',
+        message: 'Enter the additional guest name before starting Live Scan.',
+      });
+      return;
+    }
+    const phoneForJob = row.phoneNumber.trim() || mobileNumber.trim() || 'NA';
+    try {
+      const res = await apiFetch<{ job: { id: string } }>('/api/reception-scan/jobs', {
+        method: 'POST',
+        body: JSON.stringify({
+          guestName: `${guestName} (+${fullName.trim() || 'Primary'})`,
+          guestPhone: phoneForJob,
+          roomLabel: `Additional · ${roomLabels}`,
+        }),
+      });
+      setAccompanying((prev) =>
+        prev.map((r) =>
+          r.rowId === row.rowId
+            ? {
+                ...r,
+                scanJobId: res.job.id,
+                scanStatus: 'WAITING',
+                scanMsg: 'Sent to phone — waiting…',
+              }
+            : r,
+        ),
+      );
+    } catch (err) {
+      setLiveScanWarning({
+        title: 'Live Scan Error',
+        message: err instanceof Error ? err.message : 'Could not send Live Scan job.',
+      });
+    }
+  };
+
+  const cancelAccompanyingLiveScan = async (row: AccompanyingGuestFormRow) => {
+    if (row.scanJobId) {
+      try {
+        await apiFetch(`/api/reception-scan/jobs/${row.scanJobId}`, { method: 'DELETE' });
+      } catch {
+        // ignore
+      }
+    }
+    setAccompanying((prev) =>
+      prev.map((r) =>
+        r.rowId === row.rowId ? { ...r, scanJobId: null, scanStatus: 'IDLE', scanMsg: '' } : r,
+      ),
+    );
+  };
 
   const startLiveScan = async () => {
     const missingName = !fullName.trim();
@@ -344,9 +534,7 @@ export default function CheckInPage() {
     loading: prevBalLoading,
   } = useCustomerBalance(mobileNumber);
 
-  const [accompanying, setAccompanying] = useState<
-    { name: string; age: string; relation: string; idType: string; idNo: string }[]
-  >([{ name: '', age: '0.0', relation: '', idType: 'NA', idNo: '' }]);
+  const [accompanying, setAccompanying] = useState<AccompanyingGuestFormRow[]>([]);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -429,7 +617,19 @@ export default function CheckInPage() {
               idBackUrl: idBackUrl || undefined,
               facePhotoUrl: facePhotoUrl || undefined,
             },
-            accompanying: accompanying.filter((a) => a.name.trim()),
+            accompanying: accompanying
+              .filter((a) => a.name.trim())
+              .map((a) => ({
+                name: a.name.trim(),
+                phoneNumber: a.phoneNumber.trim(),
+                age: a.age,
+                relation: a.relation,
+                idType: a.idType,
+                idNo: a.idNo,
+                idFrontUrl: a.idFrontUrl || undefined,
+                idBackUrl: a.idBackUrl || undefined,
+                facePhotoUrl: a.facePhotoUrl || undefined,
+              })),
           }),
         });
         navigate(`/folio/${activeBookingId}`);
@@ -477,7 +677,19 @@ export default function CheckInPage() {
             vehicleNumber,
             numberOfPersons,
             extraBedRate,
-            accompanying: accompanying.filter((a) => a.name.trim()),
+            accompanying: accompanying
+              .filter((a) => a.name.trim())
+              .map((a) => ({
+                name: a.name.trim(),
+                phoneNumber: a.phoneNumber.trim(),
+                age: a.age,
+                relation: a.relation,
+                idType: a.idType,
+                idNo: a.idNo,
+                idFrontUrl: a.idFrontUrl || undefined,
+                idBackUrl: a.idBackUrl || undefined,
+                facePhotoUrl: a.facePhotoUrl || undefined,
+              })),
             customerKyc: {
               gender,
               idType,
@@ -1230,22 +1442,16 @@ export default function CheckInPage() {
                                 const pickedName =
                                   lead.guestName === 'WhatsApp Guest' ? '' : lead.guestName;
                                 setAccompanying((prev) => {
+                                  const pickedPhone = lead.phone === 'Unknown' ? '' : lead.phone;
                                   const emptyIdx = prev.findIndex((r) => !r.name.trim());
                                   if (emptyIdx >= 0) {
                                     return prev.map((r, i) =>
-                                      i === emptyIdx ? { ...r, name: pickedName } : r,
+                                      i === emptyIdx
+                                        ? { ...r, name: pickedName, phoneNumber: pickedPhone }
+                                        : r,
                                     );
                                   }
-                                  return [
-                                    ...prev,
-                                    {
-                                      name: pickedName,
-                                      age: '0.0',
-                                      relation: '',
-                                      idType: 'NA',
-                                      idNo: '',
-                                    },
-                                  ];
+                                  return [...prev, createEmptyAccompanyingRow(pickedName, pickedPhone)];
                                 });
                                 setWpAccDropdownOpen(false);
                               }}
@@ -1279,86 +1485,285 @@ export default function CheckInPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    setAccompanying((p) => [
-                      ...p,
-                      { name: '', age: '0.0', relation: '', idType: 'NA', idNo: '' },
-                    ])
-                  }
+                  onClick={() => setAccompanying((p) => [...p, createEmptyAccompanyingRow()])}
                   className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-white text-emerald-800 font-bold cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add Row
+                  <Plus className="w-3.5 h-3.5" /> Add Guest
                 </button>
               </div>
             </div>
-            <div className="p-3 space-y-2">
-              {accompanying.map((g, idx) => (
-                <div key={idx} className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
-                  <input
-                    placeholder="Name"
-                    value={g.name}
-                    onChange={(e) =>
-                      setAccompanying((p) =>
-                        p.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)),
-                      )
-                    }
-                    className="px-2 py-1.5 border border-slate-300 rounded"
-                  />
-                  <input
-                    placeholder="Age"
-                    value={g.age}
-                    onChange={(e) =>
-                      setAccompanying((p) =>
-                        p.map((x, i) => (i === idx ? { ...x, age: e.target.value } : x)),
-                      )
-                    }
-                    className="px-2 py-1.5 border border-slate-300 rounded"
-                  />
-                  <input
-                    placeholder="Relation"
-                    value={g.relation}
-                    onChange={(e) =>
-                      setAccompanying((p) =>
-                        p.map((x, i) => (i === idx ? { ...x, relation: e.target.value } : x)),
-                      )
-                    }
-                    className="px-2 py-1.5 border border-slate-300 rounded"
-                  />
-                  <select
-                    value={g.idType}
-                    onChange={(e) =>
-                      setAccompanying((p) =>
-                        p.map((x, i) => (i === idx ? { ...x, idType: e.target.value } : x)),
-                      )
-                    }
-                    className="px-2 py-1.5 border border-slate-300 rounded"
-                  >
-                    <option value="NA">NA</option>
-                    {ID_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    placeholder="Id No"
-                    value={g.idNo}
-                    onChange={(e) =>
-                      setAccompanying((p) =>
-                        p.map((x, i) => (i === idx ? { ...x, idNo: e.target.value } : x)),
-                      )
-                    }
-                    className="px-2 py-1.5 border border-slate-300 rounded"
-                  />
+            <div className="p-3 space-y-3">
+              {accompanying.length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 py-1 text-xs text-slate-500">
+                  <span>No additional guests added.</span>
                   <button
                     type="button"
-                    onClick={() => setAccompanying((p) => p.filter((_, i) => i !== idx))}
-                    className="p-1.5 text-rose-600 hover:bg-rose-50 rounded justify-self-start"
+                    onClick={() => setAccompanying((p) => [...p, createEmptyAccompanyingRow()])}
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold cursor-pointer"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Plus className="w-3.5 h-3.5" /> Add More
                   </button>
                 </div>
-              ))}
+              ) : (
+                <>
+                  {accompanying.map((g, idx) => (
+                    <div
+                      key={g.rowId}
+                      className="rounded-lg border border-emerald-200 bg-emerald-50/25 p-3 space-y-3"
+                    >
+                      <div className="grid grid-cols-2 sm:grid-cols-7 gap-2 text-xs items-center">
+                        <input
+                          placeholder="Name *"
+                          value={g.name}
+                          onChange={(e) =>
+                            setAccompanying((p) =>
+                              p.map((x) => (x.rowId === g.rowId ? { ...x, name: e.target.value } : x)),
+                            )
+                          }
+                          className="px-2 py-1.5 border border-slate-300 rounded bg-white"
+                        />
+                        <input
+                          placeholder="Phone (optional)"
+                          value={g.phoneNumber}
+                          onChange={(e) =>
+                            setAccompanying((p) =>
+                              p.map((x) =>
+                                x.rowId === g.rowId ? { ...x, phoneNumber: e.target.value } : x,
+                              ),
+                            )
+                          }
+                          className="px-2 py-1.5 border border-slate-300 rounded bg-white"
+                        />
+                        <input
+                          placeholder="Age"
+                          value={g.age}
+                          onChange={(e) =>
+                            setAccompanying((p) =>
+                              p.map((x) => (x.rowId === g.rowId ? { ...x, age: e.target.value } : x)),
+                            )
+                          }
+                          className="px-2 py-1.5 border border-slate-300 rounded bg-white"
+                        />
+                        <input
+                          placeholder="Relation"
+                          value={g.relation}
+                          onChange={(e) =>
+                            setAccompanying((p) =>
+                              p.map((x) =>
+                                x.rowId === g.rowId ? { ...x, relation: e.target.value } : x,
+                              ),
+                            )
+                          }
+                          className="px-2 py-1.5 border border-slate-300 rounded bg-white"
+                        />
+                        <select
+                          value={g.idType}
+                          onChange={(e) =>
+                            setAccompanying((p) =>
+                              p.map((x) =>
+                                x.rowId === g.rowId ? { ...x, idType: e.target.value } : x,
+                              ),
+                            )
+                          }
+                          className="px-2 py-1.5 border border-slate-300 rounded bg-white"
+                        >
+                          <option value="NA">NA</option>
+                          {ID_TYPES.map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          placeholder="ID No"
+                          value={g.idNo}
+                          onChange={(e) =>
+                            setAccompanying((p) =>
+                              p.map((x) =>
+                                x.rowId === g.rowId ? { ...x, idNo: e.target.value } : x,
+                              ),
+                            )
+                          }
+                          className="px-2 py-1.5 border border-slate-300 rounded bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setAccompanying((p) => p.filter((x) => x.rowId !== g.rowId))}
+                          className="p-1.5 text-rose-600 hover:bg-rose-50 rounded justify-self-end cursor-pointer"
+                          title={`Remove guest ${idx + 1}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* Additional guest Live Scan + Upload (only rendered when guest row is added) */}
+                      <div className="pt-2 border-t border-emerald-200/70 space-y-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void startAccompanyingLiveScan(g)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#f3e6d3] hover:bg-[#e8d4b7] text-[#4e331f] border border-[#b08968] font-extrabold cursor-pointer"
+                          >
+                            <ScanLine className="w-3.5 h-3.5 text-[#7c5333]" />
+                            Live Scan
+                          </button>
+
+                          <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-slate-300 bg-white rounded-lg cursor-pointer hover:bg-slate-50 font-semibold">
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>{g.uploading === 'front' ? 'Uploading…' : 'ID Front'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={g.uploading !== null}
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) void uploadAccompanyingKyc(g.rowId, f, 'front');
+                              }}
+                            />
+                          </label>
+
+                          <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-slate-300 bg-white rounded-lg cursor-pointer hover:bg-slate-50 font-semibold">
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>{g.uploading === 'back' ? 'Uploading…' : 'ID Back'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={g.uploading !== null}
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) void uploadAccompanyingKyc(g.rowId, f, 'back');
+                              }}
+                            />
+                          </label>
+
+                          <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-slate-300 bg-white rounded-lg cursor-pointer hover:bg-slate-50 font-semibold">
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>{g.uploading === 'face' ? 'Uploading…' : 'Photo'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={g.uploading !== null}
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) void uploadAccompanyingKyc(g.rowId, f, 'face');
+                              }}
+                            />
+                          </label>
+
+                          {g.scanMsg && (
+                            <span
+                              className={`text-[11px] font-bold ${
+                                g.scanStatus === 'DONE' ? 'text-emerald-700' : 'text-amber-700'
+                              }`}
+                            >
+                              {g.scanMsg}
+                            </span>
+                          )}
+                          {(g.scanStatus === 'WAITING' || g.scanStatus === 'PARTIAL') && (
+                            <button
+                              type="button"
+                              onClick={() => void cancelAccompanyingLiveScan(g)}
+                              className="text-[11px] font-bold text-rose-700 hover:underline cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          )}
+                        </div>
+
+                        {(g.idFrontPreview || g.idBackPreview || g.facePreview) && (
+                          <div className="flex flex-wrap gap-3 pt-1">
+                            {g.idFrontPreview && (
+                              <div className="relative inline-block">
+                                <img
+                                  src={g.idFrontPreview}
+                                  alt="ID Front"
+                                  className="h-16 rounded border bg-white"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setAccompanying((p) =>
+                                      p.map((x) =>
+                                        x.rowId === g.rowId
+                                          ? { ...x, idFrontPreview: '', idFrontUrl: '' }
+                                          : x,
+                                      ),
+                                    )
+                                  }
+                                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-700 text-white flex items-center justify-center cursor-pointer"
+                                >
+                                  <X className="w-2.5 h-2.5" />
+                                </button>
+                              </div>
+                            )}
+                            {g.idBackPreview && (
+                              <div className="relative inline-block">
+                                <img
+                                  src={g.idBackPreview}
+                                  alt="ID Back"
+                                  className="h-16 rounded border bg-white"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setAccompanying((p) =>
+                                      p.map((x) =>
+                                        x.rowId === g.rowId
+                                          ? { ...x, idBackPreview: '', idBackUrl: '' }
+                                          : x,
+                                      ),
+                                    )
+                                  }
+                                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-700 text-white flex items-center justify-center cursor-pointer"
+                                >
+                                  <X className="w-2.5 h-2.5" />
+                                </button>
+                              </div>
+                            )}
+                            {g.facePreview && (
+                              <div className="relative inline-block">
+                                <img
+                                  src={g.facePreview}
+                                  alt="Guest Photo"
+                                  className="h-16 rounded border bg-white"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setAccompanying((p) =>
+                                      p.map((x) =>
+                                        x.rowId === g.rowId
+                                          ? { ...x, facePreview: '', facePhotoUrl: '' }
+                                          : x,
+                                      ),
+                                    )
+                                  }
+                                  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-700 text-white flex items-center justify-center cursor-pointer"
+                                >
+                                  <X className="w-2.5 h-2.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setAccompanying((p) => [...p, createEmptyAccompanyingRow()])}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add More
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -1538,10 +1943,14 @@ export default function CheckInPage() {
           <div className="flex justify-center">
             <button
               type="submit"
-              disabled={submitting || uploadingField !== null}
+              disabled={
+                submitting ||
+                uploadingField !== null ||
+                accompanying.some((g) => g.uploading !== null)
+              }
               className="px-8 py-2.5 rounded-lg bg-lime-600 hover:bg-lime-700 text-white text-sm font-bold shadow-sm cursor-pointer disabled:opacity-50"
             >
-              {uploadingField !== null
+              {uploadingField !== null || accompanying.some((g) => g.uploading !== null)
                 ? 'Uploading Photo...'
                 : submitting
                   ? 'Submitting...'
