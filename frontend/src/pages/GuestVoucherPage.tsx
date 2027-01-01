@@ -279,7 +279,7 @@ export default function GuestVoucherPage() {
           </div>
 
           {/* Real Hotel Exterior Hero Photograph Banner (overflow clipped safely in PDF too!) */}
-          <div className="print-crop-box relative h-44 sm:h-60 print:h-40 w-full overflow-hidden bg-[#002B49]">
+          <div className="print-crop-box relative h-44 sm:h-60 print:h-36 w-full overflow-hidden bg-[#002B49]">
             <img
               src={heroPhoto}
               alt="Motel Divine International Roorkee Exterior"
@@ -773,7 +773,7 @@ export default function GuestVoucherPage() {
                 </div>
               </div>
 
-              <div className="md:col-span-7 space-y-4">
+              <div className="md:col-span-7 print:col-span-7 space-y-4 print:space-y-3">
                 <div>
                   <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#002B49] mb-2">
                     Important Policies
