@@ -202,7 +202,7 @@ export function DashboardLayout() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#E4E7ED] text-slate-900 relative">
+    <div className="min-h-screen flex bg-[#E4E7ED] text-slate-900 relative print:block print:min-h-0 print:bg-white">
       {/* Unified Fast Traveling + Morphing Hamburger (≡) <-> Left Arrow (<-) Toggle on Desktop */}
       <button
         type="button"
@@ -313,7 +313,7 @@ export function DashboardLayout() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen print:block print:min-h-0 print:bg-white">
         {/* Dark Navy Top Header matching Image 1 */}
         <header className="no-print h-12 bg-[#162968] text-white px-3 sm:px-5 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-sm">
           <div
@@ -388,7 +388,7 @@ export function DashboardLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-3 max-w-full overflow-x-hidden">
+        <main className="flex-1 p-3 max-w-full overflow-x-hidden print:p-0 print:overflow-visible print:bg-white">
           {showBackToDashboard && (
             <div className="no-print mb-3">
               <button

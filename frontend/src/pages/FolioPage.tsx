@@ -1309,21 +1309,19 @@ export default function FolioPage() {
     const invoiceNo = `MDI-R-${(b.arrivalCode || b.id).slice(-4).toUpperCase()}`;
 
     return (
-      <div className="bg-white text-black p-6 space-y-4 text-[11px] leading-snug font-serif">
-        {/* Decorative D Crest + Cursive Title */}
-        <div className="text-center space-y-1">
-          <div className="flex justify-center">
-            <svg viewBox="0 0 80 60" className="w-16 h-12 text-black" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <circle cx="40" cy="30" r="22" />
-              <circle cx="40" cy="30" r="18" strokeDasharray="3 2" />
-              <text x="40" y="38" textAnchor="middle" fill="currentColor" stroke="none" fontSize="26" fontFamily="Georgia, serif" fontStyle="italic" fontWeight="bold">
-                D
-              </text>
-            </svg>
-          </div>
-          <div className="text-2xl font-serif italic font-bold tracking-wide">
-            Motel Divine International
-          </div>
+      <div className="bg-white text-black p-6 print:p-2 space-y-4 text-[11px] leading-snug font-serif">
+        {/* Official Hotel Logo & Wordmark Images */}
+        <div className="flex flex-col items-center justify-center gap-1.5 text-center pb-1">
+          <img
+            src="/motel-divine-crest.png"
+            alt="Motel Divine Logo"
+            className="h-14 w-14 object-contain"
+          />
+          <img
+            src="/motel-divine-wordmark.png"
+            alt="Motel Divine International"
+            className="h-7 w-auto max-w-[290px] object-contain"
+          />
         </div>
 
         {/* 3-Column Header Info */}
@@ -4175,7 +4173,7 @@ export default function FolioPage() {
       </div>
     )}
     {modal === 'ROOM_INVOICE' && (
-      <div className="hidden print:block p-2">
+      <div className="hidden print:block print:bg-white print:w-full">
         {renderRoomInvoice()}
       </div>
     )}

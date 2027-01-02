@@ -259,11 +259,14 @@ dialog.app-dialog::backdrop {
 
   html,
   body,
+  #root,
   html.modal-open,
   body.modal-open {
+    background: #ffffff !important;
     background-color: #ffffff !important;
     overflow: visible !important;
     height: auto !important;
+    min-height: 0 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
