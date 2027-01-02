@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, Clock, Loader2, Search } from 'lucide-react';
+import { Loader2, Printer, Search } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch } from '../services/apiClient';
-import ShiftInterchangeModal from '../components/ShiftInterchangeModal';
 
 interface BookingRow {
   id: string;
@@ -20,7 +19,6 @@ interface BookingRow {
   paidAmount: number;
   inWaitingArea?: boolean;
   waitingPrevRoomLabel?: string;
-  waitingPrevRoomCategory?: string;
   rooms: { room: { roomNumber: string } }[];
 }
 
@@ -30,8 +28,7 @@ export default function BookingsListPage() {
   const { socket } = useAuth();
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
-  const [shiftBookingId, setShiftBookingId] = useState<string | null>(null);
-  const [waitingBusyId, setWaitingBusyId] = useState<string | null>(null);
+  const [voucherBusyId, setVoucherBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!socket) return;
@@ -62,21 +59,19 @@ export default function BookingsListPage() {
     await refetch();
   };
 
-  const handleSendToWaiting = async (id: string) => {
-    setWaitingBusyId(id);
+  const handlePrintVoucher = async (id: string) => {
+    setVoucherBusyId(id);
     try {
-      await apiFetch(`/api/bookings/${id}/send-to-waiting`, { method: 'POST' });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
-        queryClient.invalidateQueries({ queryKey: ['waiting-area'] }),
-        queryClient.invalidateQueries({ queryKey: ['header-counts'] }),
-        queryClient.invalidateQueries({ queryKey: ['bookings-list'] }),
-      ]);
-      navigate('/home');
+      const res = await apiFetch<{ voucherPath?: string; portalPath: string }>(
+        `/api/guest-portal/staff/ensure/booking/${encodeURIComponent(id)}`,
+        { method: 'POST' },
+      );
+      const target = res.voucherPath ? `${res.voucherPath}?print=1` : res.portalPath;
+      window.open(`${window.location.origin}${target}`, '_blank', 'noopener,noreferrer');
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to move to Waiting Area');
+      alert(err instanceof Error ? err.message : 'Unable to open printable voucher.');
     } finally {
-      setWaitingBusyId(null);
+      setVoucherBusyId(null);
     }
   };
 
@@ -85,7 +80,7 @@ export default function BookingsListPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-lg font-bold text-slate-800">Booking Management</h1>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          {['', 'BOOKED', 'CHECKED_IN', 'WAITING', 'CHECKED_OUT', 'CANCELLED'].map((st) => (
+          {['', 'BOOKED', 'CHECKED_IN', 'CHECKED_OUT', 'CANCELLED'].map((st) => (
             <button
               key={st || 'ALL'}
               type="button"
@@ -94,7 +89,7 @@ export default function BookingsListPage() {
                 status === st ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200'
               }`}
             >
-              {st === 'WAITING' ? 'Waiting Area' : st || 'All Bookings'}
+              {st || 'All Bookings'}
             </button>
           ))}
           <div className="relative">
@@ -139,8 +134,8 @@ export default function BookingsListPage() {
                     </td>
                     <td className="p-2.5 font-bold">
                       {b.inWaitingArea ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300 text-[11px]">
-                          <Clock className="w-3 h-3" /> Waiting (Prev: {b.waitingPrevRoomLabel || 'NA'})
+                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300 text-[11px]">
+                          Waiting (Prev: {b.waitingPrevRoomLabel || 'NA'})
                         </span>
                       ) : (
                         roomNumbers || '—'
@@ -155,33 +150,19 @@ export default function BookingsListPage() {
                     </td>
                     <td className="p-2.5 text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                        {isActive && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setShiftBookingId(b.id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 font-semibold cursor-pointer whitespace-nowrap"
-                            >
-                              <ArrowLeftRight className="w-3 h-3" />
-                              {b.inWaitingArea ? 'Assign Room' : 'Shift / Interchange'}
-                            </button>
-                            {!b.inWaitingArea && (
-                              <button
-                                type="button"
-                                disabled={waitingBusyId === b.id}
-                                onClick={() => void handleSendToWaiting(b.id)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
-                              >
-                                {waitingBusyId === b.id ? (
-                                  <Loader2 className="w-3 h-3 animate-spin" />
-                                ) : (
-                                  <Clock className="w-3 h-3" />
-                                )}
-                                Waiting Area
-                              </button>
-                            )}
-                          </>
-                        )}
+                        <button
+                          type="button"
+                          disabled={voucherBusyId === b.id}
+                          onClick={() => void handlePrintVoucher(b.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#f7f3ec] text-[#34251e] border border-[#d4c0a5] hover:bg-[#e8dcc8] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                        >
+                          {voucherBusyId === b.id ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Printer className="w-3 h-3" />
+                          )}
+                          Voucher
+                        </button>
                         <button
                           type="button"
                           onClick={() => navigate(`/folio/${b.id}`)}
@@ -207,12 +188,6 @@ export default function BookingsListPage() {
           </table>
         )}
       </div>
-
-      <ShiftInterchangeModal
-        bookingId={shiftBookingId}
-        onClose={() => setShiftBookingId(null)}
-        onSuccess={() => void refetch()}
-      />
     </div>
   );
 }

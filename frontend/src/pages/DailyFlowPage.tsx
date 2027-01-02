@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Loader2, Lock, Printer, RefreshCw } from 'lucide-react';
+import { CheckCircle2, Printer, RefreshCw } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch } from '../services/apiClient';
 import { formatDateDDMMMYYYY } from '../utils/dates';
@@ -69,9 +69,6 @@ export default function DailyFlowPage() {
   const [date, setDate] = useState(todayIstStr);
   const [activeDate, setActiveDate] = useState(todayIstStr);
   const lastIstRef = useRef(todayIstStr());
-  const [closingNow, setClosingNow] = useState(false);
-  const [editingOpening, setEditingOpening] = useState(false);
-  const [openingInput, setOpeningInput] = useState('');
   const [notice, setNotice] = useState('');
 
   // Auto-switch Daily Flow at 00:00 AM IST with zero page reload
@@ -110,37 +107,6 @@ export default function DailyFlowPage() {
     queryFn: () => apiFetch<DailyFlowResponse>(`/api/finance/daily-flow?date=${activeDate}`),
   });
 
-  const handleCloseToday = async () => {
-    if (!window.confirm(`Close day ${formatDateDDMMMYYYY(activeDate)} and carry cash forward as tomorrow's opening balance?`)) {
-      return;
-    }
-    setClosingNow(true);
-    try {
-      await apiFetch('/api/finance/daily-flow/close', {
-        method: 'POST',
-        body: JSON.stringify({ date: activeDate }),
-      });
-      await refetch();
-      void queryClient.invalidateQueries({ queryKey: ['expenses'] });
-      setNotice(`Day ${formatDateDDMMMYYYY(activeDate)} closed! Closing cash carried forward automatically.`);
-      window.setTimeout(() => setNotice(''), 4000);
-    } finally {
-      setClosingNow(false);
-    }
-  };
-
-  const handleSaveOpening = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const val = Number(openingInput);
-    if (!Number.isFinite(val)) return;
-    await apiFetch('/api/finance/daily-flow/opening', {
-      method: 'PUT',
-      body: JSON.stringify({ date: activeDate, openingCash: val }),
-    });
-    setEditingOpening(false);
-    await refetch();
-  };
-
   const s = data?.summary;
   const formattedDate = formatDateDDMMMYYYY(activeDate);
 
@@ -170,53 +136,12 @@ export default function DailyFlowPage() {
         </button>
         <button
           type="button"
-          disabled={closingNow}
-          onClick={() => void handleCloseToday()}
-          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer"
-        >
-          {closingNow ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
-          {data?.isClosed ? 'Update Closing' : 'Closing Today'}
-        </button>
-        <button
-          type="button"
           onClick={() => window.print()}
           className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer"
         >
           <Printer className="w-4 h-4" /> Print
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setOpeningInput(String(s?.openingCash ?? 0));
-            setEditingOpening((v) => !v);
-          }}
-          className="text-blue-700 font-bold hover:underline cursor-pointer"
-        >
-          Set Opening Balance
-        </button>
       </div>
-
-      {editingOpening && (
-        <form
-          onSubmit={handleSaveOpening}
-          className="no-print bg-amber-50 border border-amber-300 rounded-xl p-3 flex flex-wrap items-center justify-center gap-3 text-sm"
-        >
-          <span className="font-bold text-amber-950">Opening Balance for {formattedDate} (₹):</span>
-          <input
-            type="number"
-            step="0.01"
-            value={openingInput}
-            onChange={(e) => setOpeningInput(e.target.value)}
-            className="w-36 px-3 py-1.5 border border-amber-400 rounded bg-white font-bold"
-          />
-          <button
-            type="submit"
-            className="px-4 py-1.5 rounded bg-emerald-700 text-white font-bold cursor-pointer"
-          >
-            Save Opening
-          </button>
-        </form>
-      )}
 
       {notice && (
         <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold text-sm flex items-center gap-2">

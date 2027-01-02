@@ -11,11 +11,8 @@ import {
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const HomeDashboardPage = lazy(() => import('./pages/HomeDashboardPage'));
 const BookingStatusPage = lazy(() => import('./pages/BookingStatusPage'));
-const DateWiseStatusPage = lazy(() => import('./pages/DateWiseStatusPage'));
 const BookRoomPage = lazy(() => import('./pages/BookRoomPage'));
 const CheckInPage = lazy(() => import('./pages/CheckInPage'));
-const ServicesInitiatePage = lazy(() => import('./pages/ServicesInitiatePage'));
-const CheckOutPage = lazy(() => import('./pages/CheckOutPage'));
 const FolioPage = lazy(() => import('./pages/FolioPage'));
 const BookingsListPage = lazy(() => import('./pages/BookingsListPage'));
 const WaitingAreaPage = lazy(() => import('./pages/WaitingAreaPage'));
@@ -128,11 +125,8 @@ export default function App() {
               >
                 <Route path="/home" element={<HomeDashboardPage />} />
                 <Route path="/booking-status" element={<BookingStatusPage />} />
-                <Route path="/datewise-status" element={<DateWiseStatusPage />} />
                 <Route path="/book-room" element={<BookRoomPage />} />
                 <Route path="/check-in" element={<CheckInPage />} />
-                <Route path="/services" element={<ServicesInitiatePage />} />
-                <Route path="/check-out" element={<CheckOutPage />} />
                 <Route path="/folio/:id" element={<FolioPage />} />
                 <Route path="/bookings" element={<BookingsListPage />} />
                 <Route path="/waiting-area" element={<WaitingAreaPage />} />

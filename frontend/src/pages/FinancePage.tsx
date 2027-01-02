@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Edit3, Loader2, Plus, Printer, Trash2, Upload, X } from 'lucide-react';
+import { Loader2, Lock, Plus, Printer, Upload } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { apiFetch } from '../services/apiClient';
 import { formatDateDDMMMYYYY } from '../utils/dates';
@@ -60,10 +60,6 @@ export default function FinancePage() {
   const [expDesc, setExpDesc] = useState('');
   const [savingExp, setSavingExp] = useState(false);
 
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editAmount, setEditAmount] = useState('');
-  const [editDesc, setEditDesc] = useState('');
-
   const [advAmount, setAdvAmount] = useState('');
   const [advDesc, setAdvDesc] = useState('');
   const [savingAdv, setSavingAdv] = useState(false);
@@ -75,6 +71,7 @@ export default function FinancePage() {
     queryKey: ['expenses', activeDate],
     queryFn: () =>
       apiFetch<{
+        isClosed?: boolean;
         expenses: ExpenseRow[];
         totalExpense: number;
         availableCashAtCounter: number;
@@ -112,25 +109,6 @@ export default function FinancePage() {
     } finally {
       setSavingExp(false);
     }
-  };
-
-  const saveEditExpense = async (id: string) => {
-    const amt = Number(editAmount);
-    if (!amt || amt <= 0 || !editDesc.trim()) return;
-    await apiFetch(`/api/finance/expenses/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ amount: amt, description: editDesc.trim() }),
-    });
-    setEditingId(null);
-    await refetchExp();
-    void queryClient.invalidateQueries({ queryKey: ['daily-flow'] });
-  };
-
-  const deleteExpense = async (id: string) => {
-    if (!window.confirm('Delete this expense entry?')) return;
-    await apiFetch(`/api/finance/expenses/${id}`, { method: 'DELETE' });
-    await refetchExp();
-    void queryClient.invalidateQueries({ queryKey: ['daily-flow'] });
   };
 
   const addAdvance = async (e: React.FormEvent) => {
@@ -182,6 +160,7 @@ export default function FinancePage() {
   const expenses = expData?.expenses ?? [];
   const totalExpense = expData?.totalExpense ?? 0;
   const availCash = expData?.availableCashAtCounter ?? 0;
+  const isDayClosed = Boolean(expData?.isClosed);
 
   return (
     <div className="w-full space-y-5 text-slate-900">
@@ -250,16 +229,22 @@ export default function FinancePage() {
       <div className="rounded-lg border border-green-700 overflow-hidden bg-white shadow-sm">
         <div className="bg-green-700 text-white px-4 py-2.5 flex items-center justify-between">
           <h1 className="text-xl font-bold">Daily Expense</h1>
-          <button
-            type="button"
-            onClick={() => setShowAddExp((v) => !v)}
-            className="inline-flex items-center gap-1 px-3 py-1 rounded bg-white/15 hover:bg-white/25 text-white text-sm font-bold cursor-pointer"
-          >
-            <Plus className="w-4 h-4" /> Add new record
-          </button>
+          {isDayClosed ? (
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded bg-white/20 text-white text-xs font-bold">
+              <Lock className="w-3.5 h-3.5" /> Day Closed — Read Only
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowAddExp((v) => !v)}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded bg-white/15 hover:bg-white/25 text-white text-sm font-bold cursor-pointer"
+            >
+              <Plus className="w-4 h-4" /> Add new record
+            </button>
+          )}
         </div>
 
-        {showAddExp && (
+        {showAddExp && !isDayClosed && (
           <form
             onSubmit={addExpense}
             className="p-3 bg-green-50 border-b border-green-200 grid grid-cols-1 sm:grid-cols-5 gap-2 text-sm"
@@ -313,7 +298,6 @@ export default function FinancePage() {
             </thead>
             <tbody>
               {expenses.map((e) => {
-                const editing = editingId === e.id;
                 const timeLabel = new Date(e.createdAt).toLocaleTimeString('en-IN', {
                   timeZone: 'Asia/Kolkata',
                   hour: '2-digit',
@@ -324,70 +308,18 @@ export default function FinancePage() {
                   <tr key={e.id} className="border-t border-slate-200 hover:bg-slate-50 font-semibold">
                     <td className="p-3 text-slate-800">{timeLabel}</td>
                     <td className="p-3 text-center font-extrabold text-slate-900">
-                      {editing ? (
-                        <input
-                          type="number"
-                          value={editAmount}
-                          onChange={(ev) => setEditAmount(ev.target.value)}
-                          className="w-28 px-2 py-1 border border-slate-300 rounded text-center"
-                        />
-                      ) : (
-                        e.amount
-                      )}
+                      {e.amount}
                     </td>
                     <td className="p-3 text-center text-slate-900 uppercase">
-                      {editing ? (
-                        <input
-                          value={editDesc}
-                          onChange={(ev) => setEditDesc(ev.target.value)}
-                          className="w-full px-2 py-1 border border-slate-300 rounded text-center"
-                        />
-                      ) : (
-                        e.description
-                      )}
+                      {e.description}
                     </td>
-                    <td className="p-3 text-right whitespace-nowrap space-x-1 no-print">
-                      {editing ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => void saveEditExpense(e.id)}
-                            className="p-1.5 rounded bg-green-700 text-white cursor-pointer"
-                          >
-                            <Check className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingId(null)}
-                            className="p-1.5 rounded bg-slate-200 text-slate-700 cursor-pointer"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingId(e.id);
-                              setEditAmount(String(e.amount));
-                              setEditDesc(e.description);
-                            }}
-                            className="p-1.5 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
-                            title="Edit"
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void deleteExpense(e.id)}
-                            className="p-1.5 rounded hover:bg-rose-100 text-rose-600 cursor-pointer"
-                            title="Delete"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </>
-                      )}
+                    <td className="p-3 text-right whitespace-nowrap no-print">
+                      <span
+                        title="Logged entries cannot be edited or deleted"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-bold"
+                      >
+                        <Lock className="w-3 h-3" /> Locked
+                      </span>
                     </td>
                   </tr>
                 );
@@ -432,11 +364,11 @@ export default function FinancePage() {
           />
           <button
             type="submit"
-            disabled={savingAdv}
-            className="inline-flex items-center gap-1.5 px-5 py-2 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer"
+            disabled={savingAdv || isDayClosed}
+            className="inline-flex items-center gap-1.5 px-5 py-2 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-bold cursor-pointer disabled:opacity-50"
           >
             {savingAdv && <Loader2 className="w-4 h-4 animate-spin" />}
-            Add Cash
+            {isDayClosed ? 'Day Closed' : 'Add Cash'}
           </button>
         </form>
         <table className="w-full text-sm">

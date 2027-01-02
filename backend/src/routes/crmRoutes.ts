@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/prisma.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { generatePortalCode } from '../services/guestPortalService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -139,6 +139,7 @@ router.post(
 
 router.patch(
   '/customers/:id/balance',
+  requireRole('ADMIN'),
   validate({
     body: z.object({
       previousBalance: z.coerce.number(),

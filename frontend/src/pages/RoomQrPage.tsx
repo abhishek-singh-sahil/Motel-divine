@@ -706,7 +706,7 @@ export default function RoomQrPage() {
           <div>
             <h1 className="text-base font-bold tracking-tight flex items-center gap-2">
               <QrCode className="w-4 h-4 text-[#e8dcc8]" />
-              Rooms QR Assistant (HotMag)
+              Room QR
             </h1>
             <p className="text-[11px] text-[#e8dcc8]/90">
               Domain auto-sync active: <span className="font-mono">{window.location.origin}/room/:token</span>

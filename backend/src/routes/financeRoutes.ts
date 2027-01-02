@@ -1,16 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/prisma.js';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { emitHotelEvent } from '../realtime/socketServer.js';
-import {
-  closeDayInDb,
-  computeDailyFlow,
-  getIstDateString,
-} from '../services/dailyFlowService.js';
+import { computeDailyFlow, getIstDateString } from '../services/dailyFlowService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { todayIsoDate } from '../utils/dates.js';
+import { Errors } from '../utils/errors.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -147,7 +144,20 @@ router.post(
     }),
   }),
   asyncHandler(async (req, res) => {
-    const entry = await prisma.advanceMoneyEntry.create({ data: req.body });
+    const body = req.body as {
+      entryDate: string;
+      entryTime: string;
+      amount: number;
+      description: string;
+    };
+    const closedDay = await prisma.dailyClosing.findUnique({
+      where: { date: body.entryDate },
+      select: { isClosed: true },
+    });
+    if (closedDay?.isClosed) {
+      throw Errors.forbidden('This accounting day is already closed and locked.');
+    }
+    const entry = await prisma.advanceMoneyEntry.create({ data: body });
     emitHotelEvent('finance:updated', { date: entry.entryDate });
     res.status(201).json({ entry });
   }),
@@ -155,10 +165,10 @@ router.post(
 
 router.delete(
   '/advance-money/:id',
-  asyncHandler(async (req, res) => {
-    const entry = await prisma.advanceMoneyEntry.delete({ where: { id: String(req.params.id) } });
-    emitHotelEvent('finance:updated', { date: entry.entryDate });
-    res.json({ ok: true });
+  asyncHandler(async () => {
+    throw Errors.forbidden(
+      'Logged advance money entries are immutable for accounting integrity and cannot be deleted.',
+    );
   }),
 );
 
@@ -175,6 +185,7 @@ router.get(
     ]);
     res.json({
       date,
+      isClosed: flow.isClosed,
       expenses,
       totalExpense: flow.summary.totalExpense,
       availableCashAtCounter: flow.summary.totalAtCounter,
@@ -194,7 +205,21 @@ router.post(
     }),
   }),
   asyncHandler(async (req, res) => {
-    const expense = await prisma.dailyExpense.create({ data: req.body });
+    const body = req.body as {
+      expenseDate: string;
+      department: string;
+      category: string;
+      amount: number;
+      description: string;
+    };
+    const closedDay = await prisma.dailyClosing.findUnique({
+      where: { date: body.expenseDate },
+      select: { isClosed: true },
+    });
+    if (closedDay?.isClosed) {
+      throw Errors.forbidden('This accounting day is already closed and locked.');
+    }
+    const expense = await prisma.dailyExpense.create({ data: body });
     emitHotelEvent('finance:updated', { date: expense.expenseDate });
     res.status(201).json({ expense });
   }),
@@ -202,30 +227,19 @@ router.post(
 
 router.patch(
   '/expenses/:id',
-  validate({
-    body: z.object({
-      department: z.string().max(40).optional(),
-      category: z.string().max(60).optional(),
-      amount: z.coerce.number().positive().optional(),
-      description: z.string().min(1).max(300).optional(),
-    }),
-  }),
-  asyncHandler(async (req, res) => {
-    const expense = await prisma.dailyExpense.update({
-      where: { id: String(req.params.id) },
-      data: req.body,
-    });
-    emitHotelEvent('finance:updated', { date: expense.expenseDate });
-    res.json({ expense });
+  asyncHandler(async () => {
+    throw Errors.forbidden(
+      'Logged expense entries are immutable for accounting integrity and cannot be edited.',
+    );
   }),
 );
 
 router.delete(
   '/expenses/:id',
-  asyncHandler(async (req, res) => {
-    const expense = await prisma.dailyExpense.delete({ where: { id: String(req.params.id) } });
-    emitHotelEvent('finance:updated', { date: expense.expenseDate });
-    res.json({ ok: true });
+  asyncHandler(async () => {
+    throw Errors.forbidden(
+      'Logged expense entries are immutable for accounting integrity and cannot be deleted.',
+    );
   }),
 );
 
@@ -244,34 +258,19 @@ router.get(
 
 router.post(
   '/daily-flow/close',
-  asyncHandler(async (req, res) => {
-    const date =
-      typeof req.body?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.date)
-        ? req.body.date
-        : getIstDateString();
-    const closing = await closeDayInDb(date);
-    res.json({ ok: true, closing });
+  asyncHandler(async () => {
+    throw Errors.forbidden(
+      'Daily closing runs automatically at 00:00 AM IST and cannot be manually triggered or overwritten.',
+    );
   }),
 );
 
 router.put(
   '/daily-flow/opening',
-  requireRole('ADMIN', 'MANAGER'),
-  validate({
-    body: z.object({
-      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      openingCash: z.coerce.number(),
-    }),
-  }),
-  asyncHandler(async (req, res) => {
-    const { date, openingCash } = req.body as { date: string; openingCash: number };
-    const closing = await prisma.dailyClosing.upsert({
-      where: { date },
-      create: { date, openingCash, closingCash: openingCash },
-      update: { openingCash },
-    });
-    emitHotelEvent('finance:updated', { date });
-    res.json({ ok: true, closing });
+  asyncHandler(async () => {
+    throw Errors.forbidden(
+      'Opening balance is carried forward automatically from the previous day closing and cannot be manually edited.',
+    );
   }),
 );
 

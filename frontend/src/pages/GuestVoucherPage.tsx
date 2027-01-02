@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import {
   CalendarCheck2,
@@ -72,6 +72,9 @@ function getRadissonStatusBadge(status: string): { label: string; cls: string } 
 
 export default function GuestVoucherPage() {
   const { portalCode = '', bvSlug = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  const autoPrintRequested = searchParams.get('print') === '1';
+  const autoPrintedRef = useRef(false);
   const navigate = useNavigate();
   const [data, setData] = useState<GuestSingleVoucherResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -127,6 +130,15 @@ export default function GuestVoucherPage() {
       socket.disconnect();
     };
   }, [portalCode, loadVoucher]);
+
+  useEffect(() => {
+    if (!autoPrintRequested || autoPrintedRef.current || loading || !data) return;
+    autoPrintedRef.current = true;
+    const t = window.setTimeout(() => {
+      window.print();
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, [autoPrintRequested, loading, data]);
 
   if (loading) {
     return (
