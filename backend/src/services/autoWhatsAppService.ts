@@ -234,11 +234,16 @@ async function dispatchWhatsAppMessage(params: {
     error?: string;
   };
   const ok = resp.ok && data.status !== false;
+  const rawErr = data.error || data.message || 'Send failed';
+  const authHint =
+    resp.status === 401 || resp.status === 422
+      ? /authoriz/i.test(rawErr)
+        ? ' (DotPe rejected the saved API key — update it in WhatsApp Setup & Logs)'
+        : ''
+      : '';
   return {
     ok,
-    error: ok
-      ? undefined
-      : `DotPe HTTP ${resp.status}: ${data.error || data.message || 'Send failed'}`.slice(0, 300),
+    error: ok ? undefined : `DotPe HTTP ${resp.status}: ${rawErr}${authHint}`.slice(0, 300),
     imageUrlUsed: imageUrl,
     mode: useTemplate ? 'TEMPLATE' : 'FREE_FORM',
   };

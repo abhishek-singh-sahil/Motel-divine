@@ -991,9 +991,13 @@ router.get(
     );
     const data = (await resp.json().catch(() => ({}))) as any;
     if (!resp.ok || data.status === false) {
-      throw Errors.badRequest(
-        data?.error || data?.message || `DotPe template fetch failed (HTTP ${resp.status})`,
-      );
+      const baseErr =
+        data?.error || data?.message || `DotPe template fetch failed (HTTP ${resp.status})`;
+      const hint =
+        resp.status === 401 || resp.status === 422
+          ? ' — Check/update your active DotPe API Key in HotMag WhatsApp Setup & Logs.'
+          : '';
+      throw Errors.badRequest(`${baseErr}${hint}`);
     }
     const rows = Array.isArray(data?.data) ? data.data : [];
     const templates = rows.map((t: any) => ({

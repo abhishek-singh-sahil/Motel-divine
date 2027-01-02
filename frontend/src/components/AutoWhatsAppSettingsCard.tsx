@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   Loader2,
   MessageSquare,
+  RefreshCw,
   Save,
   Send,
 } from 'lucide-react';
@@ -38,6 +39,20 @@ interface AutoWaSettings {
   lastBookingWaAt: string | null;
 }
 
+interface DotPeTemplateItem {
+  eventId: number | null;
+  templateName: string;
+  templateStatus: string;
+  language: string;
+  templateCategory: string;
+  sampleText: string;
+  components?: {
+    header?: { format?: string; text?: string; variables?: string[] };
+    body?: { text?: string; variables?: string[] };
+    footer?: { text?: string };
+  };
+}
+
 const VARS = [
   '{name}',
   '{hotel}',
@@ -49,8 +64,20 @@ const VARS = [
   '{profileLink}',
 ];
 
+const DEFAULT_BOOKING_VARS = ['{name}', '{checkIn}', '{checkOut}', '{ref}', '{voucherLink}'];
+const DEFAULT_CHECKIN_VARS = ['{name}', '{roomNo}', '{checkOut}', '{profileLink}'];
+
+function countTemplateBodyVars(tpl?: DotPeTemplateItem): number {
+  if (!tpl) return 0;
+  const vars = tpl.components?.body?.variables;
+  if (Array.isArray(vars) && vars.length > 0) return vars.length;
+  const bodyText = tpl.components?.body?.text || tpl.sampleText || '';
+  return Array.from(bodyText.matchAll(/\{\{[^}]+\}\}/g)).length;
+}
+
 function renderPreview(tpl: string, kind: 'BOOKING' | 'CHECKIN', hotel: string): string {
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://pms.moteldivine.in';
+  const origin =
+    typeof window !== 'undefined' ? window.location.origin : 'https://pms.moteldivine.in';
   const profileLink = `${origin}/guest/JAZ5qieccf`;
   const voucherLink = `${origin}/guest/JAZ5qieccf/bv1`;
   return String(tpl || '')
@@ -74,9 +101,7 @@ export function AutoWhatsAppSettingsCard() {
   const templatesQuery = useQuery({
     queryKey: ['dotpe-templates-admin'],
     queryFn: () =>
-      apiFetch<{ templates: { templateName: string; language?: string; templateStatus?: string }[] }>(
-        '/api/channels/whatsapp/dotpe/templates',
-      ),
+      apiFetch<{ templates: DotPeTemplateItem[] }>('/api/channels/whatsapp/dotpe/templates'),
     enabled: Boolean(data?.settings.dotpeConfigured),
     retry: false,
   });
@@ -123,9 +148,35 @@ export function AutoWhatsAppSettingsCard() {
 
   const s = data?.settings;
   const hotelName = s?.businessName || 'Motel Divine International';
+  const approvedTemplates = templatesQuery.data?.templates ?? [];
+
+  const selectedBookingTpl = approvedTemplates.find((t) => t.templateName === bookingTplName);
+  const selectedCheckinTpl = approvedTemplates.find((t) => t.templateName === checkinTplName);
+
+  const handleSelectTemplate = (kind: 'BOOKING' | 'CHECKIN', name: string) => {
+    const tpl = approvedTemplates.find((t) => t.templateName === name);
+    const defaults = kind === 'BOOKING' ? DEFAULT_BOOKING_VARS : DEFAULT_CHECKIN_VARS;
+    const varCount = countTemplateBodyVars(tpl);
+    const suggested = varCount > 0 ? defaults.slice(0, varCount).join(', ') : '';
+
+    if (kind === 'BOOKING') {
+      setBookingTplName(name);
+      if (tpl) {
+        setBookingTplLang(tpl.language || 'en');
+        if (!bookingTplParams.trim() && suggested) setBookingTplParams(suggested);
+      }
+    } else {
+      setCheckinTplName(name);
+      if (tpl) {
+        setCheckinTplLang(tpl.language || 'en');
+        if (!checkinTplParams.trim() && suggested) setCheckinTplParams(suggested);
+      }
+    }
+  };
 
   const insertVar = (target: 'BOOKING' | 'CHECKIN', token: string) => {
-    if (target === 'BOOKING') setBookingMsg((prev) => `${prev}${prev.endsWith(' ') || !prev ? '' : ' '}${token}`);
+    if (target === 'BOOKING')
+      setBookingMsg((prev) => `${prev}${prev.endsWith(' ') || !prev ? '' : ' '}${token}`);
     else setCheckinMsg((prev) => `${prev}${prev.endsWith(' ') || !prev ? '' : ' '}${token}`);
   };
 
@@ -202,6 +253,103 @@ export function AutoWhatsAppSettingsCard() {
     }
   };
 
+  const renderTemplatePicker = (params: {
+    kind: 'BOOKING' | 'CHECKIN';
+    title: string;
+    tplName: string;
+    setTplName: (v: string) => void;
+    tplLang: string;
+    setTplLang: (v: string) => void;
+    tplHeader: string;
+    setTplHeader: (v: string) => void;
+    tplParams: string;
+    setTplParams: (v: string) => void;
+    selectedTpl?: DotPeTemplateItem;
+    placeholderParams: string;
+  }) => {
+    const isCustomValue =
+      Boolean(params.tplName) &&
+      !approvedTemplates.some((t) => t.templateName === params.tplName);
+
+    return (
+      <div className="space-y-2 border border-[#e8dcc8] rounded-lg p-3 bg-[#fdfbf7]">
+        <div className="font-bold text-[#34251e]">{params.title}</div>
+
+        <div>
+          <label className="block text-[10px] font-bold uppercase text-[#7c6a5b] mb-1">
+            Select Pre-Approved DotPe Template
+          </label>
+          <select
+            value={params.tplName}
+            onChange={(e) => handleSelectTemplate(params.kind, e.target.value)}
+            className="w-full px-2.5 py-2 border border-[#c8ab8a] rounded-lg bg-white font-semibold text-[#34251e]"
+          >
+            <option value="">
+              {templatesQuery.isFetching
+                ? 'Loading approved templates...'
+                : approvedTemplates.length === 0
+                  ? '— Use free-form message (no approved templates loaded) —'
+                  : '— Choose an approved DotPe template (or leave blank for free-form) —'}
+            </option>
+            {isCustomValue && (
+              <option value={params.tplName}>{params.tplName} (saved)</option>
+            )}
+            {approvedTemplates.map((t) => (
+              <option key={`${params.kind}-${t.templateName}-${t.language}`} value={t.templateName}>
+                {t.templateName} ({t.language}) — {t.templateCategory || 'TEMPLATE'}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {params.selectedTpl && (
+          <div className="p-2.5 rounded-lg bg-[#f7f3ec] border border-[#d4c0a5] space-y-1 text-[11px]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-[#34251e]">
+                Header: {params.selectedTpl.components?.header?.format || 'NONE'}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                {params.selectedTpl.templateStatus}
+              </span>
+            </div>
+            <div className="whitespace-pre-line text-[#49352a]">
+              {params.selectedTpl.components?.body?.text || params.selectedTpl.sampleText}
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-3 gap-2">
+          <input
+            placeholder="Manual name override"
+            value={params.tplName}
+            onChange={(e) => params.setTplName(e.target.value)}
+            className="col-span-2 px-2.5 py-1.5 border border-[#c8ab8a] rounded bg-white text-[11px]"
+          />
+          <input
+            placeholder="Lang (en)"
+            value={params.tplLang}
+            onChange={(e) => params.setTplLang(e.target.value)}
+            className="px-2 py-1.5 border border-[#c8ab8a] rounded bg-white text-[11px]"
+          />
+        </div>
+
+        <input
+          placeholder="Header image URL (auto-uses HotMag hotel image if blank)"
+          value={params.tplHeader}
+          onChange={(e) => params.setTplHeader(e.target.value)}
+          className="w-full px-2.5 py-1.5 border border-[#c8ab8a] rounded bg-white text-[11px]"
+        />
+
+        <input
+          placeholder={params.placeholderParams}
+          value={params.tplParams}
+          onChange={(e) => params.setTplParams(e.target.value)}
+          className="w-full px-2.5 py-1.5 border border-[#c8ab8a] rounded bg-white font-mono text-[11px]"
+        />
+      </div>
+    );
+  };
+
   return (
     <div className="bg-[#f7f3ec] rounded-xl border-2 border-[#d4c0a5] overflow-hidden text-xs text-[#302720]">
       <div className="bg-[#34251e] text-[#f7f3ec] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
@@ -210,7 +358,7 @@ export function AutoWhatsAppSettingsCard() {
           <div>
             <div className="font-extrabold text-sm">Auto WhatsApp Messages (Booking &amp; Check-In)</div>
             <div className="text-[11px] text-[#d4c0a5]">
-              Sends voucher link on Booking (Manual + ResAvenue) &amp; guest profile link on Direct Check-In using your HotMag hotel image.
+              Sends voucher link on Booking (Manual + ResAvenue) &amp; guest profile link on Direct Check-In.
             </div>
           </div>
         </div>
@@ -258,7 +406,7 @@ export function AutoWhatsAppSettingsCard() {
             to="/whatsapp"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#b08968] bg-[#f7f3ec] hover:bg-[#e8dcc8] font-bold text-[#34251e] shrink-0"
           >
-            Change Image in HotMag <ExternalLink className="w-3 h-3" />
+            WhatsApp Setup &amp; API Key <ExternalLink className="w-3 h-3" />
           </Link>
         </div>
 
@@ -320,9 +468,9 @@ export function AutoWhatsAppSettingsCard() {
             </div>
             <div className="rounded-lg bg-[#e7f8e8] border border-[#bce3bf] p-2.5 space-y-2">
               <div className="text-[10px] font-bold uppercase text-emerald-900">WhatsApp Preview</div>
-              {s?.hotelImageUrl && (
+              {(bookingTplHeader || s?.hotelImageUrl) && (
                 <img
-                  src={s.hotelImageUrl}
+                  src={bookingTplHeader || s?.hotelImageUrl}
                   alt="Preview"
                   className="w-full h-28 object-cover rounded-md"
                 />
@@ -358,9 +506,9 @@ export function AutoWhatsAppSettingsCard() {
             </div>
             <div className="rounded-lg bg-[#e7f8e8] border border-[#bce3bf] p-2.5 space-y-2">
               <div className="text-[10px] font-bold uppercase text-emerald-900">WhatsApp Preview</div>
-              {s?.hotelImageUrl && (
+              {(checkinTplHeader || s?.hotelImageUrl) && (
                 <img
-                  src={s.hotelImageUrl}
+                  src={checkinTplHeader || s?.hotelImageUrl}
                   alt="Preview"
                   className="w-full h-28 object-cover rounded-md"
                 />
@@ -372,88 +520,87 @@ export function AutoWhatsAppSettingsCard() {
           </div>
         </div>
 
-        {/* Optional Approved DotPe Template Overrides */}
-        <details className="bg-white rounded-xl border border-[#d4c0a5] p-3">
+        {/* Pre-Approved DotPe Template Selector Dropdowns */}
+        <details open className="bg-white rounded-xl border border-[#d4c0a5] p-3 space-y-3">
           <summary className="flex items-center justify-between cursor-pointer font-bold text-[#34251e] list-none">
-            <span>Optional: Approved DotPe Template Mapping (recommended for first-time numbers)</span>
+            <span>
+              Pre-Approved DotPe Templates ({approvedTemplates.length} loaded)
+            </span>
             <ChevronDown className="w-4 h-4 text-[#7c6a5b]" />
           </summary>
-          <p className="text-[11px] text-[#7c6a5b] mt-2">
-            WhatsApp Business API allows free-form image messages only within 24 hours after a guest messages you. To deliver reliably to brand-new OTA/walk-in guests, create an approved utility template in DotPe (with an Image header + variables) and enter its name below. Leave blank to send the custom free-form message above.
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
-            <div className="space-y-2 border border-[#e8dcc8] rounded-lg p-2.5">
-              <div className="font-bold text-[#49352a]">Booking Template</div>
-              <input
-                list="dotpe-tpl-list"
-                placeholder="Template name (optional)"
-                value={bookingTplName}
-                onChange={(e) => setBookingTplName(e.target.value)}
-                className="w-full px-2.5 py-1.5 border border-[#c8ab8a] rounded"
-              />
-              <div className="grid grid-cols-3 gap-2">
-                <input
-                  placeholder="Lang (en)"
-                  value={bookingTplLang}
-                  onChange={(e) => setBookingTplLang(e.target.value)}
-                  className="px-2 py-1.5 border border-[#c8ab8a] rounded"
-                />
-                <input
-                  placeholder="Header image URL (auto if blank)"
-                  value={bookingTplHeader}
-                  onChange={(e) => setBookingTplHeader(e.target.value)}
-                  className="col-span-2 px-2 py-1.5 border border-[#c8ab8a] rounded"
-                />
-              </div>
-              <input
-                placeholder="Body vars comma-separated, e.g. {name}, {checkIn}, {voucherLink}"
-                value={bookingTplParams}
-                onChange={(e) => setBookingTplParams(e.target.value)}
-                className="w-full px-2.5 py-1.5 border border-[#c8ab8a] rounded font-mono text-[11px]"
-              />
-            </div>
 
-            <div className="space-y-2 border border-[#e8dcc8] rounded-lg p-2.5">
-              <div className="font-bold text-[#49352a]">Direct Check-In Template</div>
-              <input
-                list="dotpe-tpl-list"
-                placeholder="Template name (optional)"
-                value={checkinTplName}
-                onChange={(e) => setCheckinTplName(e.target.value)}
-                className="w-full px-2.5 py-1.5 border border-[#c8ab8a] rounded"
-              />
-              <div className="grid grid-cols-3 gap-2">
-                <input
-                  placeholder="Lang (en)"
-                  value={checkinTplLang}
-                  onChange={(e) => setCheckinTplLang(e.target.value)}
-                  className="px-2 py-1.5 border border-[#c8ab8a] rounded"
-                />
-                <input
-                  placeholder="Header image URL (auto if blank)"
-                  value={checkinTplHeader}
-                  onChange={(e) => setCheckinTplHeader(e.target.value)}
-                  className="col-span-2 px-2 py-1.5 border border-[#c8ab8a] rounded"
-                />
-              </div>
-              <input
-                placeholder="Body vars comma-separated, e.g. {name}, {roomNo}, {profileLink}"
-                value={checkinTplParams}
-                onChange={(e) => setCheckinTplParams(e.target.value)}
-                className="w-full px-2.5 py-1.5 border border-[#c8ab8a] rounded font-mono text-[11px]"
-              />
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button
+              type="button"
+              disabled={!s?.dotpeConfigured || templatesQuery.isFetching}
+              onClick={() => void templatesQuery.refetch()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#34251e] hover:bg-[#49352a] text-[#f7f3ec] font-bold text-[11px] cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${templatesQuery.isFetching ? 'animate-spin' : ''}`} />
+              {templatesQuery.isFetching ? 'Fetching…' : 'Fetch Approved Templates'}
+            </button>
+            {!s?.dotpeConfigured && (
+              <Link
+                to="/whatsapp"
+                className="text-[11px] font-bold text-amber-800 hover:underline"
+              >
+                Save DotPe API Key first →
+              </Link>
+            )}
           </div>
-          <datalist id="dotpe-tpl-list">
-            {(templatesQuery.data?.templates ?? []).map((t) => (
-              <option key={t.templateName} value={t.templateName} />
-            ))}
-          </datalist>
+
+          {templatesQuery.isError && (
+            <div className="px-3 py-2 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 font-semibold text-[11px] flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {(templatesQuery.error as Error)?.message || 'Failed to fetch approved templates.'}
+              </span>
+              <Link to="/whatsapp" className="underline font-extrabold shrink-0">
+                Update DotPe Key →
+              </Link>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {renderTemplatePicker({
+              kind: 'BOOKING',
+              title: 'Booking Template',
+              tplName: bookingTplName,
+              setTplName: setBookingTplName,
+              tplLang: bookingTplLang,
+              setTplLang: setBookingTplLang,
+              tplHeader: bookingTplHeader,
+              setTplHeader: setBookingTplHeader,
+              tplParams: bookingTplParams,
+              setTplParams: setBookingTplParams,
+              selectedTpl: selectedBookingTpl,
+              placeholderParams: '{name}, {checkIn}, {checkOut}, {ref}, {voucherLink}',
+            })}
+
+            {renderTemplatePicker({
+              kind: 'CHECKIN',
+              title: 'Direct Check-In Template',
+              tplName: checkinTplName,
+              setTplName: setCheckinTplName,
+              tplLang: checkinTplLang,
+              setTplLang: setCheckinTplLang,
+              tplHeader: checkinTplHeader,
+              setTplHeader: setCheckinTplHeader,
+              tplParams: checkinTplParams,
+              setTplParams: setCheckinTplParams,
+              selectedTpl: selectedCheckinTpl,
+              placeholderParams: '{name}, {roomNo}, {checkOut}, {profileLink}',
+            })}
+          </div>
         </details>
 
         {s?.lastBookingWaError && (
-          <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold">
-            Last delivery error: {s.lastBookingWaError}
+          <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold flex flex-wrap items-center justify-between gap-2">
+            <span>Last delivery error: {s.lastBookingWaError}</span>
+            {/authoriz|401|422/i.test(s.lastBookingWaError) && (
+              <Link to="/whatsapp" className="underline font-extrabold shrink-0">
+                Fix API Key in WhatsApp Setup →
+              </Link>
+            )}
           </div>
         )}
 
